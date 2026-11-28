@@ -4,7 +4,13 @@ export const REPO_NAME = 'DW-Professional';
 export const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
 export const DEFAULT_BRANCH = 'master';
 
-export type CheckState = 'passed' | 'failed' | 'running' | 'pending' | 'cancelled' | 'not_configured' | 'unavailable';
+/**
+ * passed: ran and succeeded. failed: ran with failures. skipped: not executed by a declared condition.
+ * running / pending: in progress or queued. unavailable: no data or the system could not be reached (including runs
+ * that never started). stale: a result that refers to an older commit. cancelled / not_configured: stopped or never set up.
+ * An unavailable, skipped or stale result is never shown as passed.
+ */
+export type CheckState = 'passed' | 'failed' | 'skipped' | 'running' | 'pending' | 'stale' | 'cancelled' | 'not_configured' | 'unavailable';
 
 export interface Check {
   state: CheckState;
@@ -40,8 +46,10 @@ export interface EngineeringStatus {
 export const STATUS_LABELS: Record<CheckState, string> = {
   passed: 'Passed',
   failed: 'Failed',
+  skipped: 'Skipped',
   running: 'Running',
   pending: 'Pending',
+  stale: 'Stale',
   cancelled: 'Cancelled',
   not_configured: 'Not configured',
   unavailable: 'Unavailable',

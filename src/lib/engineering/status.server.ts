@@ -1,4 +1,4 @@
-import { checkFromRun, parseReportDescription, stateFromDeployment, stateFromJenkins } from './parse';
+import { checkFromRun, jobsNeverStarted, parseReportDescription, stateFromDeployment, stateFromJenkins, type WorkflowJob } from './parse';
 import { DEFAULT_BRANCH, REPO_NAME, REPO_OWNER, REPO_URL } from './types';
 import type { Check, EngineeringStatus, TestReport } from './types';
 
@@ -81,6 +81,13 @@ async function fetchFresh(): Promise<EngineeringStatus> {
     if (published) report = parseReportDescription(published.description, good.head_sha, published.created_at);
   }
 
+  // A "failed" run whose jobs never started is not a test failure: report it as unavailable.
+  let neverStarted = false;
+  if (run && run.status === 'completed' && (run.conclusion === 'failure' || run.conclusion === 'startup_failure')) {
+    const jobs = await github<{ jobs: WorkflowJob[] }>(`${repo}/actions/runs/${run.id}/jobs?per_page=30`).catch(() => null);
+    neverStarted = jobs ? jobsNeverStarted(jobs.jobs) : false;
+  }
+
   const head = run ?? good;
   return {
     fetchedAt: new Date().toISOString(),
@@ -88,7 +95,7 @@ async function fetchFresh(): Promise<EngineeringStatus> {
     commit: head
       ? { sha: head.head_sha, shortSha: head.head_sha.slice(0, 7), url: `${REPO_URL}/commit/${head.head_sha}`, message: (head.head_commit?.message ?? '').split('\n')[0].slice(0, 120), committedAt: head.head_commit?.timestamp ?? head.updated_at }
       : null,
-    ci: checkFromRun(run),
+    ci: checkFromRun(run, { neverStarted }),
     lastSuccessfulBuild: good ? { at: good.updated_at, url: good.html_url, sha: good.head_sha } : null,
     deployment,
     jenkins: jenkinsCheck,

@@ -19,6 +19,8 @@ for (const theme of THEMES) {
       await page.goto(path);
       await page.waitForLoadState('load');
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      // Let entrance transitions (e.g. the cookie banner fade) finish: axe blends colours mid-fade and reports a false contrast failure.
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
       const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
       const summary = violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s) — ${v.nodes[0]?.target.join(' ')}`);
       expect(summary, `axe violations on ${path} in ${theme} theme`).toEqual([]);

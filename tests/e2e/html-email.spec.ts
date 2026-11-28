@@ -27,7 +27,9 @@ test.describe('HTML email preview', () => {
     await expect(device).toHaveAttribute('data-mode', 'desktop');
     await hep.getByRole('button', { name: 'Mobile' }).click();
     await expect(device).toHaveAttribute('data-mode', 'mobile');
-    await expect.poll(async () => (await device.boundingBox())?.width).toBeCloseTo(375, -1);
+    // The mobile frame is 375px, or the available width when the screen is narrower (e.g. a 412px phone minus padding).
+    const room = await hep.locator('.hep__viewport').evaluate((el) => el.clientWidth - 2 * parseFloat(getComputedStyle(el).paddingLeft));
+    await expect.poll(async () => (await device.boundingBox())?.width).toBeCloseTo(Math.min(375, room), 0);
     await expect(hep.getByRole('button', { name: 'Mobile' })).toHaveAttribute('aria-pressed', 'true');
     await hep.getByRole('button', { name: 'View HTML' }).click();
     await expect(hep.getByLabel('HTML source of the Internal Communications email')).toContainText('<!DOCTYPE html>');
@@ -67,6 +69,7 @@ test.describe('HTML email preview', () => {
   });
 
   test('template selector keeps preview, source and copied HTML in sync', async ({ page, context }) => {
+    test.setTimeout(120_000); // four templates x preview, source and clipboard checks
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const hep = await reveal(page);
     const frame = page.frameLocator('.hep iframe').first();
@@ -93,6 +96,7 @@ test.describe('HTML email preview', () => {
   });
 
   test('every template loads sharp images at 2x with no horizontal overflow, in both modes', async ({ page }) => {
+    test.setTimeout(120_000); // four templates x two modes, decoding every image
     const hep = await reveal(page);
     const frame = page.frameLocator('.hep iframe').first();
     for (const tab of ['Internal Communications', 'Events', 'News', 'Welcome to New Colleagues']) {
@@ -108,7 +112,7 @@ test.describe('HTML email preview', () => {
             soft: imgs.filter((i) => i.naturalWidth < i.getBoundingClientRect().width * 1.99).length,
             overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           };
-        })).toEqual({ broken: 0, soft: 0, overflow: 0 });
+        }).catch(() => 'frame swapping')).toEqual({ broken: 0, soft: 0, overflow: 0 }); // the iframe is replaced while the template fades; poll again
       }
     }
   });

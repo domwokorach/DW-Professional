@@ -38,7 +38,8 @@ test.describe('engineering section', () => {
   });
 
   test('status API returns the documented shape and is cacheable', async ({ request }) => {
-    const res = await request.get('/api/engineering/status');
+    // Own rate-limit bucket (30 requests/minute per IP): every page view in a full browser run also calls this endpoint.
+    const res = await request.get('/api/engineering/status', { headers: { 'x-forwarded-for': `203.0.113.${Math.floor(Math.random() * 250) + 1}` } });
     expect(res.status()).toBe(200);
     expect(res.headers()['cache-control']).toMatch(/s-maxage/);
     const body = await res.json();

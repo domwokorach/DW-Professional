@@ -22,7 +22,10 @@ export function checkFor(status: EngineeringStatus | null, key: StatusKey | unde
     case 'report': {
       const r = status.report;
       if (!r) return { state: 'not_configured', detail: 'No report published yet' } satisfies Check;
-      return { state: r.tests.failed > 0 ? 'failed' : 'passed', detail: `${r.tests.passed}/${r.tests.total} tests · ${r.coverage.lines}% lines` };
+      const numbers = `${r.tests.passed}/${r.tests.total} tests${r.tests.skipped ? ` · ${r.tests.skipped} skipped` : ''} · ${r.coverage.lines}% lines`;
+      // A report for an older commit says nothing about the latest one.
+      if (status.commit && r.sha !== status.commit.sha) return { state: 'stale', detail: `${numbers} · report is for ${r.sha.slice(0, 7)}, latest commit is ${status.commit.shortSha}` };
+      return { state: r.tests.failed > 0 ? 'failed' : 'passed', detail: numbers };
     }
   }
 }

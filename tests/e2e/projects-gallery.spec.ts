@@ -93,10 +93,12 @@ test.describe('project carousel', () => {
     expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).not.toBe('hidden');
   });
 
-  test('close button and click-outside both dismiss', async ({ page }) => {
+  test('close button and click-outside both dismiss', async ({ page, isMobile }) => {
     await openDetails(page);
     await page.getByRole('dialog').getByRole('button', { name: /^Close/ }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    // On phones the dialog is a full-screen sheet, so there is no outside area to click; the close button is the way out.
+    if (isMobile) return;
     await openDetails(page);
     await page.mouse.click(4, 4);
     await expect(page.getByRole('dialog')).toHaveCount(0);

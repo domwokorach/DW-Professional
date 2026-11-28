@@ -17,7 +17,7 @@ export function stateFromRun(run: Pick<WorkflowRun, 'status' | 'conclusion'>): C
         case 'success': return 'passed';
         case 'cancelled': return 'cancelled';
         case 'skipped':
-        case 'neutral': return 'cancelled';
+        case 'neutral': return 'skipped';
         case 'failure':
         case 'timed_out':
         case 'startup_failure':
@@ -33,8 +33,24 @@ export function stateFromRun(run: Pick<WorkflowRun, 'status' | 'conclusion'>): C
   }
 }
 
-export function checkFromRun(run: WorkflowRun | null | undefined): Check {
+export interface WorkflowJob {
+  runner_name?: string | null;
+  steps?: unknown[] | null;
+}
+
+/**
+ * True when none of a run's jobs ever started: no runner picked them up and no step ran. GitHub reports such a run
+ * (for example when the account is billing-locked) with conclusion "failure", but no test executed, so it is "no data",
+ * not a failed test run.
+ */
+export const jobsNeverStarted = (jobs: WorkflowJob[]): boolean =>
+  jobs.length > 0 && jobs.every((job) => !job.runner_name && (job.steps?.length ?? 0) === 0);
+
+export function checkFromRun(run: WorkflowRun | null | undefined, options: { neverStarted?: boolean } = {}): Check {
   if (!run) return { state: 'unavailable', detail: 'No workflow runs found' };
+  if (options.neverStarted) {
+    return { state: 'unavailable', detail: 'Jobs did not start (GitHub account or runner problem), so nothing was tested', url: run.html_url, updatedAt: run.updated_at };
+  }
   return {
     state: stateFromRun(run),
     detail: run.status === 'completed' ? run.conclusion ?? undefined : run.status ?? undefined,

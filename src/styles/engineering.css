@@ -60,3 +60,6 @@
   .eng-actions ul{flex-direction:column}.eng-cta{width:100%;justify-content:space-between}
 }
 @media(prefers-reduced-motion:reduce){.eng-card,.eng-card:before,.eng-link svg,.eng-cta{transition:none}}
+
+.eng-pill--skipped,.eng-pill--stale{border-style:dashed}
+.eng-pill--skipped .eng-pill__dot,.eng-pill--stale .eng-pill__dot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--eng-muted)}
