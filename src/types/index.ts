@@ -50,6 +50,10 @@ export type ExperienceProject = {
   image?: ExperienceImage;
   /** Short category label shown above the description. */
   category?: string;
+  /** Lucide icon for a rotation card (see RotationCards). */
+  icon?: 'users' | 'smartphone' | 'panels' | 'workflow';
+  /** Subtle gold accent for the entry that matters most to the career story. */
+  featured?: boolean;
   /** Illustrative interactive or animated preview shown under this project. */
   preview?: 'html-email' | 'digital-banking-testing' | 'innovation-graph';
   /** Responsibilities, challenges and achievements specific to this project. */
@@ -73,6 +77,8 @@ export type Experience = {
   achievements?: string[];
   /** Heading for `projects`, e.g. "Freelance projects"; the count is added automatically. */
   projectsLabel?: string;
+  /** 'rotation' shows `projects` as icon cards (departmental rotations) instead of the numbered list. */
+  projectsLayout?: 'rotation';
   projects?: ExperienceProject[];
   /** Optional image gallery displayed with this role's project group. */
   projectGallery?: ExperienceImage[];

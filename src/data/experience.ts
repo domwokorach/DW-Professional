@@ -66,7 +66,7 @@ export const experiences: ExperienceItem[] = [
     skills: ['Continuous Learning', 'Professional Certifications', 'Coding Assessments', 'Frontend Development', 'Backend Development', 'Cloud Computing', 'DevOps', 'Personal Projects', 'AI Integration'],
   },
   {
-    role: 'Software Engineer (Placement)',
+    role: 'Software Engineer',
     navLabel: 'Sky',
     mark: 'Sky',
     logo: { src: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1794310779/Full%20Stack%20Developer/Sky_50x50_io5fjd.jpg', alt: 'Sky logo' },
@@ -77,10 +77,10 @@ export const experiences: ExperienceItem[] = [
     start: p('06/2024'),
     end: p('09/2026'),
     responsibilities: [
-      'Delivered Python, React and TypeScript components that enhanced catalogue, pricing and billing workflows.',
-      'Integrated REST APIs with AWS-hosted microservices, improving data exchange across business applications.',
+      'Delivered Python, React and TypeScript components that enhanced catalogue, pricing, and billing workflows.',
+      'Integrated REST APIs with AWS-hosted microservices improving data exchange across business applications.',
       'Contributed to cloud-native solutions deployed through Docker and Kubernetes environments.',
-      'Supported high-quality software delivery through Agile collaboration, code reviews, testing and CI/CD practices.',
+      'Supported high-quality software delivery through Agile collaboration, code reviews, testing, and CI/CD practices.',
     ],
     challenges: [
       'Improving catalogue, pricing and billing workflows that depend on several connected services.',
@@ -167,7 +167,7 @@ export const experiences: ExperienceItem[] = [
     end: p('01/2020'),
     roles: [
       {
-        role: 'Frontend Developer',
+        role: 'Senior Frontend Developer',
         location: 'London Bridge, London, United Kingdom',
         start: p('09/2018'),
         end: p('01/2020'),
@@ -243,13 +243,13 @@ export const experiences: ExperienceItem[] = [
         ],
       },
       {
-        role: 'Web Developer – Innovation, Architecture and Strategy',
+        role: 'Senior Web Developer, Innovation & Architecture and Strategy',
         location: 'London Bridge, London, United Kingdom',
         start: p('03/2016'),
         end: p('09/2018'),
         responsibilities: [
           'Developed Python-based automation tooling that streamlined manual processes and improved operational efficiency across innovation teams.',
-          'Contributed to Neo4j graph database initiatives, improving internal search and knowledge discovery capabilities.',
+          'Contributed to Neo4j graph database initiatives improving internal search and knowledge discovery capabilities.',
           'Designed UX prototypes and wireframes supporting youth-focused digital banking concepts.',
           'Built AI-powered search proofs of concept that improved access to internal knowledge resources.',
         ],
@@ -274,7 +274,7 @@ export const experiences: ExperienceItem[] = [
         ],
       },
       {
-        role: 'Software Engineer',
+        role: 'Junior UI Delivery and Transformation',
         location: 'Moorgate, London, United Kingdom',
         start: p('03/2015'),
         end: p('03/2016'),
@@ -282,8 +282,6 @@ export const experiences: ExperienceItem[] = [
           'Developed reusable frontend components supporting scalable and maintainable UI architecture.',
           'Improved application quality through performance enhancements and defect resolution.',
           'Contributed to responsive web applications supporting multiple business functions.',
-          'Supported frontend testing and release validation for digital banking changes, working with Git version control and Jenkins-based workflows.',
-          'Investigated software defects and frontend behaviour, supporting debugging, troubleshooting and quality assurance.',
         ],
         challenges: [
           'Keeping UI code scalable and maintainable across several business functions.',
@@ -339,7 +337,7 @@ export const experiences: ExperienceItem[] = [
         start: p('10/2014'),
         end: p('03/2015'),
         responsibilities: [
-          'Completed an engineering apprenticeship, gaining cross-functional experience across DevOps, Mobile Engineering and UI Digital Transformation.',
+          'Completed an engineering apprenticeship, gaining cross-functional experience across DevOps, Mobile Engineering, and UI Digital Transformation.',
           'Supported digital initiatives while building strong foundations in software engineering and operational practices.',
           'Collaborated with multidisciplinary teams to gain practical experience across the software development lifecycle.',
         ],
@@ -352,11 +350,12 @@ export const experiences: ExperienceItem[] = [
         ],
         skills: ['Problem Solving', 'DevTools', 'DevOps', 'Mobile Application Development', 'Technical Troubleshooting', 'Digital Transformation'],
         projectsLabel: 'Work Trainee',
+        projectsLayout: 'rotation',
         projects: [
-          { name: 'HR', description: 'Shadowing and organisational learning across HR and business operations.' },
-          { name: 'Mobile Engineering', description: 'Exposure to iOS, Android, Touch ID, Apple Pay, authentication and mobile banking workflows.' },
-          { name: 'UI Delivery and Transformation', description: 'The trainee rotation that most closely matched my interests and helped shape my move into UI/frontend work.' },
-          { name: 'DevOps', description: 'Exposure to testing, release workflows, collaboration and software delivery processes.' },
+          { name: 'HR', icon: 'users', description: 'Shadowing and organisational learning across HR and business operations.' },
+          { name: 'Mobile Engineering', icon: 'smartphone', description: 'Exposure to iOS, Android, Touch ID, Apple Pay, authentication and mobile banking workflows.' },
+          { name: 'UI Delivery and Transformation', icon: 'panels', featured: true, description: 'The trainee rotation that most closely matched my interests and helped shape my move into UI/frontend work.' },
+          { name: 'DevOps', icon: 'workflow', description: 'Exposure to testing, release workflows, collaboration and software delivery processes.' },
         ],
       },
     ],

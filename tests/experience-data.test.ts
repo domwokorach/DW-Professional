@@ -44,9 +44,9 @@ describe('employer history content', () => {
     assert.equal(formatDuration(monthsBetween(l.start.iso, l.end?.iso)), '5 years 4 months');
     assert.equal(l.roles.length, 4);
     const expected = [
-      ['Frontend Developer', '2018-09', '2020-01', '1 year 5 months'],
-      ['Web Developer – Innovation, Architecture and Strategy', '2016-03', '2018-09', '2 years 7 months'],
-      ['Software Engineer', '2015-03', '2016-03', '1 year 1 month'],
+      ['Senior Frontend Developer', '2018-09', '2020-01', '1 year 5 months'],
+      ['Senior Web Developer, Innovation & Architecture and Strategy', '2016-03', '2018-09', '2 years 7 months'],
+      ['Junior UI Delivery and Transformation', '2015-03', '2016-03', '1 year 1 month'],
       ['Trainee Digital Transformation', '2014-10', '2015-03', '6 months'],
     ];
     expected.forEach(([role, start, end, duration], i) => {
@@ -57,5 +57,24 @@ describe('employer history content', () => {
     });
     // Consecutive roles: each starts in the month the previous one (in time) ended.
     assert.equal(l.roles[1].start.iso, l.roles[2].end?.iso);
+  });
+  test('Trainee rotations: four icon cards, one featured, descriptions unchanged', () => {
+    const l = named('Lloyds Banking Group');
+    assert.ok(l && 'roles' in l);
+    const trainee = l.roles.find((r) => r.role === 'Trainee Digital Transformation');
+    assert.ok(trainee);
+    assert.equal(trainee.projectsLayout, 'rotation');
+    assert.deepEqual(
+      trainee.projects?.map((p) => [p.name, p.icon, Boolean(p.featured)]),
+      [['HR', 'users', false], ['Mobile Engineering', 'smartphone', false], ['UI Delivery and Transformation', 'panels', true], ['DevOps', 'workflow', false]],
+    );
+    assert.deepEqual(trainee.projects?.map((p) => p.description), [
+      'Shadowing and organisational learning across HR and business operations.',
+      'Exposure to iOS, Android, Touch ID, Apple Pay, authentication and mobile banking workflows.',
+      'The trainee rotation that most closely matched my interests and helped shape my move into UI/frontend work.',
+      'Exposure to testing, release workflows, collaboration and software delivery processes.',
+    ]);
+    assert.equal(trainee.start.iso, '2014-10');
+    assert.equal(trainee.end?.iso, '2015-03');
   });
 });

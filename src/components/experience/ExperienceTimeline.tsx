@@ -16,9 +16,11 @@ import { renderAllEmails } from './html-email/email-templates';
 import TimelineNavLinks, { type TimelineNavItem } from './TimelineNav';
 import DigitalBankingTestingPreview from './DigitalBankingTestingPreview';
 import ProjectImagePreview from './ProjectImagePreview';
+import RotationCards from './RotationCards';
 import WorkLearningGallery from './WorkLearningGallery';
 
-function Projects({ id, label, projects, gallery, nested }: { id: string; label: string; projects: NonNullable<Experience['projects']>; gallery?: Experience['projectGallery']; nested?: boolean }) {
+function Projects({ id, label, projects, gallery, nested, layout }: { id: string; label: string; projects: NonNullable<Experience['projects']>; gallery?: Experience['projectGallery']; nested?: boolean; layout?: Experience['projectsLayout'] }) {
+  if (layout === 'rotation') return <RotationCards id={id} label={label} projects={projects} nested={nested} />;
   const headingId = `${id}-projects`;
   const Label = nested ? 'h5' : 'h4';
   const Name = nested ? 'h6' : 'h5';
@@ -186,7 +188,7 @@ function Details({ id, xp, nested, defaultOpen }: { id: string; xp: Experience; 
           {xp.responsibilities.map((b) => <li key={b}>{b}</li>)}
         </ul>
       )}
-      {xp.projects && <Projects id={id} label={xp.projectsLabel ?? 'Projects'} projects={xp.projects} gallery={xp.projectGallery} nested={nested} />}
+      {xp.projects && <Projects id={id} label={xp.projectsLabel ?? 'Projects'} projects={xp.projects} gallery={xp.projectGallery} nested={nested} layout={xp.projectsLayout} />}
       {xp.preview === 'ui-transformation-terminal' && <Preview id={id} nested={nested} />}
     </ExperienceCollapse>
   );
