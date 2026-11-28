@@ -15,6 +15,10 @@ DOMINIC is a production-oriented developer portfolio for Dominic Wokorach Olanya
 - Companies House-backed company suggestions using a separate imported company database.
 - Server-rendered legal, privacy, cookie and accessibility pages.
 - Hero character whose head follows the cursor (mouse) or a finger (touch), with a static forward pose under `prefers-reduced-motion`.
+- Projects shown as a centre-focused, five-card stacked carousel (circular navigation, drag/swipe, keyboard and pagination) with an accessible details dialog.
+- Employer History with expandable roles, responsibilities, challenges and achievements, plus clearly labelled **illustrative** interactive previews: a developer terminal, animated GIF/video previews, an organisational graph, four internal HTML email templates (Internal Communications, Events, News, Welcome) with desktop/mobile, source and copy views, and the Trainee departmental rotation cards.
+- GitHub contribution calendar with historical year filters.
+- Engineering section with live build, test, deployment and CI status read from trusted sources (see [Testing, CI/CD and verification](#testing-cicd-and-verification)).
 - Companion Expo app for iOS, Android and web in [apps/mobile](apps/mobile/README.md), sharing this site's content data.
 
 ## Technology stack
@@ -135,6 +139,70 @@ The separate company-search schema is [prisma/company/schema.prisma](prisma/comp
 
 To create an administrator, temporarily set `ADMIN_EMAIL` and `ADMIN_PASSWORD`, apply migrations and run `npm run db:seed`. Remove the plaintext password from the environment after creation. See [docs/COMMENTS.md](docs/COMMENTS.md) for moderation details.
 
+## Testing, CI/CD and verification
+
+### Test suites
+
+| Suite | Command | What it covers | Report |
+|---|---|---|---|
+| Unit | `npm run test:unit` | Pure logic: dates and durations, content data, GitHub contributions, validation, authentication, engineering status, HTML email markup, Expo asset references. | `reports/junit/unit.xml` |
+| Component | `npm run test:component` | React components rendered in jsdom. | `reports/junit/component.xml` |
+| Integration | `npm run test:integration` | Company search, résumé flow and migrations against PostgreSQL. | `reports/junit/integration.xml` |
+| Coverage | `npm run test:coverage` | All Node suites with V8 coverage and the thresholds in `.c8rc.json`. | `reports/coverage/` |
+| Browser | `npm run test:e2e` | Playwright (Chromium and a Pixel 7 profile): navigation, carousel, dialogs, previews, themes, responsive layouts. | `reports/junit/e2e.xml`, `playwright-report/` |
+| Accessibility | `npm run test:a11y` | axe-core (WCAG 2.0–2.2 A/AA rules) in light and dark themes, touch targets, keyboard checks. | `playwright-report/` |
+| Smoke | `PLAYWRIGHT_BASE_URL=<url> npx playwright test --project=smoke` | Read-only checks against a deployed URL. | `playwright-report/` |
+
+Automated accessibility checks find only a subset of issues and are not a WCAG conformance claim; manual screen-reader review is described in [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+
+**Database-backed tests need a throwaway database.** Set `TEST_DATABASE_URL` to a PostgreSQL database that exists only for testing (they delete rows) and apply both migration sets first (see [docs/TESTING.md](docs/TESTING.md)). Without it those tests are reported as **skipped**, never as passed, and the coverage thresholds will not be met. Never point it at a real database.
+
+### Pipelines
+
+- **GitHub Actions** (`.github/workflows`): `ci.yml` (lint, type-checks, tests with coverage against a PostgreSQL service, Playwright and axe), `security.yml` (npm audit, signatures, dependency review, secret and env-file checks), `codeql.yml`, `accessibility.yml` (scheduled), `deployment-verification.yml` (smoke tests after a deployment) and `publish-package.yml`. Actions are pinned to commit SHAs and use least-privilege permissions. Dependabot (`.github/dependabot.yml`) updates npm and GitHub Actions weekly.
+- **Jenkins** (`Jenkinsfile`, job `DW-Professional-CI`): checkout, environment validation, `npm ci`, Prisma clients, parallel ESLint / web type-check / Expo type-check / dependency audit, parallel unit / component / integration suites, coverage gate, production build, parallel Playwright and Expo web export, accessibility tests, and an optional deployment smoke test. JUnit reports in `reports/junit/*.xml` are published even when a stage fails (`allowEmptyResults: false`), and reports, coverage and Playwright output are archived. Pipeline parameters: `TEST_DATABASE_URL` and `DEPLOYMENT_URL`.
+- **Vercel** deploys from Git. Nothing in this repository deploys to production automatically beyond that integration.
+
+### How results are reported
+
+The Engineering section and `/api/engineering/status` read live data (GitHub Actions, deployments, test numbers published by CI, Jenkins when configured) and never hard-code a pass. Each check is one of:
+
+| State | Meaning |
+|---|---|
+| Passed | Executed and succeeded. |
+| Failed | Executed with failures. |
+| Skipped | Not executed because of a declared condition. |
+| Running / Pending | In progress or queued. |
+| Unavailable | No data, unreachable, or the run never started (for example a billing-locked GitHub account). |
+| Stale | The result refers to an older commit or verification period. |
+
+An unavailable, skipped or stale result is never shown as passed.
+
+### Verified status snapshot (28 November 2026)
+
+![Jenkins DW-Professional-CI build 23: all pipeline stages passed and all 102 tests passing in about 11 minutes](docs/images/jenkins-build-23.webp)
+
+*Jenkins `DW-Professional-CI` build #23 (Overview): every stage passed and 102 of 102 tests passed in about 11 minutes. This run built the `diagnostics/jenkins-stage-view` branch at `6cbcbd6`, not `feat/github-activity`.*
+
+![Jenkins DW-Professional-CI job page: build list, last successful artifacts, test result trend from build 18 to 23 and the Stage View with per-stage timings](docs/images/jenkins-dashboard.webp)
+
+*The `DW-Professional-CI` job page: the build list (#23 on 28 November, #18 on 27 November), the last successful build's archived artifacts (build and coverage summaries, `junit.xml`, `lcov.info`, build logs, the Next.js build, the Expo web export, `npm-audit.json` and `test-summary.json`), the Test Result Trend from #18 to #23, and the Stage View with average and per-stage timings for the 18-stage pipeline (about 11 minutes end to end).*
+
+Point-in-time results with their sources. The live Engineering section is the source of truth; treat anything older than the latest commit as stale.
+
+| Check | Result | Source |
+|---|---|---|
+| TypeScript (web and Expo), ESLint | Passed; ESLint 0 errors, 66 warnings | Local run, branch `feat/github-activity` |
+| Node test suites | 149 passed, 0 failed, 0 skipped (with a throwaway PostgreSQL database) | Local `npm run test:coverage` |
+| Coverage (c8, `src/**`) | 16.9% lines, 65.6% branches, 36.4% functions; thresholds met | Local `npm run test:coverage` |
+| `npm audit` / `npm audit --omit=dev` / signatures | 0 vulnerabilities; signatures verified | Local run |
+| Jenkins `DW-Professional-CI` #23 | SUCCESS (about 11 min), 102 of 102 tests passed, 0 skipped, with a PostgreSQL container; line coverage 83.09% on that pipeline's own scope | Jenkins build records; ran `diagnostics/jenkins-stage-view` at `6cbcbd6`, not this branch |
+| GitHub Actions and CodeQL | **Unavailable**: jobs did not start (GitHub account billing lock), so nothing was tested there | GitHub run annotations |
+| Production smoke tests | 7 of 7 passed | `smoke` project against the live site |
+| Production Web Vitals | One sample: desktop LCP 308 ms, CLS 0.033; mobile LCP 200 ms, CLS 0.029 | Headless Chromium, local network |
+
+Not covered by any result above: iOS and Android device testing, Lighthouse, Firefox and WebKit, and manual screen-reader review.
+
 ## Production build
 
 ```bash
@@ -155,7 +223,7 @@ Never expose Prisma Studio, administrator scripts, database URLs or long-lived A
 
 ```text
 /
-├── .github/workflows/       Release-driven package publishing automation
+├── .github/workflows/       CI, security, CodeQL, accessibility, deployment verification and package publishing
 ├── docs/                    Operational guides for comments, company data and S3
 ├── apps/
 │   └── mobile/              Expo app for iOS, Android and web (see its README)
