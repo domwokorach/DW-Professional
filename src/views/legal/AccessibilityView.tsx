@@ -5,7 +5,7 @@ import { HOME } from '@/config';
 const FEATURES = [
   {
     title: 'Keyboard navigation',
-    text: 'Key interactive elements — navigation, the Developer ID card, the project gallery, the experience timeline, the contact form, the file upload and the privacy pop-up — can be reached and operated with a keyboard (Tab, Shift + Tab, Enter and Space; the project gallery also supports the arrow keys).',
+    text: 'Key interactive elements — navigation, the Developer ID card, the project gallery, the contact form, the file upload and the privacy pop-up — can be reached and operated with a keyboard (Tab, Shift + Tab, Enter and Space; the project gallery also supports the arrow keys).',
   },
   {
     title: 'Visible focus',

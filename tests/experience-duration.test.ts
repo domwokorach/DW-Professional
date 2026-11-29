@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { education, experiences } from '../src/data/experience';
+import { experience, earlierExperience } from '../src/data/experience';
 import { formatDuration, monthsBetween, totalMonths } from '../src/lib/experience-duration';
 
 const NOW = new Date('2026-11-25T12:00:00Z');
@@ -31,16 +31,13 @@ test('total experience merges overlapping periods instead of summing them', () =
   assert.equal(totalMonths([]), 0);
 });
 
-test('experience data lists the ongoing roles first, then ended roles newest first, with Lloyds grouped', () => {
-  assert.equal(experiences[0].end, undefined);
-  assert.equal(experiences[1].end, undefined); // Professional Development: ongoing, undated
-  const ended = experiences.slice(2);
-  assert.ok(ended.every((e) => e.end));
-  const ends = ended.map((e) => e.end!.iso);
-  assert.deepEqual(ends, [...ends].sort().reverse());
-  const lloyds = experiences.find((e) => 'roles' in e);
-  assert.ok(lloyds && 'roles' in lloyds);
-  assert.equal(lloyds.roles.length, 4);
-  assert.equal(experiences.filter((e) => 'roles' in e).length, 1);
-  assert.equal(education.length, 1);
+test('experience data: ongoing freelance first, Lloyds grouped once with four positions, overlaps preserved', () => {
+  assert.equal(experience[0].end, undefined);
+  const lloyds = experience.filter((e) => 'roles' in e);
+  assert.equal(lloyds.length, 1);
+  assert.equal(lloyds[0].roles.length, 4);
+  // Overlaps are real (Sky and the career break sit inside Freelance dates); the merged total counts them once.
+  const periods = experience.map((e) => ({ start: e.start.iso, end: e.end?.iso }));
+  assert.ok(totalMonths(periods, NOW) < periods.reduce((sum, p) => sum + monthsBetween(p.start, p.end, NOW), 0));
+  assert.equal(earlierExperience.length, 2);
 });

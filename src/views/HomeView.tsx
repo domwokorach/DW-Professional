@@ -5,6 +5,7 @@ import { CommentsSection } from '@/components/comments';
 import { ContactSection } from '@/components/contact';
 import { AboutSection } from '@/components/developer-id';
 import { EngineeringSection } from '@/components/engineering';
+import { EducationSection } from '@/components/education';
 import { ExperienceSection } from '@/components/experience';
 import { GitHubActivitySection } from '@/components/github';
 import { HeroSection } from '@/components/hero';
@@ -23,6 +24,7 @@ export default function HomeView({ heroAvatar }: { heroAvatar?: AvatarAssets }) 
       <ProjectsSection />
       <Suspense fallback={<CertificationsSectionSkeleton />}><CertificationsSection /></Suspense>
       <ExperienceSection />
+      <EducationSection />
       <AchievementsSection />
       <GitHubActivitySection />
       <EngineeringSection />

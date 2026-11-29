@@ -3,6 +3,7 @@
 // file for iOS/Android (see metro.config.js); scripts/check-imports.mjs verifies every stylesheet here exists.
 import '../../../src/styles/base.css';
 import '../../../src/styles/animations.css';
+import '../../../src/styles/reveal.css';
 import '../../../src/styles/layout.css';
 import '../../../src/styles/hero.css';
 import '../../../src/styles/developer-id.css';

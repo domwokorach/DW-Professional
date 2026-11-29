@@ -1,4 +1,4 @@
-import { achievements, contactInfo, education, experiences, projects, socialLinks } from '~/lib/data';
+import { achievements, contactInfo, education, projects, socialLinks } from '~/lib/data';
 import { localImages } from '~/lib/images';
 import { projects as webProjects } from '@/data/projects';
 
@@ -22,8 +22,7 @@ describe('shared portfolio data', () => {
     for (const p of projects) if (p.image) expect(localImages[p.image.src]).toBeDefined();
   });
 
-  it('keeps experience, education, achievements and social data populated', () => {
-    expect(experiences.length).toBeGreaterThan(0);
+  it('keeps education, achievements and social data populated', () => {
     expect(education.length).toBeGreaterThan(0);
     expect(achievements.length).toBeGreaterThan(0);
     expect(socialLinks.length).toBeGreaterThan(0);

@@ -9,6 +9,7 @@ import EngineeringIcon from './EngineeringIcon';
 import JenkinsPanel from './JenkinsPanel';
 import LiveStatusGrid from './LiveStatusGrid';
 import StatusPill from './StatusPill';
+import { reveal } from '@/components/animations/Reveal';
 
 const NEW_TAB = <span className="sr-only"> (opens in a new tab)</span>;
 
@@ -23,7 +24,7 @@ export default function EngineeringCards({ origin = '' }: { origin?: string }) {
         {capabilities.map((c) => {
           const check = state.phase === 'loading' ? null : checkFor(status, c.statusKey);
           return (
-            <li key={c.id} className="eng-card">
+            <li key={c.id} className="eng-card" {...reveal()}>
               <div className="eng-card__top">
                 <span className="eng-card__num" aria-hidden="true">{c.number}</span>
                 <EngineeringIcon name={c.icon} />

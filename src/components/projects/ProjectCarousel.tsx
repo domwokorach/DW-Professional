@@ -10,6 +10,7 @@ import ProjectCarouselControls from './ProjectCarouselControls';
 import ProjectCarouselPagination from './ProjectCarouselPagination';
 import ProjectCarouselSlide from './ProjectCarouselSlide';
 import { carouselSpring, circularOffset, slideState, useCarouselVariant } from './carousel-config';
+import { reveal } from '@/components/animations/Reveal';
 
 const SWIPE_DISTANCE = 60;
 const SWIPE_VELOCITY = 450;
@@ -76,7 +77,7 @@ export default function ProjectCarousel({ projects, initialIndex = 0 }: { projec
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="pcr">
+      <div className="pcr" {...reveal({ variant: 'fade', order: 2, exit: false })}>
         <div
           className="pcr__carousel"
           role="region"

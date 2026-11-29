@@ -1,5 +1,6 @@
 import { Easing, ReduceMotion } from 'react-native-reanimated';
 import { lightTokens } from '@/styles/tokens.generated';
+import { animationTokens } from '@/lib/animation-tokens';
 
 const ms = (v: string) => parseInt(v, 10);
 
@@ -19,3 +20,22 @@ export const timing = {
   easeOut: Easing.out(Easing.cubic),
 };
 export const pressScale = 0.96;
+
+/**
+ * Slide in / out timeline, from the same tokens the website's reveal.css mirrors, so a section
+ * arrives with the same timing, distance and curve on iOS, Android and the web.
+ */
+export const revealMotion = {
+  enter: animationTokens.duration.enter,
+  exit: animationTokens.duration.exit,
+  stagger: animationTokens.stagger,
+  maxStaggerSteps: animationTokens.maxStaggerSteps,
+  threshold: animationTokens.threshold,
+  viewportThreshold: animationTokens.viewportThreshold,
+  exitScale: animationTokens.exitScale,
+  /** Phones get the compact distance; the native app is only ever phone-to-tablet sized. */
+  y: animationTokens.displacement.compactY,
+  x: animationTokens.displacement.compactX,
+  easeIn: Easing.bezier(...(animationTokens.easing.enter as [number, number, number, number])),
+  easeOut: Easing.bezier(...(animationTokens.easing.exit as [number, number, number, number])),
+} as const;

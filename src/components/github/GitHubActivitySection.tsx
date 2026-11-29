@@ -10,6 +10,7 @@ import ContributionStats from './ContributionStats';
 import ContributionYearSelector from './ContributionYearSelector';
 import GitHubProfileLink from './GitHubProfileLink';
 import { useContributions } from './use-contributions';
+import { reveal } from '@/components/animations/Reveal';
 
 const MESSAGES: Record<ContributionsErrorCode | 'network', string> = {
   not_configured: 'The live calendar isn’t connected yet. It will appear here as soon as it is.',
@@ -32,13 +33,13 @@ export default function GitHubActivitySection({ origin = '' }: { origin?: string
 
   return (
     <section id="github" className="section github-section" aria-labelledby="github-heading">
-      <div className="section-tag"><i />GITHUB ACTIVITY</div>
+      <div className="section-tag" {...reveal({ order: 0 })}><i />GITHUB ACTIVITY</div>
       <div className="section-heading">
-        <h2 id="github-heading">Consistency in <em>code.</em></h2>
-        <p>A visual record of building, learning and contributing — one day at a time.</p>
+        <h2 id="github-heading" {...reveal({ order: 1 })}>Consistency in <em>code.</em></h2>
+        <p {...reveal({ order: 2 })}>A visual record of building, learning and contributing — one day at a time.</p>
       </div>
 
-      <div className="gh-card">
+      <div className="gh-card" {...reveal({ variant: 'fade', order: 3, exit: false })}>
         <div className="gh-toolbar">
           {data ? <ContributionYearSelector years={data.availableYears} value={year} onChange={setYear} /> : <span />}
           <GitHubProfileLink />

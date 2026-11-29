@@ -8,6 +8,7 @@ import { HERO_BODY, HERO_HEAD_CENTRE, HERO_HEADS, HERO_LOOK_FADE, HERO_LOOK_ZONE
 import type { AvatarAssets } from './avatar/config';
 import HeroRig from './HeroRig';
 import { HERO_RIG_DIR, isHeroRigManifest, type HeroRigManifest } from '@/config/hero-rig';
+import { revealOnLoad } from '@/components/animations/Reveal';
 // Loaded only when a valid avatar model exists: its lip-sync code pulls in three.js, which
 // would otherwise land in every visitor's initial bundle.
 const HeroAvatar = dynamic(() => import('./avatar/HeroAvatar'), { ssr: false });
@@ -195,7 +196,7 @@ export default function HeroPortrait({ avatar }: { avatar?: AvatarAssets }) {
   }, [tracking, ready]);
 
   return (
-    <div ref={wrapRef} className={`hero-portrait-wrap${avatarActive ? ' has-avatar' : ''}`}>
+    <div ref={wrapRef} className={`hero-portrait-wrap${avatarActive ? ' has-avatar' : ''}`} {...revealOnLoad(2)}>
       <div className="hero-person-frame hero-poses">
         {rig ? <HeroRig manifest={rig} trackArea={header} tracking={finePointer} still={reducedMotion} /> : (
         <div className="hero-figure">
