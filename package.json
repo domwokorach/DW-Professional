@@ -2,7 +2,7 @@
   "name": "dw-professional",
   "version": "1.0.1",
   "private": true,
-  "description": "Professional portfolio website for Dominic \u2014 Software Engineer & Frontend Developer.",
+  "description": "Professional portfolio website for Dominic — Software Engineer & Frontend Developer.",
   "keywords": [
     "portfolio",
     "software-engineer",
@@ -48,6 +48,8 @@
     "typecheck:web": "tsc --noEmit",
     "typecheck:mobile": "npm run typecheck --workspace @domwokorach/dw-professional-mobile",
     "check:mobile-imports": "node apps/mobile/scripts/check-imports.mjs",
+    "test:mobile": "npm run test --workspace @domwokorach/dw-professional-mobile",
+    "doctor:mobile": "cd apps/mobile && npx expo-doctor",
     "lint": "eslint . --max-warnings=1000",
     "lint:fix": "eslint . --fix",
     "test": "node scripts/run-tests.mjs all",

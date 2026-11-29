@@ -150,6 +150,8 @@ pipeline {
         stage('Expo and design tokens') {
           steps {
             sh 'npm run package:build'
+            sh 'npm run doctor:mobile'
+            sh 'npm run test:mobile'
             // Missing local imports (including CSS), wrong filename casing and platform routes without a default.
             sh 'npm run check:mobile-imports'
             // Bundles the Expo app for every platform; fails on unresolved imports or syntax errors. Web alone is not

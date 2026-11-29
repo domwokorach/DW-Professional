@@ -152,8 +152,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run package:build
+      - name: Expo Doctor
+        run: npm run doctor:mobile
       - name: Expo import check
         run: npm run check:mobile-imports
+      - name: Expo tests (jest-expo, JUnit)
+        run: npm run test:mobile
       # Native bundles resolve a different module graph from web, so each platform is bundled separately.
       - name: Expo bundles (web, iOS, Android)
         working-directory: apps/mobile
@@ -161,3 +165,9 @@ jobs:
           for platform in web ios android; do
             npx expo export --platform "$platform" --output-dir "$RUNNER_TEMP/expo-$platform"
           done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: expo-reports
+          path: reports/junit/mobile.xml
+          if-no-files-found: warn
