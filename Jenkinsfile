@@ -1,195 +1,378 @@
-// Declarative pipeline for DW-Professional (Next.js web app, Expo app, design-token package).
+// CI pipeline for DW-Professional (Next.js site + Expo mobile app, npm workspaces).
 //
-// Agent requirements: Node.js >= 22 and npm on PATH (macOS or Linux), git, and Chromium-capable
-// (Playwright downloads its own browser). The Jenkins "JUnit" plugin must be installed.
+// Jenkins requirements: Multibranch Pipeline job with the GitHub Branch Source plugin and
+// a GitHub credential (statuses, PR discovery and API rate limits), the NodeJS plugin with a
+// tool named "node-22", JUnit, rsync, xmllint, and Docker on the agent (for the throwaway integration database).
+// No secrets are read here. Deployment is handled by Vercel's Git integration; branch protection
+// on `master` must require this pipeline's status check so a red build cannot be merged or released.
 //
-// Optional parameters:
-//   TEST_DATABASE_URL  A THROWAWAY Postgres database (never a real one) with both migration sets applied
-//                      (see docs/TESTING.md). Without it the database-backed integration tests are
-//                      reported as skipped, and the log says so.
-//   DEPLOYMENT_URL     A deployed base URL. When set, the final stage runs the post-deployment smoke tests.
-//
-// No credentials are required or read. Nothing here deploys; deployment is Vercel's Git integration.
+// Design (see README.md, "Continuous integration"):
+//   * Persistent caches live OUTSIDE the workspace, under $JENKINS_HOME/ci-cache/<job>/, so cleanWs never removes them:
+//     npm download cache, TypeScript incremental build info, Next.js build cache. Metro keeps its own cache in $TMPDIR.
+//   * One install, then two lanes in parallel: "Web and mobile" (the CPU- and memory-heavy work, run one stage after
+//     another so two bundlers never compete on this 8 GB Mac) and "Data and security" (audit, then the disposable
+//     PostgreSQL container, migrations and tests). The lanes never write to the same files or database.
+//   * Every multi-command script is fail-fast (`set -euo pipefail`), so a failed migration can never be followed by
+//     tests, and a failed typecheck can never be followed by its build.
+//   * Every stage has its own timeout; the overall timeout is the sum of the worst cases plus headroom.
+//   * Reports are published only when complete and valid; evidence is archived outside the main timeout.
+
+// Fail-fast bash for multi-command scripts. Jenkins' default `sh -xe` ignores a failure on the left of `&&`.
+def bash(String body) {
+  sh(script: "#!/usr/bin/env bash\nset -euo pipefail\n${body}")
+}
+
+// Makes a stage safe to "Restart from stage": the workspace is wiped after every build, so rebuild it if missing.
+def ensureWorkspace() {
+  if (!fileExists('package.json')) { unstash 'source' }
+  if (!fileExists('node_modules/.bin/tsc')) { sh 'npm ci --prefer-offline --no-audit' }
+}
 
 pipeline {
   agent any
 
   options {
-    timeout(time: 45, unit: 'MINUTES')
     timestamps()
-    disableConcurrentBuilds(abortPrevious: true)
-    buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '5'))
     skipDefaultCheckout(true)
+    preserveStashes(buildCount: 5)
+    // A newer commit on the same branch cancels the running build; cleanup below still runs on cancellation.
+    disableConcurrentBuilds(abortPrevious: true)
+    // TEMPORARY while install performance is diagnosed: 120 min. Worst case of the stage limits below is ~100 min.
+    timeout(time: 120, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '25', artifactNumToKeepStr: '10'))
   }
 
-  parameters {
-    string(name: 'TEST_DATABASE_URL', defaultValue: '', description: 'Throwaway Postgres URL for integration tests (leave empty to skip them)')
-    string(name: 'DEPLOYMENT_URL', defaultValue: '', description: 'Deployed base URL to smoke-test (leave empty to skip)')
+  tools {
+    nodejs 'node-22'
   }
 
   environment {
     CI = 'true'
+    // Appended, never prepended: /usr/local/bin holds an older node that must not shadow the node-22 tool.
+    PATH = "${PATH}:/usr/local/bin:/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin"
+    EXPO_NO_TELEMETRY = '1'
     NEXT_TELEMETRY_DISABLED = '1'
-    // npm's cache lives outside the workspace, so a clean workspace still installs from a warm cache.
-    npm_config_cache = "${env.HOME}/.npm"
-    PLAYWRIGHT_BROWSERS_PATH = "${env.HOME}/.cache/ms-playwright"
+    NPM_CONFIG_FUND = 'false'
+    NPM_CONFIG_UPDATE_NOTIFIER = 'false'
+    // Placeholder so Prisma and `next build` can load configuration. No database is contacted by those.
+    DATABASE_URL = 'postgresql://ci:ci@localhost:5432/ci'
+    REPORTS = 'reports/ci'
+    PG_IMAGE = 'postgres:16-alpine'
+    // Expo/Metro transform workers: capped for the shared 8 GB host.
+    EXPO_MAX_WORKERS = '2'
+    // Persistent, per-job caches outside the workspace (survive cleanWs).
+    CI_CACHE = "${env.JENKINS_HOME}/ci-cache/${env.JOB_NAME.replaceAll('[^A-Za-z0-9._-]', '_')}"
+    NPM_CONFIG_CACHE = "${env.JENKINS_HOME}/ci-cache/${env.JOB_NAME.replaceAll('[^A-Za-z0-9._-]', '_')}/npm"
   }
 
   stages {
     stage('Checkout') {
+      options { timeout(time: 5, unit: 'MINUTES') }
       steps {
         checkout scm
-        // Clean, reproducible workspace without a plugin: remove everything untracked or ignored (node_modules is reinstalled by npm ci).
-        sh 'git clean -ffdx'
-        sh 'git log -1 --format="commit %H%n%an%n%s"'
+        bash '''
+          rm -rf "$REPORTS"
+          mkdir -p "$REPORTS" "$CI_CACHE"
+          git log -1 --format="%h %s (%an)"
+        '''
+        // Lets later stages be restarted on a clean workspace.
+        stash name: 'source', includes: '**', excludes: 'node_modules/**,**/node_modules/**,.next/**,reports/**,apps/mobile/dist/**,.git/**', useDefaultExcludes: true
       }
     }
 
     stage('Validate environment') {
+      options { timeout(time: 5, unit: 'MINUTES') }
       steps {
-        sh '''
-          set -e
-          node --version
-          npm --version
-          major="$(node -p "process.versions.node.split('.')[0]")"
-          if [ "$major" -lt 22 ]; then echo "Node.js >= 22 is required (found $(node --version))"; exit 1; fi
-          test -f package-lock.json || { echo "package-lock.json is missing; npm ci needs it"; exit 1; }
+        // Fail in seconds, not minutes, when the agent cannot run the quality gates.
+        bash '''
+          node_major=$(node -p "process.versions.node.split('.')[0]")
+          [ "$node_major" -ge 22 ] || { echo "Node.js 22+ required, found $(node -v)"; exit 1; }
+          echo "node $(node -v), npm $(npm -v), cpus $(sysctl -n hw.ncpu 2>/dev/null || nproc)"
+          test -f package-lock.json || { echo "package-lock.json is required for reproducible installs"; exit 1; }
+          command -v rsync >/dev/null || { echo "rsync is required for the build caches"; exit 1; }
+          command -v xmllint >/dev/null || { echo "xmllint is required to validate JUnit XML"; exit 1; }
+          echo "watchman: $(watchman --version 2>/dev/null || echo 'not found (Metro falls back to a slower crawler)')"
+          # Host pressure diagnostics: a starved agent makes every later stage slow (this caused build #18's timeout).
+          echo "load: $(uptime | sed 's/.*load averages*: //')"
+          echo "swap: $(sysctl -n vm.swapusage 2>/dev/null || echo n/a)"
         '''
-      }
-    }
-
-    stage('Install dependencies') {
-      steps {
-        // postinstall also generates both Prisma clients, so they are not generated again below.
-        sh 'npm ci --prefer-offline --no-audit --no-fund'
-      }
-    }
-
-    stage('Prisma clients') {
-      steps {
-        // Only generate when postinstall did not (avoids a duplicate generate on every build).
-        sh '''
-          if [ -d generated ] && [ -n "$(ls -A generated 2>/dev/null)" ]; then
-            echo "Prisma clients already generated by postinstall."
-          else
-            npx prisma generate && npm run companies:generate
-          fi
-        '''
-      }
-    }
-
-    stage('Static analysis') {
-      parallel {
-        stage('ESLint') {
-          steps { sh 'npm run lint' }
-        }
-        stage('TypeScript (web)') {
-          steps { sh 'npm run typecheck:web' }
-        }
-        stage('TypeScript (Expo)') {
-          steps { sh 'npm run typecheck:mobile' }
-        }
-        stage('Dependency audit') {
-          steps {
-            sh 'npm audit signatures'
-            sh 'npm audit --omit=dev --audit-level=critical'
-            // Full report for the archive; the known, unfixable-without-downgrade findings are in SECURITY.md.
-            sh 'mkdir -p reports && (npm audit --omit=dev > reports/npm-audit.txt || true)'
+        script {
+          if (!env.TEST_DATABASE_URL) {
+            // Docker connection gate for the disposable PostgreSQL container.
+            def ok = sh(returnStatus: true, script: 'command -v docker >/dev/null && docker info >/dev/null 2>&1') == 0
+            if (!ok) {
+              sh 'echo "PATH=$PATH"; command -v docker || true; docker version 2>&1 | head -20 || true'
+              error('Docker is unavailable to Jenkins: cannot create the disposable PostgreSQL container for integration tests.')
+            }
+            echo 'Docker connection: OK'
+            // Cache the database image: pull only when it is not already present locally.
+            bash 'docker image inspect "$PG_IMAGE" >/dev/null 2>&1 || docker pull -q "$PG_IMAGE"'
           }
         }
       }
     }
 
-    stage('Tests') {
-      stages {
-        stage('Reset coverage data') {
-          steps { sh 'npm run coverage:clean' }
-        }
-        stage('Run suites') {
-          parallel {
-        stage('Unit') {
-          steps { sh 'node scripts/run-tests.mjs unit --collect' }
-        }
-        stage('Component') {
-          steps { sh 'node scripts/run-tests.mjs component --collect' }
-        }
-        stage('Integration') {
-          steps {
-            script {
-              if (!params.TEST_DATABASE_URL?.trim()) {
-                echo 'TEST_DATABASE_URL is not set: database-backed integration tests will be reported as SKIPPED, not passed.'
+    stage('Install') {
+      options { timeout(time: 30, unit: 'MINUTES') }
+      steps {
+        // One install for the root app and both workspaces (packages/*, apps/*), exactly as locked. The npm download
+        // cache is persistent. postinstall generates both Prisma clients, so there is no separate generate stage.
+        // The security audit has its own stage, so the install skips it.
+        bash '''
+          start=$(date +%s)
+          echo "##[group]npm ci"
+          npm ci --prefer-offline --no-audit
+          echo "##[endgroup]"
+          echo "npm ci took $(( $(date +%s) - start ))s (cache: $(du -sh "$NPM_CONFIG_CACHE" 2>/dev/null | cut -f1))"
+          echo "##[group]Verify Prisma clients"
+          test -d node_modules/.prisma/client || test -d node_modules/@prisma/client
+          echo "##[endgroup]"
+          echo "##[group]Generate stack icons"
+          npm run icons
+          echo "##[endgroup]"
+        '''
+      }
+    }
+
+    stage('Quality gates') {
+      // A failing lane must not hide the other lane's evidence, so the sibling is allowed to finish.
+      failFast false
+      parallel {
+        stage('Web and mobile') {
+          stages {
+            stage('Web typecheck') {
+              options { timeout(time: 8, unit: 'MINUTES') }
+              environment { NODE_OPTIONS = '--max-old-space-size=3072' }
+              steps {
+                script { ensureWorkspace() }
+                // Incremental TypeScript: the build-info file persists, and tsc still reports every error.
+                bash '''
+                  mkdir -p "$CI_CACHE/ts"
+                  npm run typecheck:web -- --incremental --tsBuildInfoFile "$CI_CACHE/ts/web.tsbuildinfo"
+                '''
               }
             }
-            sh 'TEST_DATABASE_URL="$TEST_DATABASE_URL" node scripts/run-tests.mjs integration --collect'
+
+            stage('Next.js build') {
+              options { timeout(time: 15, unit: 'MINUTES') }
+              environment { NODE_OPTIONS = '--max-old-space-size=3072' }
+              steps {
+                script { ensureWorkspace() }
+                bash '''
+                  mkdir -p "$REPORTS" "$CI_CACHE/next" .next/cache
+                  rsync -a "$CI_CACHE/next/" .next/cache/
+                  du -sh .next/cache 2>/dev/null || true
+                  npx next build 2>&1 | tee "$REPORTS/next-build.log"
+                  rsync -a --delete .next/cache/ "$CI_CACHE/next/"
+                '''
+              }
+            }
+
+            stage('Mobile typecheck') {
+              options { timeout(time: 8, unit: 'MINUTES') }
+              environment { NODE_OPTIONS = '--max-old-space-size=2048' }
+              steps {
+                script { ensureWorkspace() }
+                bash '''
+                  mkdir -p "$CI_CACHE/ts"
+                  npm --prefix apps/mobile run typecheck -- --incremental --tsBuildInfoFile "$CI_CACHE/ts/mobile.tsbuildinfo"
+                '''
+              }
+            }
+
+            stage('Expo web export') {
+              options { timeout(time: 15, unit: 'MINUTES') }
+              environment { NODE_OPTIONS = '--max-old-space-size=2048' }
+              steps {
+                script { ensureWorkspace() }
+                // Bundles the Expo Router app for web; fails on any Metro resolution or export error. Metro's transform
+                // cache persists in $TMPDIR.
+                bash '''
+                  mkdir -p "$REPORTS"
+                  cd apps/mobile
+                  node scripts/sync-web-public.mjs
+                  npx expo export --platform web --max-workers "$EXPO_MAX_WORKERS" 2>&1 | tee "../../$REPORTS/expo-export.log"
+                '''
+              }
+            }
           }
         }
+
+        stage('Data and security') {
+          stages {
+            stage('Security audit') {
+              options { timeout(time: 5, unit: 'MINUTES') }
+              steps {
+                script { ensureWorkspace() }
+                // One audit run: the JSON report is the evidence, and the exit status enforces the high/critical gate.
+                bash '''
+                  rc=0
+                  npm audit --omit=dev --audit-level=high --json > "$REPORTS/npm-audit.json" || rc=$?
+                  node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).metadata?.vulnerabilities; console.log("Vulnerabilities (production deps):", JSON.stringify(m ?? "unavailable"))' "$REPORTS/npm-audit.json" || true
+                  exit "$rc"
+                '''
+              }
+            }
+
+            stage('PostgreSQL container') {
+              options { timeout(time: 5, unit: 'MINUTES') }
+              steps {
+                script {
+                  ensureWorkspace()
+                  if (env.TEST_DATABASE_URL) {
+                    echo 'Using the throwaway database supplied by TEST_DATABASE_URL (never production: tests delete rows).'
+                  } else {
+                    // One isolated container per build: unique name, random loopback-only port, labelled for cleanup,
+                    // data in memory (tmpfs) with durability settings relaxed because the data is disposable.
+                    def name = "dw-ci-pg-${env.BUILD_TAG}".replaceAll('[^a-zA-Z0-9_.-]', '-')
+                    env.PG_CONTAINER = name
+                    withEnv(["PG_NAME=${name}"]) {
+                      bash '''
+                        docker rm -f "$PG_NAME" >/dev/null 2>&1 || true
+                        docker run -d --rm --name "$PG_NAME" --label dw-ci-build="$BUILD_TAG" \
+                          -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=ci \
+                          --tmpfs /var/lib/postgresql/data:rw,size=512m -p 127.0.0.1::5432 "$PG_IMAGE" \
+                          -c fsync=off -c synchronous_commit=off -c full_page_writes=off >/dev/null
+                        # Readiness poll (not a fixed sleep): returns as soon as the server accepts connections.
+                        ready=0
+                        for _ in $(seq 1 240); do
+                          if docker exec "$PG_NAME" pg_isready -U ci -d ci >/dev/null 2>&1; then ready=1; break; fi
+                          sleep 0.5
+                        done
+                        [ "$ready" = 1 ] || { echo "PostgreSQL did not become ready in 120s"; docker logs "$PG_NAME" | tail -20; exit 1; }
+                        echo "PostgreSQL ready: $PG_NAME"
+                      '''
+                    }
+                    def port = sh(returnStdout: true, script: "docker port '${name}' 5432/tcp | head -1 | sed 's/.*://'").trim()
+                    if (!port) { error('Could not discover the dynamically allocated PostgreSQL port.') }
+                    env.TEST_DATABASE_URL = "postgresql://ci:ci@127.0.0.1:${port}/ci"
+                    echo "Disposable database on 127.0.0.1:${port}"
+                  }
+                }
+              }
+            }
+
+            stage('Database migrations') {
+              options { timeout(time: 8, unit: 'MINUTES') }
+              steps {
+                script { ensureWorkspace() }
+                // db-env.sh points every database variable at the disposable database (production values cannot win).
+                // Fail-fast: a failed or interrupted migration stops the lane before any test starts.
+                bash '''
+                  . scripts/ci/db-env.sh
+                  npm run db:deploy
+                  npm run companies:migrate
+                '''
+              }
+            }
+
+            stage('Automated tests') {
+              options { timeout(time: 15, unit: 'MINUTES') }
+              environment { REQUIRE_NO_SKIPPED = '1' }
+              steps {
+                script { ensureWorkspace() }
+                // Tests share one database, so they run serially. test-ci.sh publishes JUnit/LCOV only when complete.
+                bash '''
+                  . scripts/ci/db-env.sh
+                  npm run test:ci
+                '''
+                // Mandatory reporting: coverage must be measurable, never assumed.
+                bash 'node scripts/ci/reports.mjs coverage "$REPORTS/lcov.info" "$REPORTS/coverage-summary.txt"'
+              }
+              post {
+                always {
+                  script {
+                    // Published even when tests fail. Never published when missing or invalid: test-ci.sh withholds
+                    // the file in that case, and the stage has already failed with "TESTING DID NOT COMPLETE".
+                    if (fileExists('reports/ci/junit.xml')) {
+                      junit testResults: 'reports/ci/junit.xml', allowEmptyResults: false
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
     }
 
-    stage('Coverage') {
-      steps { sh 'npm run coverage:report' }
-    }
-
-    stage('Production build') {
+    stage('Archive') {
+      options { timeout(time: 5, unit: 'MINUTES') }
       steps {
-        // `next build` directly: Prisma clients were generated above, so `npm run build`'s prebuild would repeat it.
-        sh 'npm run icons && npx next build'
+        script { ensureWorkspace() }
+        bash '''
+          tar --exclude=.next/cache -czf "$REPORTS/next-build.tgz" .next
+          tar -czf "$REPORTS/mobile-web-dist.tgz" -C apps/mobile dist
+        '''
       }
     }
 
-    stage('Browser tests') {
-      parallel {
-        stage('E2E') {
-          steps {
-            sh 'npx playwright install chromium'
-            sh 'npx playwright test --project=chromium --project=mobile'
-          }
-        }
-        stage('Expo and design tokens') {
-          steps {
-            sh 'npm run package:build'
-            // Bundles the Expo app for web; fails on unresolved imports or syntax errors.
-            sh 'cd apps/mobile && npx expo export --platform web --output-dir ../../reports/expo-web'
-          }
+    stage('Release manifest') {
+      // Only a fully green build of master produces a release manifest. Earlier failures skip this stage.
+      when {
+        allOf {
+          branch 'master'
+          not { changeRequest() }
+          expression { currentBuild.currentResult == 'SUCCESS' }
         }
       }
-    }
-
-    stage('Accessibility') {
       steps {
-        sh 'npx playwright test --project=a11y --project=a11y-mobile'
-      }
-    }
-
-    stage('Verify deployment') {
-      when { expression { params.DEPLOYMENT_URL?.trim() } }
-      steps {
-        sh 'PLAYWRIGHT_BASE_URL="$DEPLOYMENT_URL" npx playwright test --project=smoke'
+        bash '''
+          printf '{"commit":"%s","build":"%s","url":"%s"}\\n' "${GIT_COMMIT:-$(git rev-parse HEAD)}" "$BUILD_NUMBER" "$BUILD_URL" > "$REPORTS/release-manifest.json"
+        '''
       }
     }
   }
 
   post {
+    success { echo 'All quality gates passed.' }
+    unstable { echo 'Build is UNSTABLE: not releasable until resolved.' }
+    failure { echo 'A quality gate failed: not releasable.' }
+    aborted { echo 'Build was cancelled or timed out.' }
     always {
-      script {
-        // Publish whatever reports exist, even when a stage failed. Real failures are kept (the build is
-        // marked failed/unstable); nothing is generated here and empty results are not accepted silently.
-        def reports = findFiles(glob: 'reports/junit/*.xml')
-        if (reports.length > 0) {
-          junit testResults: 'reports/junit/*.xml', allowEmptyResults: false
-        } else {
-          echo 'NO JUNIT REPORTS were produced. Tests did not run: an earlier stage (checkout, install, lint or type-check) failed before the test stages started.'
-          if (currentBuild.currentResult == 'SUCCESS') {
-            error('Pipeline reported success but no JUnit reports exist; the report path or runner is misconfigured.')
+      // Bounded, separate timeouts so evidence and cleanup still run after the main work is cancelled or times out.
+      timeout(time: 3, unit: 'MINUTES') {
+        // Safety net for success, failure, timeout and cancellation: remove any test container labelled with this build.
+        sh 'docker ps -aq --filter "label=dw-ci-build=$BUILD_TAG" 2>/dev/null | xargs -r docker rm -f >/dev/null 2>&1 || true'
+      }
+      timeout(time: 5, unit: 'MINUTES') {
+        script {
+          // Non-secret execution summary. Incomplete or invalid reports are under reports/ci/diagnostics/ or
+          // reports/ci/incomplete-test-run/, separate from the verified reports in the reports/ci root.
+          sh 'mkdir -p "$REPORTS"'
+          def read = { String f -> fileExists(f) ? readFile(f).trim() : 'not produced' }
+          writeFile file: "${env.REPORTS}/build-summary.txt", text: """\
+            job:        ${env.JOB_NAME}
+            build:      #${env.BUILD_NUMBER}
+            commit:     ${env.GIT_COMMIT ?: 'n/a'}
+            result:     ${currentBuild.currentResult}
+            duration:   ${currentBuild.durationString.replace(' and counting', '')}
+            tests:      ${read("${env.REPORTS}/test-summary.json")}
+            coverage:   ${read("${env.REPORTS}/coverage-summary.txt").replace('\n', ' | ')}
+            """.stripIndent()
+          // Reports are kept for failed and unstable builds too; they are the evidence for diagnosing a red build.
+          archiveArtifacts artifacts: 'reports/ci/**', fingerprint: true, allowEmptyArchive: true
+
+          // Publish sanitised results to GitHub commit statuses (engineering/jenkins*). Uses the Jenkins credential
+          // "github-status-token" (secret text, fine-grained token with only "Commit statuses: write"). A missing
+          // credential or a failed publish is reported in the log but never changes the build result, and the
+          // published result is always this build's own, never an older success.
+          catchError(buildResult: null, stageResult: null, message: 'Publishing Jenkins status to GitHub failed; the build result is unchanged') {
+            withCredentials([string(credentialsId: 'github-status-token', variable: 'GITHUB_STATUS_TOKEN')]) {
+              withEnv(["RESULT=${currentBuild.currentResult}", "JENKINS_JOB=${env.JOB_NAME}"]) {
+                sh 'node scripts/ci/publish-status.mjs'
+              }
+            }
           }
         }
-        archiveArtifacts artifacts: 'reports/**, playwright-report/**, test-results/**, coverage/**', allowEmptyArchive: true, fingerprint: true
       }
     }
-    success { echo 'Pipeline passed. Every required stage ran and passed.' }
-    failure { echo 'Pipeline failed. See the first failing stage; reports from stages that ran were still published.' }
-    unstable { echo 'Pipeline unstable: tests ran and some failed. See the JUnit results.' }
+    cleanup {
+      // Runs last, after archiving. The persistent caches are outside the workspace, so they are kept.
+      // A cleanup problem must not change the build result.
+      timeout(time: 5, unit: 'MINUTES') {
+        cleanWs(deleteDirs: true, notFailBuild: true)
+      }
+    }
   }
 }

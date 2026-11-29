@@ -38,12 +38,14 @@ test.describe('engineering section', () => {
   });
 
   test('status API returns the documented shape and is cacheable', async ({ request }) => {
-    const res = await request.get('/api/engineering/status');
+    // Own rate-limit bucket (30 requests/minute per IP): every page view in a full browser run also calls this endpoint.
+    const res = await request.get('/api/engineering/status', { headers: { 'x-forwarded-for': `203.0.113.${Math.floor(Math.random() * 250) + 1}` } });
     expect(res.status()).toBe(200);
     expect(res.headers()['cache-control']).toMatch(/s-maxage/);
     const body = await res.json();
-    for (const key of ['fetchedAt', 'stale', 'ci', 'deployment', 'jenkins', 'commit', 'report', 'lastSuccessfulBuild']) expect(body).toHaveProperty(key);
-    expect(['passed', 'failed', 'running', 'pending', 'cancelled', 'not_configured', 'unavailable']).toContain(body.ci.state);
+    for (const key of ['fetchedAt', 'stale', 'ci', 'deployment', 'jenkins', 'commit', 'report', 'lastSuccessfulBuild', 'jenkinsReport']) expect(body).toHaveProperty(key);
+    expect(JSON.stringify(body)).not.toMatch(/localhost|127\.0\.0\.1/);
+    expect(['passed', 'failed', 'running', 'pending', 'blocked', 'unstable', 'cancelled', 'stale', 'not_configured', 'unavailable']).toContain(body.ci.state);
     const text = JSON.stringify(body).toLowerCase();
     expect(text).not.toMatch(/token|secret|authorization|password/);
   });

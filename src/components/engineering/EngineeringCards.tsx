@@ -2,9 +2,11 @@
 
 import { ExternalLink } from 'lucide-react';
 import { capabilities, engineeringLinks, repoUrl } from '@/data/engineering';
-import { checkFor, formatWhen, isStale } from '@/lib/engineering/format';
+import { checkFor, describeScope, formatWhen, isStale, passRate, selectTestReport } from '@/lib/engineering/format';
+import type { EngineeringStatus } from '@/lib/engineering/types';
 import { useEngineeringStatus } from './use-engineering-status';
 import EngineeringIcon from './EngineeringIcon';
+import JenkinsPanel from './JenkinsPanel';
 import StatusPill from './StatusPill';
 
 const NEW_TAB = <span className="sr-only"> (opens in a new tab)</span>;
@@ -47,18 +49,18 @@ export default function EngineeringCards({ origin = '' }: { origin?: string }) {
         <h3 id="eng-live-heading" className="eng-live__title">Live status</h3>
         <dl className="eng-live__list">
           <Row term="Latest CI run" value={state.phase === 'loading' ? <StatusPill state="checking" /> : <Linked check={status?.ci ?? { state: 'unavailable' }} stale={stale} />} when={status?.ci.updatedAt} />
-          <Row term="Last successful build" value={status?.lastSuccessfulBuild ? <a className="eng-link" href={status.lastSuccessfulBuild.url} target="_blank" rel="noopener noreferrer">{status.lastSuccessfulBuild.sha.slice(0, 7)}{NEW_TAB}</a> : <Muted loading={state.phase === 'loading'} />} when={status?.lastSuccessfulBuild?.at} />
+          <Row term="Last successful build" value={<LastSuccess status={status} loading={state.phase === 'loading'} />} when={lastSuccessAt(status)} />
           <Row term="Latest commit" value={status?.commit ? <a className="eng-link" href={status.commit.url} target="_blank" rel="noopener noreferrer"><code>{status.commit.shortSha}</code> {status.commit.message}{NEW_TAB}</a> : <Muted loading={state.phase === 'loading'} />} when={status?.commit?.committedAt} />
           <Row term="Production deployment" value={state.phase === 'loading' ? <StatusPill state="checking" /> : <Linked check={status?.deployment ?? { state: 'unavailable' }} stale={stale} />} when={status?.deployment.updatedAt} />
           <Row term="Jenkins" value={state.phase === 'loading' ? <StatusPill state="checking" /> : <Linked check={status?.jenkins ?? { state: 'unavailable' }} stale={stale} />} when={status?.jenkins.updatedAt} />
-          <Row
-            term="Tests and coverage"
-            value={status?.report
-              ? <span>{status.report.tests.passed} of {status.report.tests.total} tests passed ({status.report.tests.skipped} skipped, {status.report.tests.failed} failed) · lines {status.report.coverage.lines}% · branches {status.report.coverage.branches}% · functions {status.report.coverage.functions}%</span>
-              : <Muted loading={state.phase === 'loading'} text="No report published for the latest successful build" />}
-            when={status?.report?.verifiedAt}
-          />
+          <TestsRow status={status} loading={state.phase === 'loading'} />
         </dl>
+        {status && (
+          <>
+            <h3 id="eng-jenkins-heading" className="eng-live__title eng-live__title--sub">Jenkins CI/CD</h3>
+            <JenkinsPanel status={status} />
+          </>
+        )}
         <p className="eng-live__note" role="status">
           {state.phase === 'loading' && 'Checking live status…'}
           {state.phase === 'error' && 'Live status is unavailable right now. Nothing on this page is guessed.'}
@@ -79,6 +81,26 @@ export default function EngineeringCards({ origin = '' }: { origin?: string }) {
       </nav>
     </>
   );
+}
+
+const lastSuccessAt = (status: EngineeringStatus | null) => {
+  const times = [status?.lastSuccessfulBuild?.at, status?.jenkinsLastSuccessful?.finishedAt].filter((t): t is string => Boolean(t));
+  return times.sort().at(-1);
+};
+
+/** Shows the newer of the two successful builds and names its source; the two sources are never merged into one verdict. */
+function LastSuccess({ status, loading }: { status: EngineeringStatus | null; loading: boolean }) {
+  const gh = status?.lastSuccessfulBuild;
+  const jk = status?.jenkinsLastSuccessful;
+  if (!gh && !jk) return <Muted loading={loading} />;
+  const jenkinsNewer = Boolean(jk?.finishedAt && (!gh || Date.parse(jk.finishedAt) > Date.parse(gh.at)));
+  if (jenkinsNewer && jk) {
+    const href = jk.links?.overview ?? jk.evidenceUrl;
+    const scope = describeScope(jk, status?.provenance);
+    const text = <>Jenkins #{jk.build}{jk.sha ? <> · <code>{jk.sha.slice(0, 7)}</code></> : null}{scope.scope === 'unknown' ? null : <> · {scope.label}</>}</>;
+    return href ? <a className="eng-link" href={href} target="_blank" rel="noopener noreferrer">{text}{NEW_TAB}</a> : <span>{text}</span>;
+  }
+  return gh ? <a className="eng-link" href={gh.url} target="_blank" rel="noopener noreferrer">GitHub Actions · <code>{gh.sha.slice(0, 7)}</code>{NEW_TAB}</a> : null;
 }
 
 function Row({ term, value, when }: { term: string; value: React.ReactNode; when?: string }) {
@@ -102,4 +124,32 @@ function Linked({ check, stale }: { check: { state: Parameters<typeof StatusPill
 
 function Muted({ loading, text = 'Not available' }: { loading: boolean; text?: string }) {
   return loading ? <StatusPill state="checking" /> : <span className="eng-muted">{text}</span>;
+}
+
+/** Tests and coverage from the best available source, named, with the commit and branch it applies to. GitHub Actions stays a separate row above. */
+function TestsRow({ status, loading }: { status: EngineeringStatus | null; loading: boolean }) {
+  const r = selectTestReport(status);
+  if (!r) {
+    return <Row term="Tests and coverage" value={<Muted loading={loading} text="No test report has been published by GitHub Actions or Jenkins" />} />;
+  }
+  const rate = passRate(r.tests);
+  const scope = r.source === 'jenkins' && status ? describeScope({ sha: r.sha, branch: r.branch, onMaster: status.jenkinsReport?.onMaster }, status.provenance) : null;
+  const sourceName = r.source === 'jenkins' ? `Jenkins build #${r.build}` : 'GitHub Actions (master)';
+  return (
+    <Row
+      term="Tests and coverage"
+      when={r.completedAt ?? undefined}
+      value={
+        <>
+          <span>{r.tests.passed} of {r.tests.total} tests passed ({r.tests.skipped} skipped, {r.tests.failed} failed){rate !== null ? ` · ${rate}% pass rate` : ''} · lines {r.coverage.lines}% · branches {r.coverage.branches}% · functions {r.coverage.functions}%</span>
+          <span className="eng-live__source">
+            Source: {sourceName}{r.branch ? <> · branch <code>{r.branch}</code></> : null}
+            {r.sha ? <> · commit {r.evidenceUrl ? <a className="eng-link" href={r.evidenceUrl} target="_blank" rel="noopener noreferrer"><code>{r.sha.slice(0, 7)}</code>{NEW_TAB}</a> : <code>{r.sha.slice(0, 7)}</code>}</> : null}
+            {status ? <> · checked {formatWhen(status.fetchedAt)}</> : null}
+            {scope ? <> · {scope.label}</> : null}
+          </span>
+        </>
+      }
+    />
+  );
 }

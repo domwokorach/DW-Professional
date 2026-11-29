@@ -62,3 +62,33 @@ Production deployments are immutable, so rolling back means pointing the product
 
 Rolling back code does **not** roll back database migrations. Migrations here are written to be additive; if one
 must be reverted, do it deliberately and separately.
+
+## Jenkins results on the public site
+
+Jenkins stays on `localhost:8080`; the public site never contacts it. After a build, `scripts/ci/publish-status.mjs` pushes sanitised results to GitHub as commit statuses on the exact commit Jenkins tested, and `/api/engineering/status` reads them (cached 5 minutes).
+
+| Status context | Description (≤140 characters) |
+| --- | --- |
+| `engineering/jenkins` | `build=23 result=SUCCESS duration=663 finished=<epoch s>` |
+| `engineering/jenkins-tests` | `tests=102 passed=102 failed=0 skipped=0` (from `reports/ci/test-summary.json`) |
+| `engineering/jenkins-coverage` | `lines=83.09 branches=82.98 functions=84.54` (from `reports/ci/coverage-summary.txt`) |
+| `engineering/jenkins-stages` | `tip0 cop45 …` (stage id, state letter, seconds; ids in `src/lib/engineering/jenkins-stages.json`) |
+
+Setup (once, by the repository owner):
+
+1. Create a fine-grained GitHub token limited to this repository with **Commit statuses: Read and write** only.
+2. Jenkins → Credentials → add it as *Secret text* with id `github-status-token`.
+3. Add to the `post { always { … } }` block of the Jenkinsfile (the branch Jenkins builds). It publishes with `catchError`, so a publishing problem never changes the build result:
+
+```groovy
+catchError(buildResult: null, stageResult: 'UNSTABLE') {
+  withCredentials([string(credentialsId: 'github-status-token', variable: 'GITHUB_STATUS_TOKEN')]) {
+    sh 'RESULT="${RESULT}" node scripts/ci/publish-status.mjs'
+  }
+}
+```
+
+   Set `RESULT` from `currentBuild.currentResult` (for example `withEnv(["RESULT=${currentBuild.currentResult}"])`). Stage results are only complete once the build has finished; to publish them too, run `node scripts/ci/publish-status.mjs --build <n> --from-home` afterwards (add `--dry-run` to preview).
+4. Set `JENKINS_REPORT_BRANCH` on the site if Jenkins builds a branch other than `master`, and `GITHUB_TOKEN` (read-only) so the status route is not rate-limited.
+
+Local development: set `JENKINS_URL`, `JENKINS_JOB` and (the controller returns 403 to anonymous API calls) `JENKINS_USER` and `JENKINS_API_TOKEN`. The route then reads Jenkins directly and adds localhost links outside production only. If the controller does not answer, it falls back to the GitHub statuses.

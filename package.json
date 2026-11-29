@@ -53,6 +53,7 @@
     "test:unit": "node scripts/run-tests.mjs unit",
     "test:integration": "node scripts/run-tests.mjs integration",
     "test:component": "node scripts/run-tests.mjs component",
+    "test:ci": "bash scripts/ci/test-ci.sh",
     "test:coverage": "node scripts/run-tests.mjs all --coverage",
     "coverage:clean": "node -e \"require('node:fs').rmSync('coverage',{recursive:true,force:true})\"",
     "coverage:report": "c8 report --check-coverage",
