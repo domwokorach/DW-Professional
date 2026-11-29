@@ -205,6 +205,8 @@
 .hep__purpose{margin:0;font-size:13px;line-height:1.5;color:var(--xp-muted)}
 .hep__swap{width:100%;height:100%}
 @media(max-width:560px){.hep__group{gap:6px}.hep__btn{padding:0 12px}}
+/* Preview projects: title, category and description sit in the wide column, beside the index, not stacked in the narrow one. */
+.xp-projects__list li.xp-projects__item--preview>:not(.xp-projects__index):not(.xp-projects__feature):not(.xp-projects__preview){grid-column:2}
 
 /* Departmental rotation cards: 4 columns when the card is wide, 2 on tablet, 1 on a phone (container queries, not viewport). */
 .xp-rot-wrap{container-type:inline-size}

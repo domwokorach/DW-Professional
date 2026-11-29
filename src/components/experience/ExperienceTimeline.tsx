@@ -54,18 +54,21 @@ function Projects({ id, label, projects, gallery, nested, layout }: { id: string
             {proj.image && <ProjectImagePreview name={proj.name} image={proj.image} />}
             {proj.preview === 'html-email' && (
               <div className="xp-projects__feature" role="group" aria-label={`${proj.name}: interactive email preview`}>
-                <HTMLEmailPreview templates={renderAllEmails()} />
-                {proj.insights && (
-                  <ExperienceInsights
-                    id={`${id}-html-email`}
-                    nested
-                    blocks={[
-                      { key: 'responsibilities', heading: 'Responsibilities', items: proj.insights.responsibilities },
-                      ...(proj.insights.challenges ? [{ key: 'challenges' as const, heading: 'Problems & Challenges', items: proj.insights.challenges }] : []),
-                      ...(proj.insights.achievements ? [{ key: 'achievements' as const, heading: 'Achievements', items: proj.insights.achievements }] : []),
-                    ]}
-                  />
-                )}
+                {/* Collapsed by default: the preview and its details are long, so they open on request. */}
+                <ExperienceCollapse id={`${id}-html-email-details`} label="Preview and details" name={proj.name}>
+                  <HTMLEmailPreview templates={renderAllEmails()} />
+                  {proj.insights && (
+                    <ExperienceInsights
+                      id={`${id}-html-email`}
+                      nested
+                      blocks={[
+                        { key: 'responsibilities', heading: 'Responsibilities', items: proj.insights.responsibilities },
+                        ...(proj.insights.challenges ? [{ key: 'challenges' as const, heading: 'Problems & Challenges', items: proj.insights.challenges }] : []),
+                        ...(proj.insights.achievements ? [{ key: 'achievements' as const, heading: 'Achievements', items: proj.insights.achievements }] : []),
+                      ]}
+                    />
+                  )}
+                </ExperienceCollapse>
               </div>
             )}
             {proj.preview === 'innovation-graph' && (
