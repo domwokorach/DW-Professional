@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { Testimonial } from '@/data/testimonials';
 import { initials } from './format';
 import VerifiedBadge from './VerifiedBadge';
+import { reveal } from '@/components/animations/Reveal';
 
 const VISUAL_COPIES = 3;
 
@@ -59,7 +60,7 @@ export default function TestimonialsMarquee({ items }: { items: Testimonial[] })
   };
 
   return (
-    <section className="t19" aria-label="Featured testimonials">
+    <section className="t19" aria-label="Featured testimonials" {...reveal({ variant: 'fade', order: 2, exit: false })}>
       <div className="t19-toolbar">
         <p>Featured testimonial</p>
         <button

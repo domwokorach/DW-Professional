@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/motion/combobox';
 import CompanyField, { type CompanySelection } from './CompanyField';
 import FileUpload, { UPLOAD_IDLE, type UploadState } from './FileUpload';
+import { reveal } from '@/components/animations/Reveal';
 
 type Status = 'idle' | 'submitting' | 'error';
 
@@ -281,7 +282,7 @@ export default function ContactForm({ directUploads }: { directUploads: boolean 
   );
 
   return (
-    <form ref={formRef} className="contact-form" onSubmit={onSubmit} noValidate aria-label="Project enquiry">
+    <form ref={formRef} className="contact-form" onSubmit={onSubmit} noValidate aria-label="Project enquiry" {...reveal({ variant: 'right', exit: false })}>
       <div className="contact-grid">
         {input('fullName', 'Full Name', { type: 'text', autoComplete: 'name', required: true, maxLength: 100 })}
         {input('email', 'Email', { type: 'email', autoComplete: 'email', inputMode: 'email', required: true, maxLength: 254 })}

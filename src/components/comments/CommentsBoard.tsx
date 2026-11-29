@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import CommentsCarousel from './CommentsCarousel';
 import CompanyField, { type CompanySelection } from '@/components/contact/CompanyField';
 import { initials } from './format';
+import { reveal } from '@/components/animations/Reveal';
 import {
   AVATAR_ACCEPT,
   AVATAR_MAX_BYTES,
@@ -228,7 +229,7 @@ export default function CommentsBoard({ avatarsEnabled }: { avatarsEnabled: bool
   const required = <><span className="cm-req" aria-hidden="true">*</span><span className="sr-only"> (required)</span></>;
 
   return (
-    <div className="cm-layout">
+    <div className="cm-layout" {...reveal({ variant: 'fade', exit: false })}>
       <form className="cm-form" onSubmit={onSubmit} noValidate aria-labelledby="cm-form-title" aria-busy={submitting}>
         <h3 id="cm-form-title" className="cm-form__title">Add a comment</h3>
 

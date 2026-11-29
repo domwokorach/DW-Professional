@@ -2,11 +2,15 @@ import type { Metadata } from 'next';
 import AppFooter from '@/components/layout/AppFooter';
 import SnowfallLayer from '@/components/christmas';
 import { CookieConsent } from '@/components/privacy';
+import PersonJsonLd from '@/components/layout/PersonJsonLd';
 import { site } from '@/config';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
+import { REVEAL_INIT_SCRIPT } from '@/lib/reveal-init';
+import MotionProvider from '@/components/animations/MotionProvider';
 // Section styles, in cascade order (split from the former single globals.css).
 import '@/styles/base.css';
 import '@/styles/animations.css';
+import '@/styles/reveal.css';
 import '@/styles/layout.css';
 import '@/styles/hero.css';
 import '@/styles/developer-id.css';
@@ -31,6 +35,8 @@ export const metadata: Metadata = {
   other: { 'color-scheme': 'light dark' },
   title: site.title,
   description: site.description,
+  openGraph: { type: 'profile', title: site.title, description: site.description, siteName: site.title, locale: 'en_GB' },
+  twitter: { card: 'summary', title: site.title, description: site.description },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -39,8 +45,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en-GB" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: REVEAL_INIT_SCRIPT }} />
       </head>
       <body>
+        <PersonJsonLd />
+        <MotionProvider />
         <SnowfallLayer />
         {children}
         <AppFooter />

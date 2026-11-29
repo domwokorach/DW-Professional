@@ -16,6 +16,13 @@ module.exports = {
   ReduceMotion: { System: 'system', Always: 'always', Never: 'never' },
   Easing: new Proxy({}, { get: () => (...a) => a }),
   useSharedValue: (v) => React.useRef(value(v)).current,
+  useAnimatedRef: () => React.useRef(null),
+  // measure() needs the native layout; under jest there is none, and ScrollReveal treats null as
+  // "show the content", which is what the tests assert.
+  measure: () => null,
+  useAnimatedReaction: (prepare, react) => { const v = prepare(); react(v, null); },
+  useDerivedValue: (fn) => value(fn()),
+  useReducedMotion: () => false,
   useAnimatedStyle: (fn) => fn(),
   withSpring: (v) => v, withTiming: (v) => v, withDelay: (_d, v) => v, withRepeat: (v) => v, withSequence: (...v) => v[v.length - 1],
   interpolate: (x, input, output) => output[0] + ((x - input[0]) / (input[1] - input[0] || 1)) * (output[1] - output[0]),

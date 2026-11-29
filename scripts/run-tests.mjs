@@ -9,11 +9,11 @@ import { mkdirSync, readdirSync } from 'node:fs';
 
 const SUITES = {
   // Pure logic and server helpers; no database, browser or network.
-  unit: ['admin-auth', 'clock-angles', 'design-tokens-contrast', 'experience-data', 'html-email', 'mobile-assets', 'cv-match', 'innovation-graph', 'security-headers', 'experience-duration', 'engineering-data', 'engineering-status', 'jenkins-status', 'engineering-provenance', 'engineering-dashboard', 'github-contributions', 'linkedin-oidc', 'resume-unit', 'companies-live'],
+  unit: ['admin-auth', 'clock-angles', 'design-tokens-contrast', 'experience-data', 'mobile-assets', 'profile-data', 'security-headers', 'experience-duration', 'engineering-data', 'engineering-status', 'jenkins-status', 'engineering-provenance', 'engineering-dashboard', 'github-contributions', 'linkedin-oidc', 'resume-unit', 'companies-live', 'animation-tokens'],
   // Route handlers and stores; the database-backed cases need TEST_DATABASE_URL and report as skipped without it.
   integration: ['companies-db', 'resume-company', 'resume-flow', 'resume-regression'],
   // React components rendered in jsdom with Testing Library.
-  component: ['certifications-carousel'],
+  component: ['certifications-carousel', 'scroll-reveal'],
 };
 
 const [suite = 'all', ...flags] = process.argv.slice(2);

@@ -1,9 +1,11 @@
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RevealScrollProvider, useRevealScrollValues } from '~/components/animations';
 import { AboutSection } from '~/components/sections/AboutSection';
 import { ContactSection } from '~/components/sections/ContactSection';
 import { EngineeringSection } from '~/components/engineering/EngineeringSection';
 import { GitHubActivitySection } from '~/components/github/GitHubActivitySection';
+import { EducationSection } from '~/components/sections/EducationSection';
 import { ExperienceSection } from '~/components/sections/ExperienceSection';
 import { HomeSection } from '~/components/sections/HomeSection';
 import { ProjectsSection } from '~/components/sections/ProjectsSection';
@@ -18,6 +20,7 @@ const BODY: Record<SectionId, () => React.JSX.Element> = {
   home: HomeSection,
   about: AboutSection,
   experience: ExperienceSection,
+  education: EducationSection,
   projects: ProjectsSection,
   contact: ContactSection,
 };
@@ -28,18 +31,26 @@ export default function PortfolioPage({ only, nav = true }: { only?: string[]; n
   const insets = useSafeAreaInsets();
   const topInset = insets.top + 12;
   const s = useSectionScroll({ topInset, bottomInset: insets.bottom });
+  const revealScroll = useRevealScrollValues();
   // Room under the last section for the floating footer, so Contact's last control is never covered.
   const footerRoom = TAB_BAR_HEIGHT + Math.max(insets.bottom, 12) + 28;
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: n.bg }}>
       <ScrollContext.Provider value={s.scrollTo}>
+      <RevealScrollProvider value={revealScroll}>
       <ScrollView
         ref={s.scroll}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: space.page, alignItems: 'center' }}
         scrollEventThrottle={16}
-        onScroll={s.onScroll}
+        onScroll={(event) => {
+          // The one scroll subscription on the page: it drives the section navigation and publishes
+          // the offset the reveal timeline reads on the UI thread.
+          revealScroll.y.value = event.nativeEvent.contentOffset.y;
+          revealScroll.viewport.value = event.nativeEvent.layoutMeasurement.height;
+          s.onScroll(event);
+        }}
         onMomentumScrollEnd={s.onMomentumScrollEnd}
         onScrollBeginDrag={s.onScrollBeginDrag}
         keyboardShouldPersistTaps="handled"
@@ -60,6 +71,7 @@ export default function PortfolioPage({ only, nav = true }: { only?: string[]; n
           })}
         </View>
       </ScrollView>
+      </RevealScrollProvider>
       </ScrollContext.Provider>
       {nav ? <LiquidGlassTabBar
         items={SECTIONS}

@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { achievements } from '@/data/achievements';
+import { reveal } from '@/components/animations/Reveal';
 
 /** React port of Vue Bits AccordionGallery, styled for the DOMINIC portfolio. */
 export default function AccordionGallery() {
@@ -35,7 +36,7 @@ export default function AccordionGallery() {
   };
 
   return (
-    <div className="achievement-accordion" role="group" aria-label="Proud moments photo gallery">
+    <div className="achievement-accordion" role="group" aria-label="Proud moments photo gallery" {...reveal({ order: 2, exit: false })}>
       {achievements.map((item, index) => {
         const selected = active === index;
         return (

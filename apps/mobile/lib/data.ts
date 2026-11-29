@@ -3,7 +3,8 @@
 import { achievements } from '@/data/achievements';
 import { CONTACT_EMAIL, contactInfo } from '@/data/contact';
 import { coreTechGroups } from '@/data/core-tech';
-import { education, experiences } from '@/data/experience';
+import { certificationGroups, earlierExperience, education, experience } from '@/data/experience';
+import { profile } from '@/data/profile';
 import { projects } from '@/data/projects';
 import { quickFacts } from '@/data/quick-facts';
 import { socialLinks } from '@/data/social';
@@ -11,12 +12,9 @@ import { stackIcons } from '@/data/stack-icons';
 import { testimonials } from '@/data/testimonials';
 import certificationList from '@/data/certifications.generated.json';
 
-export { achievements, CONTACT_EMAIL, contactInfo, coreTechGroups, education, experiences, projects, quickFacts, socialLinks, stackIcons, testimonials };
+export { achievements, certificationGroups, CONTACT_EMAIL, contactInfo, coreTechGroups, earlierExperience, education, experience, profile, projects, quickFacts, socialLinks, stackIcons, testimonials };
 
 export type CertificationItem = { id: string; name: string; url: string; issuer: string; technology: string; category: string; level?: string; issuedAt: string };
 export const certifications = certificationList as CertificationItem[];
 
-export const ABOUT = [
-  'Software Engineer and Frontend Developer with commercial experience at Sky and Lloyds Banking Group, specialising in React, TypeScript, and accessible digital products.',
-  'Proven track record of delivering scalable web applications, improving user experiences, and collaborating with Agile teams. Passionate about technology, innovation, and creating inclusive solutions for diverse audiences.',
-];
+export const ABOUT: readonly string[] = profile.summary;
