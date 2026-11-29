@@ -42,6 +42,7 @@ html[data-reveal="armed"] .tl,html[data-reveal="ready"] .tl{--tl-p:0}
 .tl-item:nth-child(even) .tl-mark:before{right:auto;left:100%;margin:0 0 0 2px}
 .tl .exp-role--nested{grid-template-columns:minmax(0,1fr);padding:18px 0 18px 16px}
 .tl .exp-roles{margin-top:12px}
+@media(min-width:721px) and (max-width:1000px){.tl{--reveal-x:36px}}
 @media(max-width:1000px){.tl{--tl-gap:40px}.tl-item>.exp-role,.tl-item>.exp-employer{padding:20px}}
 @media(max-width:720px){
   .tl{--tl-gap:32px}
