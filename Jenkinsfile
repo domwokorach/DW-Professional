@@ -352,6 +352,18 @@ pipeline {
             """.stripIndent()
           // Reports are kept for failed and unstable builds too; they are the evidence for diagnosing a red build.
           archiveArtifacts artifacts: 'reports/ci/**', fingerprint: true, allowEmptyArchive: true
+
+          // Publish sanitised results to GitHub commit statuses (engineering/jenkins*). Uses the Jenkins credential
+          // "github-status-token" (secret text, fine-grained token with only "Commit statuses: write"). A missing
+          // credential or a failed publish is reported in the log but never changes the build result, and the
+          // published result is always this build's own, never an older success.
+          catchError(buildResult: null, stageResult: null, message: 'Publishing Jenkins status to GitHub failed; the build result is unchanged') {
+            withCredentials([string(credentialsId: 'github-status-token', variable: 'GITHUB_STATUS_TOKEN')]) {
+              withEnv(["RESULT=${currentBuild.currentResult}", "JENKINS_JOB=${env.JOB_NAME}"]) {
+                sh 'node scripts/ci/publish-status.mjs'
+              }
+            }
+          }
         }
       }
     }
