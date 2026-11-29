@@ -1,16 +1,19 @@
 'use client';
 
-import { ExternalLink } from 'lucide-react';
+import { Activity, Clock, ExternalLink, RefreshCw, Workflow } from 'lucide-react';
 import { capabilities, engineeringLinks, repoUrl } from '@/data/engineering';
 import { checkFor, formatWhen, isStale } from '@/lib/engineering/format';
 import { useEngineeringStatus } from './use-engineering-status';
+import BrandMark from './BrandMark';
 import EngineeringIcon from './EngineeringIcon';
+import JenkinsPanel from './JenkinsPanel';
+import LiveStatusGrid from './LiveStatusGrid';
 import StatusPill from './StatusPill';
 
 const NEW_TAB = <span className="sr-only"> (opens in a new tab)</span>;
 
 export default function EngineeringCards({ origin = '' }: { origin?: string }) {
-  const state = useEngineeringStatus(origin);
+  const { state, refreshing, canRefresh, refresh } = useEngineeringStatus(origin);
   const status = state.phase === 'ready' ? state.data : null;
   const stale = status ? isStale(status) : false;
 
@@ -43,26 +46,27 @@ export default function EngineeringCards({ origin = '' }: { origin?: string }) {
         })}
       </ol>
 
-      <section className="eng-live" aria-labelledby="eng-live-heading">
-        <h3 id="eng-live-heading" className="eng-live__title">Live status</h3>
-        <dl className="eng-live__list">
-          <Row term="Latest CI run" value={state.phase === 'loading' ? <StatusPill state="checking" /> : <Linked check={status?.ci ?? { state: 'unavailable' }} stale={stale} />} when={status?.ci.updatedAt} />
-          <Row term="Last successful build" value={status?.lastSuccessfulBuild ? <a className="eng-link" href={status.lastSuccessfulBuild.url} target="_blank" rel="noopener noreferrer">{status.lastSuccessfulBuild.sha.slice(0, 7)}{NEW_TAB}</a> : <Muted loading={state.phase === 'loading'} />} when={status?.lastSuccessfulBuild?.at} />
-          <Row term="Latest commit" value={status?.commit ? <a className="eng-link" href={status.commit.url} target="_blank" rel="noopener noreferrer"><code>{status.commit.shortSha}</code> {status.commit.message}{NEW_TAB}</a> : <Muted loading={state.phase === 'loading'} />} when={status?.commit?.committedAt} />
-          <Row term="Production deployment" value={state.phase === 'loading' ? <StatusPill state="checking" /> : <Linked check={status?.deployment ?? { state: 'unavailable' }} stale={stale} />} when={status?.deployment.updatedAt} />
-          <Row term="Jenkins" value={state.phase === 'loading' ? <StatusPill state="checking" /> : <Linked check={status?.jenkins ?? { state: 'unavailable' }} stale={stale} />} when={status?.jenkins.updatedAt} />
-          <Row
-            term="Tests and coverage"
-            value={status?.report
-              ? <span>{status.report.tests.passed} of {status.report.tests.total} tests passed ({status.report.tests.skipped} skipped, {status.report.tests.failed} failed) · lines {status.report.coverage.lines}% · branches {status.report.coverage.branches}% · functions {status.report.coverage.functions}%</span>
-              : <Muted loading={state.phase === 'loading'} text="No report published for the latest successful build" />}
-            when={status?.report?.verifiedAt}
-          />
-        </dl>
-        <p className="eng-live__note" role="status">
+      <section className="eng-live" aria-labelledby="eng-live-heading" aria-busy={state.phase === 'loading' || refreshing}>
+        <div className="eng-live__bar">
+          <h3 id="eng-live-heading" className="eng-live__title"><Activity size={15} strokeWidth={1.7} aria-hidden="true" />Live status</h3>
+          <button type="button" className="eng-refresh" onClick={refresh} disabled={!canRefresh} aria-describedby="eng-live-note">
+            <RefreshCw size={14} strokeWidth={1.8} aria-hidden="true" className={refreshing ? 'is-spinning' : undefined} />
+            {refreshing ? 'Refreshing…' : 'Refresh'}
+          </button>
+        </div>
+        <LiveStatusGrid status={status} loading={state.phase === 'loading'} stale={stale} />
+        {status && (
+          <section className="eng-live__jenkins" aria-labelledby="eng-jenkins-heading">
+            <h3 id="eng-jenkins-heading" className="eng-live__title eng-live__title--sub"><BrandMark name="jenkins" fallback={Workflow} size={15} />Jenkins CI/CD</h3>
+            <JenkinsPanel status={status} />
+          </section>
+        )}
+        <p id="eng-live-note" className="eng-live__note" role="status">
+          <Clock size={13} strokeWidth={1.7} aria-hidden="true" />
           {state.phase === 'loading' && 'Checking live status…'}
           {state.phase === 'error' && 'Live status is unavailable right now. Nothing on this page is guessed.'}
           {status && (stale ? `Showing stale data. Last verified ${formatWhen(status.fetchedAt)}.` : `Last verified ${formatWhen(status.fetchedAt)}.`)}
+          {status && !canRefresh && !refreshing && ' Results are cached; refresh is available again shortly.'}
         </p>
       </section>
 
@@ -79,27 +83,4 @@ export default function EngineeringCards({ origin = '' }: { origin?: string }) {
       </nav>
     </>
   );
-}
-
-function Row({ term, value, when }: { term: string; value: React.ReactNode; when?: string }) {
-  return (
-    <div className="eng-live__row">
-      <dt>{term}</dt>
-      <dd>{value}{when && <span className="eng-live__when"> · {formatWhen(when)}</span>}</dd>
-    </div>
-  );
-}
-
-function Linked({ check, stale }: { check: { state: Parameters<typeof StatusPill>[0]['state']; detail?: string; url?: string }; stale: boolean }) {
-  const pill = <StatusPill state={check.state} stale={stale} />;
-  return (
-    <>
-      {check.url ? <a className="eng-link" href={check.url} target="_blank" rel="noopener noreferrer">{pill}{NEW_TAB}</a> : pill}
-      {check.detail && <span className="eng-live__when"> · {check.detail}</span>}
-    </>
-  );
-}
-
-function Muted({ loading, text = 'Not available' }: { loading: boolean; text?: string }) {
-  return loading ? <StatusPill state="checking" /> : <span className="eng-muted">{text}</span>;
 }

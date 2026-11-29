@@ -20,7 +20,7 @@ const ICONS: Record<EngineeringIcon, IconName> = {
 
 export function EngineeringSection() {
   const t = useTheme();
-  const state = useEngineeringStatus(ORIGIN);
+  const { state } = useEngineeringStatus(ORIGIN);
   const status = state.phase === 'ready' ? state.data : null;
   const stale = status ? isStale(status) : false;
   const dot = (s: CheckState | 'checking') => (s === 'passed' ? t.live : s === 'failed' ? (t.dark ? '#ff9a9a' : '#a3262a') : s === 'running' ? t.accent : t.text2);

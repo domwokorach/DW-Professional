@@ -34,6 +34,7 @@ export function stateFromRun(run: Pick<WorkflowRun, 'status' | 'conclusion'>): C
 }
 
 export interface WorkflowJob {
+  id?: number;
   runner_name?: string | null;
   steps?: unknown[] | null;
 }
@@ -46,8 +47,17 @@ export interface WorkflowJob {
 export const jobsNeverStarted = (jobs: WorkflowJob[]): boolean =>
   jobs.length > 0 && jobs.every((job) => !job.runner_name && (job.steps?.length ?? 0) === 0);
 
-export function checkFromRun(run: WorkflowRun | null | undefined, options: { neverStarted?: boolean } = {}): Check {
+/** The reason GitHub gives in a job annotation when an account or runner restriction stopped the run, else null. */
+export function blockReasonFromAnnotations(annotations: { message?: string | null }[]): string | null {
+  const hit = annotations.find((a) => /account is locked|billing issue|spending limit|recent account payments have failed/i.test(a.message ?? ''));
+  return hit?.message?.trim().slice(0, 200) ?? null;
+}
+
+export function checkFromRun(run: WorkflowRun | null | undefined, options: { neverStarted?: boolean; blockReason?: string | null } = {}): Check {
   if (!run) return { state: 'unavailable', detail: 'No workflow runs found' };
+  if (options.neverStarted && options.blockReason) {
+    return { state: 'blocked', detail: `${options.blockReason} Nothing was tested.`, url: run.html_url, updatedAt: run.updated_at };
+  }
   if (options.neverStarted) {
     return { state: 'unavailable', detail: 'Jobs did not start (GitHub account or runner problem), so nothing was tested', url: run.html_url, updatedAt: run.updated_at };
   }
@@ -78,7 +88,7 @@ export function stateFromJenkins(build: { building?: boolean; result?: string | 
   if (build.building) return 'running';
   switch (build.result) {
     case 'SUCCESS': return 'passed';
-    case 'UNSTABLE':
+    case 'UNSTABLE': return 'unstable';
     case 'FAILURE': return 'failed';
     case 'ABORTED':
     case 'NOT_BUILT': return 'cancelled';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { checkFor, isStale } from '../src/lib/engineering/format';
-import { checkFromRun, jobsNeverStarted, parseReportDescription, stateFromDeployment, stateFromJenkins, stateFromRun } from '../src/lib/engineering/parse';
+import { blockReasonFromAnnotations, checkFromRun, jobsNeverStarted, parseReportDescription, stateFromDeployment, stateFromJenkins, stateFromRun } from '../src/lib/engineering/parse';
 import type { EngineeringStatus } from '../src/lib/engineering/types';
 
 describe('state mapping', () => {
@@ -62,6 +62,15 @@ describe('runs that never started', () => {
     assert.match(checkFromRun(run, { neverStarted: true }).detail ?? '', /nothing was tested/);
     assert.equal(checkFromRun(run).state, 'failed');
   });
+  test('BLOCKED only when GitHub\'s annotation confirms an account restriction', () => {
+    const run = { status: 'completed', conclusion: 'failure', html_url: 'u', updated_at: 't' };
+    const reason = blockReasonFromAnnotations([{ message: 'The job was not started because your account is locked due to a billing issue.' }]);
+    assert.ok(reason);
+    assert.equal(checkFromRun(run, { neverStarted: true, blockReason: reason }).state, 'blocked');
+    assert.equal(blockReasonFromAnnotations([{ message: 'Process completed with exit code 1.' }]), null);
+    assert.equal(checkFromRun(run, { neverStarted: true, blockReason: null }).state, 'unavailable', 'no annotation, no inference');
+    assert.equal(checkFromRun(run, { blockReason: reason }).state, 'failed', 'a run that started is never blocked');
+  });
 });
 
 const base: EngineeringStatus = {
@@ -112,6 +121,7 @@ describe('server fetcher', () => {
       if (limited) return new Response('{}', { status: 403, headers: { 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 600) } });
       if (url.includes('/actions/workflows/ci.yml/runs') && url.includes('status=success')) return json({ workflow_runs: [run('success')] });
       if (url.includes('/actions/workflows/ci.yml/runs')) return json({ workflow_runs: [run(null, 'in_progress')] });
+      if (url.includes('/commits?sha=')) return json([]);
       if (url.endsWith('/deployments?environment=Production&per_page=1')) return json([{ id: 7 }]);
       if (url.includes('/deployments/7/statuses')) return json([{ state: 'success', target_url: 'https://example.vercel.app', created_at: '2026-01-02T00:00:00Z' }]);
       if (url.includes('/statuses?per_page=30')) return json([{ context: 'engineering/test-report', description: 'tests=3 passed=3 failed=0 skipped=0 lines=50.5 branches=60 functions=70', created_at: '2026-01-02T00:01:00Z' }]);
@@ -154,6 +164,24 @@ describe('server fetcher', () => {
     const status = await mod.getEngineeringStatus();
     assert.equal(status.ci.state, 'unavailable');
     assert.notEqual(status.ci.state, 'failed');
+  });
+
+  test('a billing-locked run whose annotation confirms the lock is reported BLOCKED with GitHub\'s reason', async () => {
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/check-runs/77/annotations')) return json([{ message: 'The job was not started because your account is locked due to a billing issue.' }]);
+      if (url.includes('/actions/runs/1/jobs')) return json({ jobs: [{ id: 77, runner_name: '', steps: [] }] });
+      if (url.includes('/actions/workflows/ci.yml/runs') && url.includes('status=success')) return json({ workflow_runs: [] });
+      if (url.includes('/actions/workflows/ci.yml/runs')) return json({ workflow_runs: [run('failure')] });
+      if (url.includes('/deployments')) return json([]);
+      return new Response('{}', { status: 404 });
+    }) as typeof fetch;
+    const specifier = '../src/lib/engineering/status.server?billing-confirmed';
+    const mod = (await import(specifier)) as typeof import('../src/lib/engineering/status.server');
+    const status = await mod.getEngineeringStatus();
+    assert.equal(status.ci.state, 'blocked');
+    assert.match(status.ci.detail ?? '', /billing issue/);
+    assert.equal(status.lastSuccessfulBuild, null);
   });
 
   test('an unreachable Jenkins is "unavailable", and no credential appears in the result', async () => {

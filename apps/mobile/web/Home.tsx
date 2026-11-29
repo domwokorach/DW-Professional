@@ -11,7 +11,6 @@ import { HeroSection } from '@/components/hero';
 import { BackgroundOrbs, SiteHeader } from '@/components/layout';
 import AppFooter from '@/components/layout/AppFooter';
 import { AchievementsSection, CertificationsSection, CertificationsSectionSkeleton } from '@/components/learning';
-import { PlatformsSection } from '@/components/platforms';
 import { CookieConsent } from '@/components/privacy';
 import { ProjectsSection } from '@/components/projects';
 import { SkillsSection } from '@/components/skills';
@@ -33,7 +32,6 @@ export default function Home() {
         <GitHubActivitySection />
         <CommentsSection />
         <ContactSection />
-        <PlatformsSection />
       </main>
       <AppFooter />
       <CookieConsent />
