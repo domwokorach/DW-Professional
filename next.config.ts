@@ -6,7 +6,6 @@ const securityHeaders = [
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' },
-  { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
   // Keeps window.opener isolated from other sites while still allowing OAuth-style popups.
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
   // Report-only for now: reports go to /api/csp-report; enforce once real traffic shows no legitimate violations (SECURITY.md).
