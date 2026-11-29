@@ -24,14 +24,22 @@ const OVERRIDES = {
   'components/developer-id/WeatherQuickFact': 'WeatherQuickFact.tsx',
   'components/learning/CertificationsSection': 'CertificationsSection.tsx',
 };
+// Web-only code: the Expo web entry points (web/) and the website's page views (src/views/). Native code never imports them.
+const WEB_ONLY_DIRS = [path.join(projectRoot, 'web') + path.sep, path.join(src, 'views') + path.sep];
 const stripExt = (p) => p.replace(/\.(web\.)?(tsx?|jsx?)$/, '');
 
 const upstream = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const resolve = upstream ?? context.resolveRequest;
-  // expo-router's route context lists app/*.web.tsx for every platform (it only filters them at runtime), so keep the
-  // website components and their web-only dependencies (three/R3F etc.) out of native bundles.
-  if (platform !== 'web') return moduleName.endsWith('/web/Home') ? { type: 'empty' } : resolve(context, moduleName, platform);
+  // expo-router's route context lists app/*.web.tsx for every platform (it only filters them at runtime, using the
+  // default app/*.tsx route instead), so web-only modules — website components, browser CSS and their web-only
+  // dependencies (three/R3F etc.) — are replaced with an empty module in native bundles. Decide by the resolved target,
+  // never by the importing file: Metro caches resolutions per importing *folder*, so an origin-based rule for
+  // app/x.web.tsx would leak into app/x.tsx (e.g. an empty react/jsx-runtime on iOS).
+  if (platform !== 'web') {
+    const resolution = resolve(context, moduleName, platform);
+    return resolution.type === 'sourceFile' && WEB_ONLY_DIRS.some((dir) => resolution.filePath.startsWith(dir)) ? { type: 'empty' } : resolution;
+  }
   if (NEXT_SHIMS[moduleName]) return { type: 'sourceFile', filePath: NEXT_SHIMS[moduleName] };
   const resolution = resolve(context, moduleName, platform);
   if (resolution.type === 'sourceFile' && resolution.filePath.startsWith(src + path.sep)) {

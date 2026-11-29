@@ -47,6 +47,7 @@
     "typecheck": "npm run typecheck:web && npm run typecheck:mobile",
     "typecheck:web": "tsc --noEmit",
     "typecheck:mobile": "npm run typecheck --workspace @domwokorach/dw-professional-mobile",
+    "check:mobile-imports": "node apps/mobile/scripts/check-imports.mjs",
     "lint": "eslint . --max-warnings=1000",
     "lint:fix": "eslint . --fix",
     "test": "node scripts/run-tests.mjs all",

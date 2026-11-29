@@ -139,9 +139,9 @@ jobs:
           if-no-files-found: error
 
   tokens:
-    name: Build design-token package
+    name: Build design-token package and Expo bundles
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -152,3 +152,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run package:build
+      - name: Expo import check
+        run: npm run check:mobile-imports
+      # Native bundles resolve a different module graph from web, so each platform is bundled separately.
+      - name: Expo bundles (web, iOS, Android)
+        working-directory: apps/mobile
+        run: |
+          for platform in web ios android; do
+            npx expo export --platform "$platform" --output-dir "$RUNNER_TEMP/expo-$platform"
+          done

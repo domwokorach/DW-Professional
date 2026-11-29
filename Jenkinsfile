@@ -150,8 +150,13 @@ pipeline {
         stage('Expo and design tokens') {
           steps {
             sh 'npm run package:build'
-            // Bundles the Expo app for web; fails on unresolved imports or syntax errors.
+            // Missing local imports (including CSS), wrong filename casing and platform routes without a default.
+            sh 'npm run check:mobile-imports'
+            // Bundles the Expo app for every platform; fails on unresolved imports or syntax errors. Web alone is not
+            // enough: native bundles resolve a different module graph (.ios/.android/.native files, web-route stubs).
             sh 'cd apps/mobile && npx expo export --platform web --output-dir ../../reports/expo-web'
+            sh 'cd apps/mobile && npx expo export --platform ios --output-dir ../../reports/expo-ios'
+            sh 'cd apps/mobile && npx expo export --platform android --output-dir ../../reports/expo-android'
           }
         }
       }
