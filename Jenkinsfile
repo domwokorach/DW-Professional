@@ -9,7 +9,19 @@
 //                      reported as skipped, and the log says so.
 //   DEPLOYMENT_URL     A deployed base URL. When set, the final stage runs the post-deployment smoke tests.
 //
-// No credentials are required or read. Nothing here deploys; deployment is Vercel's Git integration.
+// Browser testing: Playwright runs against ONE `next start` instance (port 3100) and ONE static Expo Web export (port 8081)
+// started after the build, so the production build is made once and reused. Firefox, WebKit and Chromium run in parallel
+// (PW_GROUP keeps their reports and artifacts apart). Visual baselines are never updated here; see docs/BROWSER_TESTING.md.
+//
+// Optional credential: github-status-token (secret text) publishes commit statuses; without it the build still runs.
+// Nothing here deploys; deployment is Vercel's Git integration.
+
+// Runs one Playwright group against the already-running test servers. `projects` is a string of --project flags.
+def pw(String group, String projects, String extra = '') {
+  withEnv(["PW_GROUP=${group}", "PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100", "EXPO_WEB_URL=http://127.0.0.1:8081"]) {
+    sh "npx playwright test ${projects} ${extra}"
+  }
+}
 
 pipeline {
   agent any
@@ -22,14 +34,10 @@ pipeline {
     skipDefaultCheckout(true)
   }
 
-  // GitHub cannot reach a local Jenkins, so webhooks are not an option here: poll instead. Behind a tunnel, add
-  // githubPush() and drop this line. Pull requests need a multibranch job (CHANGE_ID is set there); this job builds one branch.
-  triggers {
-    pollSCM('H/5 * * * *')
-  }
-
   parameters {
     string(name: 'TEST_DATABASE_URL', defaultValue: '', description: 'Throwaway Postgres URL for integration tests (leave empty to skip them)')
+    booleanParam(name: 'BRANDED_BROWSERS', defaultValue: false, description: 'Also run Google Chrome and Microsoft Edge (must be installed on the agent)')
+    string(name: 'PW_WORKERS', defaultValue: '2', description: 'Playwright workers per parallel group (lower it on a loaded agent)')
     string(name: 'DEPLOYMENT_URL', defaultValue: '', description: 'Deployed base URL to smoke-test (leave empty to skip)')
   }
 
@@ -39,6 +47,8 @@ pipeline {
     // npm's cache lives outside the workspace, so a clean workspace still installs from a warm cache.
     npm_config_cache = "${env.HOME}/.npm"
     PLAYWRIGHT_BROWSERS_PATH = "${env.HOME}/.cache/ms-playwright"
+    PW_WORKERS = "${params.PW_WORKERS}"
+    PW_TIMEOUT = '120000'
   }
 
   stages {
@@ -48,15 +58,6 @@ pipeline {
         // Clean, reproducible workspace without a plugin: remove everything untracked or ignored (node_modules is reinstalled by npm ci).
         sh 'git clean -ffdx'
         sh 'git log -1 --format="commit %H%n%an%n%s"'
-        // Tell GitHub this exact commit is being tested. post.always replaces it with the terminal state, including on
-        // failure or abort, so the check is never left pending. A missing credential never fails the build.
-        catchError(buildResult: null, stageResult: null, message: 'Publishing the pending Jenkins status failed; the build continues') {
-          withCredentials([string(credentialsId: 'github-status-token', variable: 'GITHUB_STATUS_TOKEN')]) {
-            withEnv(['RESULT=RUNNING', "JENKINS_JOB=${env.JOB_NAME}"]) {
-              sh 'node scripts/ci/publish-status.mjs'
-            }
-          }
-        }
       }
     }
 
@@ -132,7 +133,10 @@ pipeline {
           steps {
             script {
               if (!params.TEST_DATABASE_URL?.trim()) {
-                echo 'TEST_DATABASE_URL is not set: database-backed integration tests will be reported as SKIPPED, not passed.'
+                echo 'TEST_DATABASE_URL is empty: database-backed integration tests will be reported as SKIPPED, not passed. Set it to a throwaway Postgres (e.g. postgres://postgres:postgres@127.0.0.1:5440/portfolio_test) to run them.'
+              } else if (params.TEST_DATABASE_URL.contains(':5432/') || params.TEST_DATABASE_URL.contains(':5433/')) {
+                // Integration tests delete rows. Ports 5432/5433 hold other databases on this machine; never point tests at them.
+                error('TEST_DATABASE_URL points at port 5432/5433 (a shared Postgres). Clear it, or use the throwaway database on port 5440.')
               }
             }
             sh 'TEST_DATABASE_URL="$TEST_DATABASE_URL" node scripts/run-tests.mjs integration --collect'
@@ -147,19 +151,12 @@ pipeline {
       steps { sh 'npm run coverage:report' }
     }
 
-    stage('Production build') {
-      steps {
-        // `next build` directly: Prisma clients were generated above, so `npm run build`'s prebuild would repeat it.
-        sh 'npm run icons && npx next build'
-      }
-    }
-
-    stage('Browser tests') {
+    stage('Build') {
       parallel {
-        stage('E2E') {
+        stage('Production build') {
           steps {
-            sh 'npx playwright install chromium'
-            sh 'npx playwright test --project=chromium --project=mobile'
+            // `next build` directly: Prisma clients were generated above, so `npm run build`'s prebuild would repeat it.
+            sh 'npm run icons && npx next build'
           }
         }
         stage('Expo and design tokens') {
@@ -171,6 +168,7 @@ pipeline {
             sh 'npm run check:mobile-imports'
             // Bundles the Expo app for every platform; fails on unresolved imports or syntax errors. Web alone is not
             // enough: native bundles resolve a different module graph (.ios/.android/.native files, web-route stubs).
+            // The web export is reused below as the Expo Web test server, so it is built only once.
             sh 'cd apps/mobile && npx expo export --platform web --output-dir ../../reports/expo-web'
             sh 'cd apps/mobile && npx expo export --platform ios --output-dir ../../reports/expo-ios'
             sh 'cd apps/mobile && npx expo export --platform android --output-dir ../../reports/expo-android'
@@ -179,9 +177,76 @@ pipeline {
       }
     }
 
-    stage('Accessibility') {
+    stage('Playwright browsers') {
       steps {
-        sh 'npx playwright test --project=a11y --project=a11y-mobile'
+        // Cached in PLAYWRIGHT_BROWSERS_PATH (outside the workspace), so this is a no-op on a warm agent.
+        sh 'npx playwright install chromium firefox webkit'
+      }
+    }
+
+    stage('Start test servers') {
+      steps {
+        // JENKINS_NODE_COOKIE keeps Jenkins from killing the servers when this sh step ends; they are stopped in post { cleanup }.
+        sh '''
+          set -e
+          mkdir -p .ci reports
+          JENKINS_NODE_COOKIE=dontKillMe nohup npx next start -p 3100 > .ci/next.log 2>&1 &
+          echo $! > .ci/next.pid
+          # Static Expo Web export (react-native-web) on the port Expo's dev server normally uses.
+          JENKINS_NODE_COOKIE=dontKillMe nohup python3 -m http.server 8081 --bind 127.0.0.1 --directory reports/expo-web > .ci/expo-web.log 2>&1 &
+          echo $! > .ci/expo-web.pid
+        '''
+        // Readiness: poll until each answers (fails fast if the process died), then confirm the app renders, not just listens.
+        sh 'scripts/ci/wait-for-url.sh http://127.0.0.1:3100/en-gb 120 .ci/next.pid'
+        sh 'scripts/ci/wait-for-url.sh http://127.0.0.1:8081/ 30 .ci/expo-web.pid'
+        sh 'curl -fsS http://127.0.0.1:3100/en-gb | grep -qi "<h1"'
+      }
+    }
+
+    stage('Browser tests') {
+      parallel {
+        stage('Chromium + Mobile Chrome') {
+          steps { script { pw('chromium', '--project=chromium --project=mobile') } }
+        }
+        stage('Firefox') {
+          steps { script { pw('firefox', '--project=firefox') } }
+        }
+        stage('WebKit + Mobile Safari') {
+          steps { script { pw('webkit', '--project=webkit --project=mobile-safari') } }
+        }
+        stage('Chrome + Edge') {
+          when { expression { params.BRANDED_BROWSERS } }
+          steps { script { pw('branded', '--project=chrome --project=msedge') } }
+        }
+        stage('Expo Web') {
+          steps { script { pw('expo-web', '--project=expo-web') } }
+        }
+      }
+    }
+
+    stage('Quality checks') {
+      parallel {
+        stage('Responsive') {
+          steps { script { pw('responsive', '--project=responsive') } }
+        }
+        stage('Accessibility') {
+          steps { script { pw('a11y', '--project=a11y --project=a11y-mobile') } }
+        }
+        stage('Visual regression') {
+          // Compares against committed baselines. A missing baseline FAILS (it is never silently created and passed);
+          // baselines are updated only locally with `npm run test:visual:update` and reviewed in the pull request.
+          steps { script { pw('visual', '--project=visual-chromium --project=visual-firefox --project=visual-webkit --project=visual-mobile') } }
+        }
+        stage('Performance (Lighthouse)') {
+          steps { sh 'LIGHTHOUSE_URL=http://127.0.0.1:3100/en-gb node scripts/ci/lighthouse.mjs' }
+        }
+      }
+    }
+
+    stage('Security checks') {
+      steps {
+        // Headers and CSP are asserted by tests/e2e/security-headers.spec.ts (chromium group); dependencies by the audit stage.
+        sh 'bash scripts/ci/check-secret-leak.sh'
       }
     }
 
@@ -191,6 +256,19 @@ pipeline {
         sh 'PLAYWRIGHT_BASE_URL="$DEPLOYMENT_URL" npx playwright test --project=smoke'
       }
     }
+
+    stage('Deployment readiness') {
+      // Reached only when every stage above passed; a failure or unstable result anywhere skips it. It records the
+      // verdict and does not deploy (deployment is Vercel's Git integration).
+      steps {
+        sh '''
+          set -e
+          mkdir -p reports
+          printf '{"ready":true,"commit":"%s","build":"%s","checkedBy":"Jenkinsfile","note":"All quality gates passed; deployment itself is performed by Vercel."}\n' "$(git rev-parse HEAD)" "$BUILD_NUMBER" > reports/deployment-readiness.json
+          cat reports/deployment-readiness.json
+        '''
+      }
+    }
   }
 
   post {
@@ -198,8 +276,9 @@ pipeline {
       script {
         // Publish whatever reports exist, even when a stage failed. Real failures are kept (the build is
         // marked failed/unstable); nothing is generated here and empty results are not accepted silently.
-        def reports = findFiles(glob: 'reports/junit/*.xml')
-        if (reports.length > 0) {
+        // No findFiles: that step needs the Pipeline Utility Steps plugin, which this Jenkins does not have.
+        def haveReports = sh(returnStatus: true, script: 'ls reports/junit/*.xml >/dev/null 2>&1') == 0
+        if (haveReports) {
           junit testResults: 'reports/junit/*.xml', allowEmptyResults: false
         } else {
           echo 'NO JUNIT REPORTS were produced. Tests did not run: an earlier stage (checkout, install, lint or type-check) failed before the test stages started.'
@@ -207,7 +286,25 @@ pipeline {
             error('Pipeline reported success but no JUnit reports exist; the report path or runner is misconfigured.')
           }
         }
-        archiveArtifacts artifacts: 'reports/**, playwright-report/**, test-results/**, coverage/**', allowEmptyArchive: true, fingerprint: true
+        // Screenshots, videos and traces of failed tests are inside test-results/ and playwright-report/. Excluded: the
+        // exported Expo bundles (large, reproducible) and server logs are kept separately below.
+        archiveArtifacts artifacts: 'reports/**, playwright-report/**, test-results/**, coverage/**, .ci/*.log', excludes: 'reports/expo-web/**, reports/expo-ios/**, reports/expo-android/**', allowEmptyArchive: true, fingerprint: true
+
+        // HTML reports in the Jenkins sidebar (needs the "HTML Publisher" plugin). When the plugin is missing the
+        // reports are still available as archived artifacts, and the log says so.
+        try {
+          def groups = ['chromium', 'firefox', 'webkit', 'branded', 'expo-web', 'responsive', 'a11y', 'visual']
+          for (g in groups) {
+            if (fileExists("playwright-report/${g}/index.html")) {
+              publishHTML(target: [reportName: "Playwright ${g}", reportDir: "playwright-report/${g}", reportFiles: 'index.html', keepAll: true, allowMissing: true, alwaysLinkToLastBuild: true])
+            }
+          }
+          if (fileExists('reports/lighthouse/mobile.report.html')) {
+            publishHTML(target: [reportName: 'Lighthouse', reportDir: 'reports/lighthouse', reportFiles: 'mobile.report.html,desktop.report.html', keepAll: true, allowMissing: true])
+          }
+        } catch (Throwable t) {
+          echo "HTML Publisher plugin unavailable or failed (${t.class.simpleName}); Playwright and Lighthouse reports are in the archived artifacts."
+        }
 
         // Publish sanitised results to GitHub commit statuses (engineering/jenkins*). Uses the Jenkins credential
         // "github-status-token" (secret text, fine-grained token with only "Commit statuses: write"). A missing
@@ -221,6 +318,16 @@ pipeline {
           }
         }
       }
+    }
+    cleanup {
+      // Stop the test servers whatever happened, and leave no listening processes on the agent.
+      sh '''
+        for f in .ci/next.pid .ci/expo-web.pid; do
+          [ -f "$f" ] && kill "$(cat "$f")" 2>/dev/null || true
+        done
+        pkill -f "next start -p 3100" 2>/dev/null || true
+        true
+      '''
     }
     success { echo 'Pipeline passed. Every required stage ran and passed.' }
     failure { echo 'Pipeline failed. See the first failing stage; reports from stages that ran were still published.' }
