@@ -4,6 +4,8 @@ import type { CareerRole } from '@/types';
 import Range from './Range';
 import TimelineAxis from './TimelineAxis';
 import { reveal, type RevealVariant } from '@/components/animations/Reveal';
+import { previewForRole } from '@/data/experience-previews';
+import ExperiencePreview from './previews/ExperiencePreview';
 
 /** Cards on the left travel left-to-right (`right`), cards on the right travel right-to-left (`left`). */
 const slideFor = (index: number): RevealVariant => (index % 2 === 0 ? 'right' : 'left');
@@ -17,7 +19,8 @@ function Item({ children }: { index: number; children: ReactNode }) {
   );
 }
 
-function Role({ role, id, nested, variant }: { role: CareerRole; id: string; nested?: boolean; variant: RevealVariant }) {
+function Role({ role, id, nested, variant, employer }: { role: CareerRole; id: string; nested?: boolean; variant: RevealVariant; employer?: string }) {
+  const preview = previewForRole[`${role.organisation ?? employer}|${role.title}`];
   const Heading = nested ? 'h4' : 'h3';
   return (
     <article className={nested ? 'exp-role exp-role--nested' : 'exp-role'} aria-labelledby={id} {...reveal({ variant })}>
@@ -27,6 +30,7 @@ function Role({ role, id, nested, variant }: { role: CareerRole; id: string; nes
         <p className="exp-meta">{[role.organisation, role.location].filter(Boolean).join(' · ')}</p>
         <ul className="exp-bullets">{role.bullets.map((line) => <li key={line}>{line}</li>)}</ul>
         {role.achievements && <p className="exp-achievements"><strong>Achievements:</strong> {role.achievements}</p>}
+        {preview && <ExperiencePreview kind={preview} />}
       </div>
     </article>
   );
@@ -51,7 +55,7 @@ export default function ExperienceSection() {
                   <h3 id={id}>{entry.employer}</h3>
                   <p className="exp-meta">{entry.roles.length} positions</p>
                   <div className="exp-roles">
-                    {entry.roles.map((role) => <Role key={role.start.iso} id={`${id}-${role.start.iso}`} role={role} nested variant="fade" />)}
+                    {entry.roles.map((role) => <Role key={role.start.iso} id={`${id}-${role.start.iso}`} role={role} employer={entry.employer} nested variant="fade" />)}
                   </div>
                 </div>
               </section>

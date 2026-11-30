@@ -1,11 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { CareerRole } from '@/types';
+import { previewForRole } from '@/data/experience-previews';
 import { Body } from '~/components/ui';
 import { mono, useTheme } from '~/theme';
+import EngineeringTerminal from '~/components/experience/EngineeringTerminal';
 import ScrollReveal, { type ScrollRevealVariant } from '~/components/animations/ScrollReveal';
 
 /** One position: dates, title, organisation and location, then its bullets. `nested` marks a role inside an employer group. */
-export default function ExperienceCard({ role, nested, variant }: { role: CareerRole; nested?: boolean; variant?: ScrollRevealVariant }) {
+export default function ExperienceCard({ role, nested, variant, employer }: { role: CareerRole; nested?: boolean; variant?: ScrollRevealVariant; employer?: string }) {
   const t = useTheme();
   const range = `${role.start.label} – ${role.end?.label ?? 'Present'}`;
   const meta = [role.organisation, role.location].filter(Boolean).join(' · ');
@@ -24,6 +26,7 @@ export default function ExperienceCard({ role, nested, variant }: { role: Career
           </View>
         ))}
         {role.achievements ? <Body><Text style={{ fontWeight: '700', color: t.ink }}>Achievements: </Text>{role.achievements}</Body> : null}
+        {previewForRole[`${role.organisation ?? employer}|${role.title}`] === 'terminal' ? <EngineeringTerminal /> : null}
       </View>
     </ScrollReveal>
   );
