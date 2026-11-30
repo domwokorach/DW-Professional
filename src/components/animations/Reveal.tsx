@@ -20,6 +20,8 @@ type RevealAttributes = {
   'data-reveal': RevealVariant;
   'data-reveal-order'?: string;
   'data-reveal-exit'?: 'none';
+  /** The timeline writes data-reveal-state onto streamed (Suspense) sections before React hydrates them. */
+  suppressHydrationWarning: true;
 };
 
 /**
@@ -33,6 +35,7 @@ type RevealAttributes = {
 export function reveal({ variant = 'up', order, exit = true }: RevealOptions = {}): RevealAttributes {
   return {
     'data-reveal': variant,
+    suppressHydrationWarning: true,
     ...(order === undefined ? {} : { 'data-reveal-order': String(order) }),
     ...(exit ? {} : { 'data-reveal-exit': 'none' as const }),
   };

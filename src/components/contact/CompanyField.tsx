@@ -66,7 +66,7 @@ export default function CompanyField({ id, value, selection, onTextChange, onSel
   const reduceMotion = useReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
   const selectionRef = useRef(selection);
-  selectionRef.current = selection;
+  useEffect(() => { selectionRef.current = selection; });
   const selectedId = `${id}-selected`;
 
   const query = value.trim();
@@ -75,6 +75,7 @@ export default function CompanyField({ id, value, selection, onTextChange, onSel
 
   useEffect(() => {
     if (unavailable || showingSelection || query.length < COMPANY_SEARCH_MIN) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- resets the suggestions when the query no longer needs a search
       setState('idle');
       setResults([]);
       return;

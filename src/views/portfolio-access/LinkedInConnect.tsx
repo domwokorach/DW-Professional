@@ -37,12 +37,15 @@ export default function LinkedInConnect({
   const [enabled, setEnabled] = useState(false);
   const [connection, setConnection] = useState<Connection | null>(null);
   const [busy, setBusy] = useState<'redirecting' | 'disconnecting' | null>(null);
-  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(status ? MESSAGES[status] : null);
   const [avatarFailed, setAvatarFailed] = useState(false);
 
-  useEffect(() => {
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(status ? MESSAGES[status] : null);
+  // A new status from a return trip replaces the message. Adjusted during render, not in an effect.
+  const [seenStatus, setSeenStatus] = useState(status);
+  if (status !== seenStatus) {
+    setSeenStatus(status);
     if (status) setMessage(MESSAGES[status]);
-  }, [status]);
+  }
 
   useEffect(() => {
     let alive = true;

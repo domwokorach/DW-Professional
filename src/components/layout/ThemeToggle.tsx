@@ -35,6 +35,7 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
 
   useEffect(() => {
     const root = document.documentElement;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the theme is set on <html> before hydration, so it is read after mount
     setTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
 
     const mq = window.matchMedia('(prefers-color-scheme: dark)');

@@ -1,0 +1,173 @@
+// "What people are saying": the feed, the Add a comment form, avatar upload and every submit outcome.
+// fetch is stubbed; the real routes are covered in admin-comments.
+import assert from 'node:assert/strict';
+import { after, afterEach, before, describe, test } from 'node:test';
+import { createElement as e } from 'react';
+import { setupDom, stubFetch } from './helpers/dom';
+
+type Handler = (url: string, init?: RequestInit) => Response | undefined;
+const feedItem = { id: 'c1', fullName: 'Ada Lovelace', company: 'Analytical Engines', comment: 'Wonderful to work with.', avatarUrl: null, createdAt: '2026-05-01T10:00:00.000Z', isVerified: true, isItalic: false };
+const png = (name = 'me.png', size = 1024) => new File([new Uint8Array(size)], name, { type: 'image/png' });
+
+describe('CommentsBoard', () => {
+  let dom: Awaited<ReturnType<typeof setupDom>>;
+  let Board: typeof import('../src/components/comments/CommentsBoard').default;
+  before(async () => {
+    dom = await setupDom();
+    (URL as unknown as Record<string, unknown>).createObjectURL = () => 'blob:preview';
+    (URL as unknown as Record<string, unknown>).revokeObjectURL = () => {};
+    Board = (await import('../src/components/comments/CommentsBoard')).default;
+  });
+  after(() => dom.close());
+  afterEach(() => { dom.cleanup(); delete (globalThis as Record<string, unknown>).createImageBitmap; });
+
+  const text = () => document.body.textContent ?? '';
+  const api = (extra: Handler = () => undefined, feed: unknown = { comments: [feedItem] }) =>
+    stubFetch((url, init) => extra(url, init) ?? (url === '/api/comments' && !init?.method ? Response.json(feed) : Response.json({ ok: true })));
+  const mount = (avatarsEnabled = true) => dom.render(e(Board, { avatarsEnabled }));
+  const type = (label: RegExp | string, value: string) => dom.fireEvent.change(dom.screen.getByLabelText(label), { target: { value } });
+  const fillValid = () => {
+    type(/^Full name/, 'Grace Hopper'); type(/^Email/, 'grace@navy.mil');
+    dom.fireEvent.change(document.getElementById('cm-comment')!, { target: { value: 'Brilliant engineer and a pleasure to collaborate with.' } });
+    dom.fireEvent.click(dom.screen.getByLabelText(/I give permission/));
+  };
+  const submit = () => dom.fireEvent.submit(document.querySelector('form')!);
+  const postBody = (f: { calls: Array<{ url: string; init?: RequestInit }> }) => JSON.parse(String(f.calls.find((c) => c.init?.method === 'POST' && c.url === '/api/comments')!.init!.body));
+
+  test('shows approved comments, and says so when there are none or the feed fails', async () => {
+    let f = api();
+    mount();
+    await dom.waitFor(() => assert.ok(text().includes('Ada Lovelace') && text().includes('Wonderful to work with.')));
+    f.restore(); dom.cleanup();
+    f = api(undefined, { comments: [] });
+    mount();
+    await dom.waitFor(() => assert.ok(text().includes('No comments yet. Be the first to leave one.')));
+    f.restore(); dom.cleanup();
+    f = api((url) => (url === '/api/comments' ? new Response('{}', { status: 500 }) : undefined));
+    mount();
+    await dom.waitFor(() => assert.ok(text().includes('Comments could not be loaded right now.')));
+    f.restore();
+  });
+  test('an empty form lists the required fields, focuses the first and sends nothing', async () => {
+    const f = api();
+    mount();
+    await dom.waitFor(() => assert.ok(text().includes('Ada Lovelace')));
+    submit();
+    assert.equal(document.activeElement?.id, 'cm-name');
+    for (const id of ['cm-name-error', 'cm-email-error', 'cm-comment-error', 'cm-consent-error']) assert.ok(document.getElementById(id), id);
+    assert.ok(!f.calls.some((c) => c.init?.method === 'POST'));
+    type(/^Full name/, 'Grace Hopper');
+    dom.fireEvent.blur(dom.screen.getByLabelText(/^Full name/));
+    assert.ok(!document.getElementById('cm-name-error'));
+    f.restore();
+  });
+  test('a valid comment is posted once with consent, a stable id and an empty honeypot, then the form resets', async () => {
+    const f = api();
+    mount();
+    fillValid();
+    submit();
+    await dom.waitFor(() => assert.ok(text().includes('Thank you! Your comment has been submitted for approval.')));
+    const body = postBody(f);
+    assert.deepEqual([body.fullName, body.email, body.consent, body.website], ['Grace Hopper', 'grace@navy.mil', true, '']);
+    assert.match(body.submissionId, /^[0-9a-f-]{36}$/);
+    assert.equal((dom.screen.getByLabelText(/^Full name/) as HTMLInputElement).value, '');
+    assert.equal((dom.screen.getByLabelText(/I give permission/) as HTMLInputElement).checked, false);
+    f.restore();
+  });
+  test('rate limiting, unavailable, other failures and network errors each get their own message; retrying reuses the id', async () => {
+    const outcomes: Array<[() => Response | never, RegExp]> = [
+      [() => new Response('{}', { status: 429 }), /sent a few comments recently/],
+      [() => Response.json({ error: 'unavailable' }, { status: 503 }), /not available right now/],
+      [() => new Response('{}', { status: 500 }), /Something went wrong/],
+      [() => { throw new TypeError('offline'); }, /check your connection/],
+    ];
+    const ids: string[] = [];
+    for (const [respond, expected] of outcomes) {
+      const f = api((url, init) => (init?.method === 'POST' && url === '/api/comments' ? respond() : undefined));
+      mount();
+      fillValid(); submit();
+      await dom.waitFor(() => assert.match(document.querySelector('[role=alert]')?.textContent ?? '', expected));
+      ids.push(postBody(f).submissionId);
+      f.restore(); dom.cleanup();
+    }
+    // Same component instance, two attempts: identical id.
+    let first = true;
+    const f = api((url, init) => (init?.method === 'POST' && url === '/api/comments' ? (first ? ((first = false), new Response('{}', { status: 500 })) : undefined) : undefined));
+    mount(); fillValid(); submit();
+    await dom.waitFor(() => assert.match(document.querySelector('[role=alert]')?.textContent ?? '', /Something went wrong/));
+    submit();
+    await dom.waitFor(() => assert.ok(text().includes('Thank you!')));
+    const posts = f.calls.filter((c) => c.init?.method === 'POST').map((c) => JSON.parse(String(c.init!.body)).submissionId);
+    assert.equal(posts[0], posts[1]);
+    f.restore();
+  });
+  test('server-side field errors are shown against their fields', async () => {
+    const f = api((url, init) => (init?.method === 'POST' ? Response.json({ errors: { email: 'Please use a work email.' } }, { status: 400 }) : undefined));
+    mount(); fillValid(); submit();
+    await dom.waitFor(() => assert.equal(document.getElementById('cm-email-error')?.textContent, 'Please use a work email.'));
+    await dom.waitFor(() => assert.equal(document.activeElement?.id, 'cm-email'));
+    f.restore();
+  });
+  test('the consent error clears as soon as the box is ticked', () => {
+    const f = api();
+    mount();
+    submit();
+    assert.ok(document.getElementById('cm-consent-error'));
+    dom.fireEvent.click(dom.screen.getByLabelText(/I give permission/));
+    assert.ok(!document.getElementById('cm-consent-error'));
+    f.restore();
+  });
+  test('the avatar picker is offered only when uploads are configured', () => {
+    const f = api();
+    mount(false);
+    assert.equal(document.getElementById('cm-avatar'), null);
+    f.restore();
+  });
+  test('a valid image is previewed and can be removed; a wrong type or an unreadable image is refused', async () => {
+    const f = api();
+    (globalThis as Record<string, unknown>).createImageBitmap = async () => ({ close() {} });
+    mount();
+    const input = () => document.getElementById('cm-avatar') as HTMLInputElement;
+    dom.fireEvent.change(input(), { target: { files: [png()] } });
+    await dom.waitFor(() => assert.ok(dom.screen.getByAltText('Preview of your selected avatar')));
+    dom.fireEvent.click(dom.screen.getByRole('button', { name: 'Remove avatar' }));
+    assert.equal(document.querySelector('img[alt^="Preview"]'), null);
+    dom.fireEvent.change(input(), { target: { files: [new File(['x'], 'doc.pdf', { type: 'application/pdf' })] } });
+    assert.ok(document.getElementById('cm-avatar-error'));
+    (globalThis as Record<string, unknown>).createImageBitmap = async () => { throw new Error('bad image'); };
+    dom.fireEvent.change(input(), { target: { files: [png('broken.png')] } });
+    await dom.waitFor(() => assert.match(document.getElementById('cm-avatar-error')?.textContent ?? '', /can.t be read as an image/));
+    f.restore();
+  });
+  test('an avatar is uploaded to private storage first and only its key is sent; a retry does not upload it again', async () => {
+    let commentPosts = 0;
+    const f = api((url, init) => {
+      if (url === '/api/comments/avatar-upload') return Response.json({ key: 'avatars/k1.png', uploadUrl: 'https://s3.example/put', contentType: 'image/png' });
+      if (url === 'https://s3.example/put') return new Response(null, { status: 200 });
+      if (url === '/api/comments' && init?.method === 'POST') return ++commentPosts === 1 ? new Response('{}', { status: 500 }) : undefined;
+      return undefined;
+    });
+    mount();
+    dom.fireEvent.change(document.getElementById('cm-avatar')!, { target: { files: [png()] } });
+    await dom.waitFor(() => assert.ok(dom.screen.getByAltText('Preview of your selected avatar')));
+    fillValid(); submit();
+    await dom.waitFor(() => assert.match(document.querySelector('[role=alert]')?.textContent ?? '', /Something went wrong/));
+    submit();
+    await dom.waitFor(() => assert.ok(text().includes('Thank you!')));
+    assert.equal(f.calls.filter((c) => c.url === '/api/comments/avatar-upload').length, 1);
+    assert.equal(postBody(f).avatarKey, 'avatars/k1.png');
+    const put = f.calls.find((c) => c.url === 'https://s3.example/put')!;
+    assert.deepEqual([put.init?.method, (put.init?.headers as Record<string, string>)['Content-Type']], ['PUT', 'image/png']);
+    f.restore();
+  });
+  test('a failed avatar upload stops the submit and says why', async () => {
+    const f = api((url) => (url === '/api/comments/avatar-upload' ? Response.json({ errors: { avatar: 'That image is too large.' } }, { status: 400 }) : undefined));
+    mount();
+    dom.fireEvent.change(document.getElementById('cm-avatar')!, { target: { files: [png()] } });
+    await dom.waitFor(() => assert.ok(dom.screen.getByAltText('Preview of your selected avatar')));
+    fillValid(); submit();
+    await dom.waitFor(() => assert.equal(document.getElementById('cm-avatar-error')?.textContent, 'That image is too large.'));
+    assert.ok(!f.calls.some((c) => c.url === '/api/comments' && c.init?.method === 'POST'));
+    f.restore();
+  });
+});

@@ -21,7 +21,19 @@ const SORTS: { key: SortKey; label: string }[] = [
 export default function ResumeRequestsTable({ initialRows, initialTotal, csrfToken }: { initialRows: AdminResume[]; initialTotal: number; csrfToken: string }) {
   const [rows, setRows] = useState(initialRows);
   const [total, setTotal] = useState(initialTotal);
-  useEffect(() => { setRows(initialRows); setTotal(initialTotal); }, [initialRows, initialTotal]);
+  // Re-sync when the server sends new rows. Adjusting state during render avoids the extra render an effect causes.
+  const [synced, setSynced] = useState({ initialRows, initialTotal });
+  if (synced.initialRows !== initialRows || synced.initialTotal !== initialTotal) {
+    setSynced({ initialRows, initialTotal });
+    setRows(initialRows);
+    setTotal(initialTotal);
+  }
+  // Expiry is judged against this clock; kept in state so render stays pure.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
   const [confirming, setConfirming] = useState<AdminResume | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -86,7 +98,6 @@ export default function ResumeRequestsTable({ initialRows, initialTotal, csrfTok
   const [sort, setSort] = useState<SortKey>('activity');
 
   const view = useMemo(() => {
-    const now = Date.now();
     const q = query.trim().toLowerCase();
     const start = from ? Date.parse(`${from}T00:00:00`) : null;
     const end = to ? Date.parse(`${to}T23:59:59`) : null;
@@ -108,14 +119,13 @@ export default function ResumeRequestsTable({ initialRows, initialTotal, csrfTok
       }
     };
     return list.sort(order);
-  }, [rows, query, status, from, to, sort]);
+  }, [rows, now, query, status, from, to, sort]);
 
   const counts = useMemo(() => {
-    const now = Date.now();
     const c: Record<string, number> = {};
     rows.forEach((r) => { const s = displayStatus(r.status, r.expiresAt, now); c[s] = (c[s] ?? 0) + 1; });
     return c;
-  }, [rows]);
+  }, [rows, now]);
 
   return (
     <section className="rq" aria-labelledby="rq-heading">

@@ -9,7 +9,9 @@
   "exclude": [
     "src/**/*.d.ts",
     "src/**/*.css",
-    "src/data/*.generated.*"
+    "src/data/*.generated.*",
+    "src/components/animate-ui/**",
+    "src/components/ui/**"
   ],
   "extension": [
     ".ts",
@@ -24,8 +26,8 @@
   ],
   "excludeAfterRemap": true,
   "check-coverage": true,
-  "lines": 14,
-  "statements": 14,
-  "functions": 33,
-  "branches": 63
+  "lines": 70,
+  "statements": 70,
+  "functions": 77,
+  "branches": 80
 }

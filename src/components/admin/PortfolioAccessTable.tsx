@@ -43,10 +43,13 @@ export default function PortfolioAccessTable({
 }) {
   const [rows, setRows] = useState(initialRows);
   const [total, setTotal] = useState(initialTotal);
-  useEffect(() => {
+  // Re-sync when the server sends new rows. Adjusting state during render avoids the extra render an effect causes.
+  const [synced, setSynced] = useState({ initialRows, initialTotal });
+  if (synced.initialRows !== initialRows || synced.initialTotal !== initialTotal) {
+    setSynced({ initialRows, initialTotal });
     setRows(initialRows);
     setTotal(initialTotal);
-  }, [initialRows, initialTotal]);
+  }
   const [confirming, setConfirming] = useState<AdminAccess | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);

@@ -57,6 +57,8 @@
     "test:integration": "node scripts/run-tests.mjs integration",
     "test:component": "node scripts/run-tests.mjs component",
     "test:coverage": "node scripts/run-tests.mjs all --coverage",
+    "test:db:up": "bash scripts/test-db.sh up",
+    "test:db:down": "bash scripts/test-db.sh down",
     "coverage:clean": "node -e \"require('node:fs').rmSync('coverage',{recursive:true,force:true})\"",
     "coverage:report": "c8 report --check-coverage",
     "test:e2e": "playwright test --project=chromium",
