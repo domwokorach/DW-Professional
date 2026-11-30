@@ -168,7 +168,10 @@ describe('experience previews and timeline', () => {
 
   test('controls: play/pause, replay, reset, speed and expand call the player; reduced motion disables them', () => {
     const calls: string[] = [];
-    const base = { setSpeed: (s: number) => calls.push(`speed:${s}`), play: () => calls.push('play'), pause: () => calls.push('pause'), replay: () => calls.push('replay'), reset: () => calls.push('reset') };
+    const base = {
+      setSpeed: ((s: number) => { calls.push(`speed:${s}`); }) as Player['setSpeed'],
+      play: () => { calls.push('play'); }, pause: () => { calls.push('pause'); }, replay: () => { calls.push('replay'); }, reset: () => { calls.push('reset'); },
+    };
     const r = dom.render(e(Controls, { player: player({ tick: 5, status: 'playing', ...base }), expanded: false, onToggleExpand: () => calls.push('expand'), label: 'Demo' }));
     dom.act(() => dom.fireEvent.click(r.getByRole('button', { name: 'Pause' })));
     dom.act(() => dom.fireEvent.click(r.getByRole('button', { name: 'Replay' })));

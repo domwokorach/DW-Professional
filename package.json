@@ -48,7 +48,7 @@
     "typecheck:web": "tsc --noEmit",
     "typecheck:mobile": "npm run typecheck --workspace @domwokorach/dw-professional-mobile",
     "check:mobile-imports": "node apps/mobile/scripts/check-imports.mjs",
-    "test:mobile": "npm run test --workspace @domwokorach/dw-professional-mobile",
+    "test:mobile": "npm run test --workspace @domwokorach/dw-professional-mobile --",
     "doctor:mobile": "cd apps/mobile && npx expo-doctor",
     "lint": "eslint . --max-warnings=1000",
     "lint:fix": "eslint . --fix",
