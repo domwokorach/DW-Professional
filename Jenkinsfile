@@ -133,7 +133,10 @@ pipeline {
           steps {
             script {
               if (!params.TEST_DATABASE_URL?.trim()) {
-                echo 'TEST_DATABASE_URL is not set: database-backed integration tests will be reported as SKIPPED, not passed.'
+                echo 'TEST_DATABASE_URL is empty: scripts/run-tests.mjs uses the throwaway Postgres on :5440 when it is up (npm run test:db:up); otherwise database-backed tests are SKIPPED, not passed.'
+              } else if (params.TEST_DATABASE_URL.contains(':5432/') || params.TEST_DATABASE_URL.contains(':5433/')) {
+                // Integration tests delete rows. Ports 5432/5433 hold other databases on this machine; never point tests at them.
+                error('TEST_DATABASE_URL points at port 5432/5433 (a shared Postgres). Clear it, or use the throwaway database on port 5440.')
               }
             }
             sh 'TEST_DATABASE_URL="$TEST_DATABASE_URL" node scripts/run-tests.mjs integration --collect'
@@ -273,8 +276,9 @@ pipeline {
       script {
         // Publish whatever reports exist, even when a stage failed. Real failures are kept (the build is
         // marked failed/unstable); nothing is generated here and empty results are not accepted silently.
-        def reports = findFiles(glob: 'reports/junit/*.xml')
-        if (reports.length > 0) {
+        // No findFiles: that step needs the Pipeline Utility Steps plugin, which this Jenkins does not have.
+        def haveReports = sh(returnStatus: true, script: 'ls reports/junit/*.xml >/dev/null 2>&1') == 0
+        if (haveReports) {
           junit testResults: 'reports/junit/*.xml', allowEmptyResults: false
         } else {
           echo 'NO JUNIT REPORTS were produced. Tests did not run: an earlier stage (checkout, install, lint or type-check) failed before the test stages started.'
