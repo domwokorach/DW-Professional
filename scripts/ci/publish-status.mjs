@@ -99,7 +99,8 @@ for (const [name, v] of [['tests', tests], ['coverage', coverage], ['stages', st
 if (dryRun) process.exit(0);
 
 // ---- publish ------------------------------------------------------------------------------------------------------
-const token = process.env.GITHUB_STATUS_TOKEN;
+// Trim: a trailing newline pasted into the Jenkins credential makes GitHub answer 401.
+const token = process.env.GITHUB_STATUS_TOKEN?.trim();
 if (!token) fail('GITHUB_STATUS_TOKEN is not set; nothing was published');
 const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'dw-professional-jenkins' };
 
@@ -125,7 +126,9 @@ for (const s of statuses) {
       body: JSON.stringify({ ...s, target_url: evidence }),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) { failed++; console.error(`publish-status: ${s.context} was rejected by GitHub (HTTP ${res.status}).`); }
+    if (!res.ok) { failed++; console.error(`publish-status: ${s.context} was rejected by GitHub (HTTP ${res.status}).`);
+      if (res.status === 401) console.error('publish-status: 401 means GitHub does not accept the token (expired, revoked or mistyped). Regenerate it and update the Jenkins credential "github-status-token".');
+      if (res.status === 403 || res.status === 404) console.error('publish-status: the token is valid but lacks "Commit statuses: write" on domwokorach/DW-Professional.'); }
   } catch { failed++; console.error(`publish-status: ${s.context} could not be sent.`); }
 }
 if (failed) fail(`${failed} of ${statuses.length} statuses were not published`);
