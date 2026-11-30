@@ -26,5 +26,6 @@ module.exports = {
   useAnimatedStyle: (fn) => fn(),
   withSpring: (v) => v, withTiming: (v) => v, withDelay: (_d, v) => v, withRepeat: (v) => v, withSequence: (...v) => v[v.length - 1],
   interpolate: (x, input, output) => output[0] + ((x - input[0]) / (input[1] - input[0] || 1)) * (output[1] - output[0]),
+  cancelAnimation: () => {},
   runOnJS: (fn) => fn,
 };

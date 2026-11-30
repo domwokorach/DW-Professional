@@ -47,7 +47,7 @@ export function ExperienceSection() {
                 <Text style={{ fontFamily: mono, fontSize: 11, letterSpacing: 0.3, color: t.text2 }}>{range}</Text>
                 <Text style={{ fontSize: 20, fontWeight: '700', letterSpacing: -0.4, color: t.ink }}>{entry.employer}</Text>
               </View>
-              {entry.roles.map((role) => <ExperienceCard key={role.start.iso} role={role} nested variant="left" />)}
+              {entry.roles.map((role) => <ExperienceCard key={role.start.iso} role={role} employer={entry.employer} nested variant="left" />)}
             </View></TimelineItem>
           );
         })}

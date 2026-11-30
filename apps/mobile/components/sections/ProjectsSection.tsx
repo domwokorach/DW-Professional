@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import ProjectCard from '~/components/projects/ProjectCard';
+import ProjectMarquee, { MarqueeInfo } from '~/components/projects/ProjectMarquee';
 import { RetroButton, RetroDropdown, RetroRow, RetroSearch } from '~/components/retro';
 import { H2, SectionTag } from '~/components/ui';
 import { SITE_URL } from '~/constants/site';
@@ -14,6 +15,8 @@ export function ProjectsSection() {
   const n = useRetro();
   const [focus, setFocus] = useState('All');
   const [query, setQuery] = useState('');
+  const [index, setIndex] = useState(Math.max(0, projects.findIndex((p) => p.image)));
+  const [paused, setPaused] = useState(false);
   const q = query.trim().toLowerCase();
   const shown = projects.filter((p) => (focus === 'All' || p.focus?.[0] === focus) && (!q || [p.title, p.headline, p.category, ...(p.tech ?? []), ...(p.focus ?? [])].join(' ').toLowerCase().includes(q)));
   const github = socialLinks.find((s) => s.label === 'GitHub');
@@ -26,6 +29,11 @@ export function ProjectsSection() {
           <RetroButton label="Portfolio site" hint="Opens the full portfolio website" icon={{ sf: "globe", fallback: "globe-outline" }} onPress={() => openUrl(SITE_URL)} />
           {github ? <RetroButton label="GitHub" hint="Opens GitHub" icon={{ sf: "chevron.left.forwardslash.chevron.right", fallback: "logo-github" }} onPress={() => openUrl(github.href)} /> : null}
         </RetroRow>
+      </View>
+      <View style={{ marginTop: 20 }}>
+        <ProjectMarquee projects={projects} activeId={projects[index].id} paused={paused} />
+        <MarqueeInfo projects={projects} index={index} paused={paused} onSelect={setIndex} onTogglePause={() => setPaused((v) => !v)} />
+        <View style={{ marginTop: 14 }}><ProjectCard key={projects[index].id} project={projects[index]} /></View>
       </View>
       <View style={{ gap: 18, marginTop: 20 }}>
         <RetroSearch label="Search projects" placeholder="Search projects ..." value={query} onChangeText={setQuery} />
