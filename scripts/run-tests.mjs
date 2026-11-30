@@ -9,11 +9,11 @@ import { mkdirSync, readdirSync } from 'node:fs';
 
 const SUITES = {
   // Pure logic and server helpers; no database, browser or network.
-  unit: ['admin-auth', 'clock-angles', 'design-tokens-contrast', 'experience-data', 'mobile-assets', 'profile-data', 'security-headers', 'experience-duration', 'engineering-data', 'engineering-status', 'jenkins-status', 'engineering-provenance', 'engineering-dashboard', 'github-contributions', 'linkedin-oidc', 'resume-unit', 'companies-live', 'animation-tokens', 'experience-previews', 'projects-marquee', 'linkedin-routes', 'contact-route', 'site-preview', 'weather-email-legal', 's3-uploads', 'api-github-engineering'],
+  unit: ['admin-auth', 'clock-angles', 'design-tokens-contrast', 'experience-data', 'mobile-assets', 'profile-data', 'security-headers', 'experience-duration', 'engineering-data', 'engineering-status', 'jenkins-status', 'engineering-provenance', 'engineering-dashboard', 'github-contributions', 'linkedin-oidc', 'resume-unit', 'companies-live', 'animation-tokens', 'experience-previews', 'projects-marquee', 'linkedin-routes', 'contact-route', 'site-preview', 'weather-email-legal', 's3-uploads', 'api-github-engineering', 'avatar-logic', 'certifications-server'],
   // Route handlers and stores; the database-backed cases need TEST_DATABASE_URL and report as skipped without it.
   integration: ['companies-db', 'resume-company', 'resume-flow', 'resume-regression', 'admin-comments', 'portfolio-access', 'avatar-and-resume-admin'],
   // React components rendered in jsdom with Testing Library.
-  component: ['certifications-carousel', 'scroll-reveal', 'components-admin', 'components-moderation', 'components-access-table', 'components-resume-table', 'components-contact', 'components-company-field', 'components-comments', 'components-portfolio-access', 'components-engineering', 'components-github', 'components-resume', 'components-layout', 'components-projects'],
+  component: ['certifications-carousel', 'scroll-reveal', 'components-admin', 'components-moderation', 'components-access-table', 'components-resume-table', 'components-contact', 'components-company-field', 'components-comments', 'components-portfolio-access', 'components-engineering', 'components-github', 'components-resume', 'components-layout', 'components-projects', 'components-experience', 'components-widgets', 'avatar-hooks'],
 };
 
 const [suite = 'all', ...flags] = process.argv.slice(2);
