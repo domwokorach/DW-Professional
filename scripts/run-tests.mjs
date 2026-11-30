@@ -5,11 +5,12 @@
 // `npm run coverage:report` then merges everything and enforces the thresholds once.
 // Reports are written by the runner itself; nothing here fabricates results.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { normaliseFile } from './ci/normalise-junit.mjs';
 
 const SUITES = {
   // Pure logic and server helpers; no database, browser or network.
-  unit: ['admin-auth', 'clock-angles', 'design-tokens-contrast', 'experience-data', 'mobile-assets', 'profile-data', 'security-headers', 'experience-duration', 'engineering-data', 'engineering-status', 'jenkins-status', 'engineering-provenance', 'engineering-dashboard', 'github-contributions', 'linkedin-oidc', 'resume-unit', 'companies-live', 'animation-tokens', 'experience-previews', 'projects-marquee', 'linkedin-routes', 'contact-route', 'site-preview', 'weather-email-legal', 's3-uploads', 'api-github-engineering', 'avatar-logic', 'certifications-server'],
+  unit: ['admin-auth', 'clock-angles', 'design-tokens-contrast', 'experience-data', 'mobile-assets', 'profile-data', 'security-headers', 'experience-duration', 'engineering-data', 'engineering-status', 'jenkins-status', 'engineering-provenance', 'engineering-dashboard', 'github-contributions', 'linkedin-oidc', 'resume-unit', 'companies-live', 'animation-tokens', 'experience-previews', 'projects-marquee', 'linkedin-routes', 'contact-route', 'site-preview', 'weather-email-legal', 's3-uploads', 'api-github-engineering', 'avatar-logic', 'certifications-server', 'junit-reporting', 'engineering-evidence', 'featured-projects'],
   // Route handlers and stores; the database-backed cases need TEST_DATABASE_URL and report as skipped without it.
   integration: ['companies-db', 'resume-company', 'resume-flow', 'resume-regression', 'admin-comments', 'portfolio-access', 'avatar-and-resume-admin'],
   // React components rendered in jsdom with Testing Library.
@@ -44,4 +45,7 @@ const nodeArgs = [
 const c8 = collect ? ['c8', '--clean=false', '--check-coverage=false', '--reporter=json-summary'] : ['c8', '--check-coverage'];
 const [cmd, args] = coverage || collect ? ['npx', [...c8, 'node', ...nodeArgs]] : ['node', nodeArgs];
 const result = spawnSync(cmd, args, { stdio: 'inherit', env: { ...process.env, NODE_ENV: 'test' } });
+// Group cases into one <testsuite> per file so Jenkins counts them all (see scripts/ci/normalise-junit.mjs).
+const report = `reports/junit/${suite}.xml`;
+if (existsSync(report)) normaliseFile(report, suite);
 process.exit(result.status ?? 1);

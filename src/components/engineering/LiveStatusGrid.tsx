@@ -2,7 +2,7 @@
 
 import { CircleCheck, FlaskConical, GitBranch, GitCommitHorizontal, Rocket, Workflow } from 'lucide-react';
 import { ciHeadline, testBreakdown } from '@/lib/engineering/dashboard';
-import { describeScope, selectTestReport } from '@/lib/engineering/format';
+import { describeScope, selectTestReport, showActionsCard } from '@/lib/engineering/format';
 import type { Check, EngineeringStatus } from '@/lib/engineering/types';
 import StatusCard from './StatusCard';
 
@@ -21,15 +21,18 @@ export default function LiveStatusGrid({ status, loading, stale }: { status: Eng
 
   return (
     <ul className="eng-stats" aria-label="Live engineering status">
-      <StatusCard index={0} icon={GitBranch} brand="githubActions" title="GitHub Actions CI" state={state(ci)} stale={stale} when={ci?.updatedAt} evidence={ci?.url ? { href: ci.url, label: 'Workflow run' } : null}>
-        {ciText?.headline ? <p>{ciText.headline}</p> : loading ? null : <p className="eng-stat__muted">No run details reported</p>}
-        {ciText?.detail && (
-          <details className="eng-stat__details">
-            <summary>Full diagnostic</summary>
-            <p>{ciText.detail}</p>
-          </details>
-        )}
-      </StatusCard>
+      {/* Developer diagnostics only: the public page reports from Jenkins and never shows GitHub Actions (see publicStatus). */}
+      {showActionsCard(status) && (
+        <StatusCard index={0} icon={GitBranch} brand="githubActions" title="GitHub Actions CI" state={state(ci)} stale={stale} when={ci?.updatedAt} evidence={ci?.url ? { href: ci.url, label: 'Workflow run' } : null}>
+          {ciText?.headline ? <p>{ciText.headline}</p> : loading ? null : <p className="eng-stat__muted">No run details reported</p>}
+          {ciText?.detail && (
+            <details className="eng-stat__details">
+              <summary>Full diagnostic</summary>
+              <p>{ciText.detail}</p>
+            </details>
+          )}
+        </StatusCard>
+      )}
 
       <StatusCard index={1} icon={CircleCheck} title="Last successful build" when={success?.at} whenLabel="Completed" evidence={success ? { href: success.href, label: 'Evidence' } : null}>
         {success ? (
@@ -69,7 +72,7 @@ export default function LiveStatusGrid({ status, loading, stale }: { status: Eng
         index={5}
         icon={FlaskConical}
         title="Tests and coverage"
-        state={loading ? 'checking' : !report ? 'not_configured' : report.tests.failed > 0 ? 'failed' : breakdown?.rate === null ? 'unavailable' : 'passed'}
+        state={loading ? 'checking' : !report ? 'not_configured' : report.tests.failed > 0 || !report.complete ? 'failed' : breakdown?.rate === null ? 'unavailable' : 'passed'}
         stale={stale}
         when={report?.completedAt}
         whenLabel="Published"
@@ -78,14 +81,14 @@ export default function LiveStatusGrid({ status, loading, stale }: { status: Eng
         {report && breakdown ? (
           <>
             <p className="eng-stat__metric">
-              {report.tests.passed}<span className="eng-stat__unit">/{report.tests.total} passed</span>
+              {report.tests.passed}<span className="eng-stat__unit">/{report.tests.total} passed{breakdown.rate !== null && ` · ${breakdown.rate}%`}</span>
               <span className="eng-stat__sep" aria-hidden="true" />
               {report.coverage.lines}%<span className="eng-stat__unit"> lines</span>
             </p>
             <p className="eng-stat__meta">
               {report.source === 'jenkins' ? `Jenkins #${report.build}` : 'GitHub Actions (master)'}
               {report.branch && <> · <code>{report.branch}</code></>}
-              {' · '}{report.tests.failed} failed · {report.tests.skipped} skipped
+              {' · '}{report.tests.failed} failed · {report.tests.skipped} skipped{!report.complete && ' · incomplete report'}
             </p>
           </>
         ) : loading ? null : NOT_PUBLISHED}

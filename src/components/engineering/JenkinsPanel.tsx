@@ -6,6 +6,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { formatDuration } from '@/lib/engineering/dashboard';
+import { REPO_URL } from '@/lib/engineering/types';
 import { ageLabel, describeScope, formatWhen } from '@/lib/engineering/format';
 import type { EngineeringStatus, JenkinsReport } from '@/lib/engineering/types';
 import CommitVerification from './CommitVerification';
@@ -14,6 +15,7 @@ import PipelineDurationChart from './PipelineDurationChart';
 import PipelineGraph from './PipelineGraph';
 import StatusPill from './StatusPill';
 import { EvidenceLink } from './StatusCard';
+import SuiteBreakdown from './SuiteBreakdown';
 import TestResultsChart from './TestResultsChart';
 
 type Tab = 'overview' | 'tests' | 'pipeline' | 'commits';
@@ -41,7 +43,7 @@ export default function JenkinsPanel({ status }: { status: EngineeringStatus }) 
   // Public site: GitHub evidence only. Localhost Jenkins links exist only outside production (set server-side).
   const links = report.links
     ? [{ label: 'Overview', href: report.links.overview }, { label: 'Pipeline Graph View', href: report.links.pipeline }, { label: 'Console Output', href: report.links.console }, { label: 'Test Results', href: report.links.tests }]
-    : report.evidenceUrl ? [{ label: 'Tested commit on GitHub', href: report.evidenceUrl }] : [];
+    : report.evidenceUrl ? [{ label: 'Tested commit on GitHub', href: report.evidenceUrl }, ...(report.sha ? [{ label: 'Jenkinsfile at that commit', href: `${REPO_URL}/blob/${report.sha}/Jenkinsfile` }] : [])] : [];
 
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : null;
@@ -103,21 +105,29 @@ export default function JenkinsPanel({ status }: { status: EngineeringStatus }) 
         >
           {tab === 'overview' && <Overview status={status} report={report} source={source} links={links} />}
           {tab === 'tests' && (
+            <>
             <div className="eng-split">
               <section aria-labelledby={`${base}-t`}>
                 <h4 id={`${base}-t`} className="eng-sub"><FlaskConical size={13} strokeWidth={1.8} aria-hidden="true" />Automated tests</h4>
-                <TestResultsChart tests={report.tests} source={`Jenkins build #${report.build}`} />
+                <TestResultsChart tests={report.tests} source={`Jenkins build #${report.build}`} partial={report.testsComplete === false} />
               </section>
               <section aria-labelledby={`${base}-c`}>
                 <h4 id={`${base}-c`} className="eng-sub"><ChartPie size={13} strokeWidth={1.8} aria-hidden="true" />Code coverage</h4>
                 <CoverageChart coverage={report.coverage} source={`Jenkins build #${report.build}`} />
               </section>
             </div>
+            {report.tests && (
+              <section aria-labelledby={`${base}-s`} className="eng-suites-wrap">
+                <h4 id={`${base}-s`} className="eng-sub"><FlaskConical size={13} strokeWidth={1.8} aria-hidden="true" />Pass rate by suite</h4>
+                <SuiteBreakdown report={report} />
+              </section>
+            )}
+            </>
           )}
           {tab === 'pipeline' && (report.stages ? (
             <>
               <h4 className="eng-sub"><Workflow size={13} strokeWidth={1.8} aria-hidden="true" />Pipeline graph</h4>
-              <PipelineGraph stages={report.stages} />
+              <PipelineGraph stages={report.stages} evidence={report} />
               <h4 className="eng-sub"><Timer size={13} strokeWidth={1.8} aria-hidden="true" />Stage durations</h4>
               <PipelineDurationChart stages={report.stages} totalMs={report.durationMs} />
             </>
@@ -139,7 +149,7 @@ function Overview({ status, report, source, links }: { status: EngineeringStatus
     { icon: GitCommitHorizontal, term: 'Tested commit', value: report.sha ? <code>{report.sha.slice(0, 7)}</code> : 'Not published' },
     { icon: GitBranch, term: 'Tested branch', value: report.branch ? <code>{report.branch}</code> : 'Not published' },
     { icon: CircleCheck, term: 'Last successful Jenkins build', value: last ? `#${last.build}${last.finishedAt ? ` · ${formatWhen(last.finishedAt)}` : ''}` : 'None found' },
-    { icon: Server, term: 'Report source', value: source },
+    { icon: Server, term: 'Reporting source', value: `Jenkins · ${source}` },
     { icon: Hourglass, term: 'Result age', value: ageLabel(report.finishedAt) ?? 'Unknown' },
     { icon: Clock, term: 'Last verified', value: formatWhen(status.fetchedAt) },
     { icon: Archive, term: 'Tests · coverage', value: report.tests && report.coverage ? `${report.tests.passed}/${report.tests.total} passed · ${report.coverage.lines}% lines` : 'Not published' },

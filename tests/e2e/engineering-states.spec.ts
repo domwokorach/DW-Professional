@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -25,7 +26,12 @@ const build = (over: Record<string, unknown>) => ({
   sha: 'b'.repeat(40),
   branch: 'feat/jenkins-ci-cd',
   tests: { total: 102, passed: 102, failed: 0, skipped: 0 },
-  coverage: { lines: 83.09, branches: 82.98, functions: 84.54 },
+  coverage: { statements: 80.26, lines: 83.09, branches: 82.98, functions: 84.54 },
+  suites: {
+    unit: { passed: 267, failed: 0, skipped: 0 }, component: { passed: 197, failed: 0, skipped: 0 },
+    integration: { passed: 4, failed: 0, skipped: 7 }, e2e: { passed: 54, failed: 0, skipped: 0 },
+  },
+  testsComplete: true,
   stages: [
     { id: 'co', label: 'Checkout', state: 'passed', durationMs: 45_000 },
     { id: 'rm', label: 'Release manifest', state: 'skipped', durationMs: 0 },
@@ -87,18 +93,66 @@ test('an empty test suite does not show a 100% pass rate', async ({ page }) => {
   const live = await serve(page, { state: 'passed', detail: 'Build #24' }, build({ tests: { total: 0, passed: 0, failed: 0, skipped: 0 } }));
   await live.getByRole('tab', { name: 'Tests and coverage' }).click();
   await expect(live.locator('.eng-donut__value')).toHaveText('—');
-  await expect(live.locator('.eng-kpi--rate')).toContainText('No tests ran');
+  await expect(live.locator('.eng-kpi--rate')).toContainText('Unavailable');
   await expect(live.locator('.eng-donut__value')).not.toHaveText('100%');
 });
 
-test('a blocked GitHub Actions run keeps its verdict and its full diagnostic', async ({ page }) => {
+test('the public page hides the blocked GitHub Actions run and names Jenkins as its source', async ({ page }) => {
   const live = await serve(page, { state: 'passed', detail: 'Build #24' }, build({}));
-  const ci = live.locator('.eng-stat').filter({ hasText: 'GitHub Actions CI' });
-  await expect(ci).toContainText('Blocked — GitHub Actions billing restriction. Tests did not run.');
-  // A passing Jenkins build never relabels the blocked Actions run.
-  await expect(ci).not.toContainText('Passed');
-  await ci.getByText('Full diagnostic').click();
-  await expect(ci).toContainText('your account is locked due to a billing issue');
+  // The API still returns the blocked run (developer diagnostics), but nothing about it reaches the public page.
+  await expect(live.locator('.eng-stat').filter({ hasText: 'GitHub Actions' })).toHaveCount(0);
+  await expect(page.locator('#engineering')).not.toContainText(/billing|account is locked|Blocked|Full diagnostic|actions\/runs/i);
+  await expect(page.locator('#engineering .eng-live__source')).toContainText('Reporting source: Jenkins CI/CD');
+  // No empty cell is left in the live grid: the last card fills the row.
+  const cards = live.locator('.eng-stat');
+  expect(await cards.count()).toBe(5);
+});
+
+test('per-suite percentages are passed ÷ executed, skipped tests are not counted as passed, and unavailable is not 100%', async ({ page }) => {
+  const live = await serve(page, { state: 'passed', detail: 'Build #24' }, build({}));
+  await live.getByRole('tab', { name: 'Tests and coverage' }).click();
+  const unit = live.locator('.eng-suite').filter({ hasText: 'Unit testing' });
+  await expect(unit).toContainText('100%');
+  await expect(unit).toContainText('267 passed · 0 failed · 0 skipped');
+  const integration = live.locator('.eng-suite').filter({ hasText: 'Integration testing' });
+  await expect(integration).toContainText('4 passed · 0 failed · 7 skipped');
+  await expect(integration).toContainText('7 skipped; not counted as passed');
+  // Suites the build did not publish say so instead of showing a percentage.
+  for (const name of ['Mobile testing', 'Accessibility testing', 'Smoke testing', 'Native iOS and Android']) {
+    const row = live.locator('.eng-suite').filter({ hasText: name });
+    await expect(row).toContainText('Unavailable');
+    await expect(row).not.toContainText('100%');
+  }
+  await expect(live.locator('.eng-donut__value')).toHaveText('100%');
+  await live.locator('.eng-suites .eng-tip').focus();
+  await expect(live.getByRole('tooltip')).toBeVisible();
+  await expect(live.getByRole('tooltip')).toContainText('never counted as passed');
+  await expect(live.getByRole('list', { name: 'Coverage percentages' })).toContainText('Statements');
+});
+
+test('an incomplete report is never shown as passed', async ({ page }) => {
+  const live = await serve(page, { state: 'failed', detail: 'Build #24' }, build({ result: 'FAILURE', state: 'failed', testsComplete: false }));
+  await live.getByRole('tab', { name: 'Tests and coverage' }).click();
+  await expect(live.getByText('Incomplete report.')).toBeVisible();
+  await expect(live.locator('.eng-donut__value')).toHaveText('—');
+  await expect(live.locator('.eng-kpi--rate')).toContainText('Unavailable');
+});
+
+test('stage evidence shows a tick only when the tests behind it really ran', async ({ page }) => {
+  const live = await serve(page, { state: 'passed', detail: 'Build #24' }, build({
+    stages: [
+      { id: 'un', label: 'Unit testing', state: 'passed', durationMs: 20_000 },
+      { id: 'it', label: 'Integration testing', state: 'passed', durationMs: 9_000 },
+    ],
+  }));
+  await live.getByRole('tab', { name: 'Pipeline stages' }).click();
+  const unit = live.locator('.eng-node').filter({ hasText: 'Unit testing' });
+  await expect(unit.getByRole('img', { name: 'Verified passed' })).toBeVisible();
+  await unit.locator('summary').click();
+  await expect(unit).toContainText('267 passed, 0 failed, 0 skipped');
+  const integration = live.locator('.eng-node').filter({ hasText: 'Integration testing' });
+  await expect(integration.getByRole('img', { name: 'Passed with skipped or missing tests' })).toBeVisible();
+  await expect(integration.getByRole('img', { name: 'Verified passed' })).toHaveCount(0);
 });
 
 test('skipped stages stay skipped in the graph and the duration chart', async ({ page }) => {
@@ -122,3 +176,19 @@ test('tabs are operable with the keyboard', async ({ page }) => {
   await expect(live.getByRole('tab', { name: 'Commit verification' })).toHaveAttribute('aria-selected', 'true');
   await expect(live.getByRole('tabpanel')).toContainText('Jenkins-tested commit');
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`the suite, coverage and stage-evidence views have no axe violations (${theme})`, async ({ page }) => {
+    await page.addInitScript((t) => window.localStorage.setItem('portfolio-theme', t), theme);
+    const live = await serve(page, { state: 'passed', detail: 'Build #24' }, build({
+      stages: [{ id: 'un', label: 'Unit testing', state: 'passed', durationMs: 20_000 }, { id: 'it', label: 'Integration testing', state: 'passed', durationMs: 9_000 }],
+    }));
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    for (const tab of ['Tests and coverage', 'Pipeline stages']) {
+      await live.getByRole('tab', { name: tab }).click();
+      if (tab === 'Pipeline stages') await live.locator('.eng-node summary').first().click();
+      const results = await new AxeBuilder({ page }).include('#engineering .eng-live').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`), `${theme} / ${tab}`).toEqual([]);
+    }
+  });
+}

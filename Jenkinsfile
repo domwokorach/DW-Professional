@@ -23,6 +23,15 @@ def pw(String group, String projects, String extra = '') {
   }
 }
 
+// Mandatory JUnit reports for this build (reports/junit/<name>.xml). A green build must have every one of them, fresh and
+// non-empty; scripts/ci/validate-junit.mjs enforces that. Optional native reports (Maestro) are accepted when present.
+def junitArgs(boolean strict) {
+  def required = ['unit', 'component', 'integration', 'mobile', 'e2e-chromium', 'e2e-firefox', 'e2e-webkit', 'e2e-expo-web', 'e2e-responsive', 'e2e-a11y', 'e2e-visual', 'lighthouse']
+  if (params.BRANDED_BROWSERS) { required << 'e2e-branded' }
+  if (params.DEPLOYMENT_URL?.trim()) { required << 'e2e-smoke' }
+  return "--require ${required.join(',')} --optional maestro-ios,maestro-android --since \$(cat reports/.junit-start)" + (strict ? ' --strict' : '')
+}
+
 pipeline {
   agent any
 
@@ -58,6 +67,19 @@ pipeline {
         // Clean, reproducible workspace without a plugin: remove everything untracked or ignored (node_modules is reinstalled by npm ci).
         sh 'git clean -ffdx'
         sh 'git log -1 --format="commit %H%n%an%n%s"'
+      }
+    }
+
+    stage('Prepare reports') {
+      steps {
+        // No report from an earlier build can survive into this one, and .junit-start lets the validator reject any file
+        // that was written before this build began.
+        sh '''
+          set -e
+          rm -rf reports/junit reports/coverage coverage playwright-report test-results
+          mkdir -p reports/junit
+          date +%s > reports/.junit-start
+        '''
       }
     }
 
@@ -253,7 +275,18 @@ pipeline {
     stage('Verify deployment') {
       when { expression { params.DEPLOYMENT_URL?.trim() } }
       steps {
-        sh 'PLAYWRIGHT_BASE_URL="$DEPLOYMENT_URL" npx playwright test --project=smoke'
+        // PW_GROUP keeps this run's JUnit (e2e-smoke.xml), HTML report and artifacts apart from the others.
+        withEnv(['PW_GROUP=smoke']) {
+          sh 'PLAYWRIGHT_BASE_URL="$DEPLOYMENT_URL" npx playwright test --project=smoke'
+        }
+      }
+    }
+
+    stage('Validate test reports') {
+      // Quality gate: every mandatory report must exist, be fresh, well-formed and contain executed tests. Test FAILURES
+      // are not hidden here (they already failed their own stage); this stops a green build with missing evidence.
+      steps {
+        sh "node scripts/ci/validate-junit.mjs ${junitArgs(true)}"
       }
     }
 
@@ -276,16 +309,39 @@ pipeline {
       script {
         // Publish whatever reports exist, even when a stage failed. Real failures are kept (the build is
         // marked failed/unstable); nothing is generated here and empty results are not accepted silently.
+        // The validator checks the mandatory reports first (all of them on a green build, only the malformed, stale,
+        // empty or unexpected ones on a failed build). Its verdict is applied AFTER publishing so results always show.
         // No findFiles: that step needs the Pipeline Utility Steps plugin, which this Jenkins does not have.
+        sh 'mkdir -p reports/junit'
+        def strict = currentBuild.currentResult == 'SUCCESS'
+        def reportStatus = sh(returnStatus: true, script: "node scripts/ci/validate-junit.mjs ${junitArgs(strict)}")
         def haveReports = sh(returnStatus: true, script: 'ls reports/junit/*.xml >/dev/null 2>&1') == 0
         if (haveReports) {
           junit testResults: 'reports/junit/*.xml', allowEmptyResults: false
         } else {
           echo 'NO JUNIT REPORTS were produced. Tests did not run: an earlier stage (checkout, install, lint or type-check) failed before the test stages started.'
-          if (currentBuild.currentResult == 'SUCCESS') {
-            error('Pipeline reported success but no JUnit reports exist; the report path or runner is misconfigured.')
-          }
         }
+
+        // Totals on the build page, from the validator's own summary (never typed in by hand).
+        def totals = sh(returnStdout: true, script: 'cat reports/junit-total.txt 2>/dev/null || true').trim()
+        if (totals) { currentBuild.description = totals }
+
+        // GitHub Checks (needs a GitHub Checks provider plugin; this Jenkins has checks-api but no provider, so this is
+        // reported and skipped there). Commit statuses are published separately below.
+        try {
+          publishChecks name: 'Jenkins tests', title: totals ?: 'No test results', summary: totals ?: 'No JUnit reports were produced.',
+            conclusion: (currentBuild.currentResult == 'SUCCESS' && reportStatus == 0) ? 'SUCCESS' : 'FAILURE',
+            detailsURL: env.BUILD_URL
+        } catch (Throwable t) {
+          echo "GitHub Checks not published (${t.class.simpleName}); the commit statuses below are the GitHub signal."
+        }
+
+        if (reportStatus != 0) {
+          // Mark it after everything is published; the junit step above has already recorded the tests it was given.
+          currentBuild.result = 'FAILURE'
+          echo 'JUnit report validation FAILED. See reports/junit-summary.txt (archived) for the reports that are missing, stale, malformed, empty or unexpected.'
+        }
+
         // Screenshots, videos and traces of failed tests are inside test-results/ and playwright-report/. Excluded: the
         // exported Expo bundles (large, reproducible) and server logs are kept separately below.
         archiveArtifacts artifacts: 'reports/**, playwright-report/**, test-results/**, coverage/**, .ci/*.log', excludes: 'reports/expo-web/**, reports/expo-ios/**, reports/expo-android/**', allowEmptyArchive: true, fingerprint: true
@@ -293,11 +349,14 @@ pipeline {
         // HTML reports in the Jenkins sidebar (needs the "HTML Publisher" plugin). When the plugin is missing the
         // reports are still available as archived artifacts, and the log says so.
         try {
-          def groups = ['chromium', 'firefox', 'webkit', 'branded', 'expo-web', 'responsive', 'a11y', 'visual']
+          def groups = ['chromium', 'firefox', 'webkit', 'branded', 'expo-web', 'responsive', 'a11y', 'visual', 'smoke']
           for (g in groups) {
             if (fileExists("playwright-report/${g}/index.html")) {
               publishHTML(target: [reportName: "Playwright ${g}", reportDir: "playwright-report/${g}", reportFiles: 'index.html', keepAll: true, allowMissing: true, alwaysLinkToLastBuild: true])
             }
+          }
+          if (fileExists('reports/coverage/index.html')) {
+            publishHTML(target: [reportName: 'Coverage', reportDir: 'reports/coverage', reportFiles: 'index.html', keepAll: true, allowMissing: true, alwaysLinkToLastBuild: true])
           }
           if (fileExists('reports/lighthouse/mobile.report.html')) {
             publishHTML(target: [reportName: 'Lighthouse', reportDir: 'reports/lighthouse', reportFiles: 'mobile.report.html,desktop.report.html', keepAll: true, allowMissing: true])

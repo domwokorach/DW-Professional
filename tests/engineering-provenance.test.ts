@@ -38,10 +38,10 @@ describe('test report selection', () => {
     assert.equal(checkFor(s, 'ci')?.state, 'blocked');
     assert.match(checkFor(s, 'report')?.detail ?? '', /Jenkins #7 on feat\/x/);
   });
-  test('pass rate is computed from the numbers, null when there are no tests', () => {
-    assert.equal(passRate({ total: 102, passed: 102 }), 100);
-    assert.equal(passRate({ total: 3, passed: 2 }), 66.7);
-    assert.equal(passRate({ total: 0, passed: 0 }), null);
+  test('pass rate is passed ÷ executed (skipped excluded), null when nothing executed', () => {
+    assert.equal(passRate({ passed: 102, failed: 0 }), 100);
+    assert.equal(passRate({ passed: 2, failed: 1 }), 66.7);
+    assert.equal(passRate({ passed: 0, failed: 0 }), null);
   });
 });
 

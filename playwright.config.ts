@@ -28,7 +28,8 @@ export default defineConfig({
   reporter: [
     ['list'],
     ['html', { outputFolder: group ? `playwright-report/${group}` : 'playwright-report', open: 'never' }],
-    ['junit', { outputFile: group ? `reports/junit/e2e-${group}.xml` : 'reports/junit/e2e.xml' }],
+    // includeProjectInTestName keeps the same spec in different browsers apart (unique class + name in Jenkins history).
+    ['junit', { outputFile: group ? `reports/junit/e2e-${group}.xml` : 'reports/junit/e2e.xml', includeProjectInTestName: true, stripANSIControlSequences: true }],
   ],
   outputDir: group ? `test-results/${group}` : 'test-results',
   use: {

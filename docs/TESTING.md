@@ -36,7 +36,8 @@ scripts/run-tests.mjs  suite runner (always writes JUnit; optional coverage)
 
 | Report | Location | Produced by |
 |---|---|---|
-| JUnit XML | `reports/junit/<suite>.xml`, `reports/junit/e2e.xml` | Node runner / Playwright |
+| JUnit XML | `reports/junit/<suite>.xml` (unit, component, integration), `mobile.xml` (jest-junit), `e2e-<group>.xml` (Playwright), `lighthouse.xml` | Node runner / jest-junit / Playwright / `scripts/ci/lighthouse.mjs` |
+| JUnit validation | `reports/junit-summary.{json,txt}`, `reports/junit-total.txt` | `scripts/ci/validate-junit.mjs` |
 | Coverage HTML | `reports/coverage/index.html` | c8 |
 | LCOV | `reports/coverage/lcov.info` | c8 |
 | JSON summary | `reports/coverage/coverage-summary.json` | c8 |
@@ -101,3 +102,24 @@ Burn them down one component at a time; do not add suppressions.
   warns about unregistered files).
 - Browser: add `tests/e2e/<name>.spec.ts`. Keep post-deploy tests read-only.
 - Never disable or skip a failing test to get a green build; fix the cause.
+
+## JUnit reporting in Jenkins
+
+Every report is a real runner output; nothing is generated or edited to pass.
+
+- **One file per suite, no overwrites.** Node suites write `unit|component|integration.xml`, Playwright writes `e2e-<PW_GROUP>.xml`
+  (`chromium`, `firefox`, `webkit`, `expo-web`, `responsive`, `a11y`, `visual`, `smoke`, `branded`), Jest writes `mobile.xml`.
+- **Names Jenkins can count.** `scripts/ci/normalise-junit.mjs` runs after each node:test suite. node:test writes top-level
+  `test()` calls as `<testcase classname="test">` directly under `<testsuites>`, which Jenkins' parser does not read, so they were
+  missing from the totals. They are now grouped into one `<testsuite>` per test file with the file in the class name.
+  Playwright uses `includeProjectInTestName`, so one spec in three browsers stays three distinct tests.
+- **Stale and duplicate protection.** The `Prepare reports` stage deletes `reports/junit`, coverage and Playwright output and records the
+  build start time; `validate-junit.mjs` rejects any report older than that, any `*.xml` that is not expected (it would be double counted),
+  and any report that is truncated, empty, or has every test skipped.
+- **Mandatory reports.** On a green build all of them must exist (`junitArgs()` in the Jenkinsfile lists them). On a failed build only the
+  reports that exist are checked, because an earlier failing stage legitimately stops later suites.
+- **Failures are never suppressed.** The validator only fails on *reporting* problems. Test failures fail their own stage, are published by
+  the `junit` step in `post { always }`, and `Deployment readiness` runs only when every earlier stage and the report gate passed.
+- **Not JUnit:** `npm audit` (`reports/npm-audit.txt`), the secret-leak scan and Lighthouse HTML/JSON stay in their own formats.
+  Coverage is published as HTML (HTML Publisher) because the Jenkins Coverage plugin is not installed on this controller.
+- **Native (Maestro).** No Maestro flows exist yet. Reports named `maestro-ios.xml` / `maestro-android.xml` are accepted when present.

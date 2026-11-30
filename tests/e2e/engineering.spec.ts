@@ -1,15 +1,18 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('engineering section', () => {
-  test('shows the heading and exactly ten numbered cards', async ({ page }) => {
+  test('shows the heading and nine contiguously numbered cards, with GitHub Actions hidden', async ({ page }) => {
     await page.goto('/en-gb');
     const section = page.locator('#engineering');
     await section.scrollIntoViewIfNeeded();
     await expect(section.getByRole('heading', { level: 2 })).toContainText('Built. Tested. Delivered.');
     const cards = section.locator('.eng-card');
-    await expect(cards).toHaveCount(10);
+    await expect(cards).toHaveCount(9);
     const numbers = await cards.locator('.eng-card__num').allTextContents();
-    expect(numbers).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']);
+    // Hiding the Actions card renumbers the rest, so there is no gap in the sequence.
+    expect(numbers).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09']);
+    await expect(section.locator('.eng-card__title').filter({ hasText: 'GitHub Actions' })).toHaveCount(0);
+    await expect(section.getByText(/billing|account is locked|Blocked/i)).toHaveCount(0);
   });
 
   test('every link is an exact GitHub URL, opens in a new tab and is safe', async ({ page }) => {
@@ -17,16 +20,18 @@ test.describe('engineering section', () => {
     const links = await page.locator('#engineering a').evaluateAll((as) =>
       as.map((a) => ({ href: (a as HTMLAnchorElement).href, target: (a as HTMLAnchorElement).target, rel: (a as HTMLAnchorElement).rel })),
     );
-    expect(links.length).toBeGreaterThanOrEqual(15);
+    expect(links.length).toBeGreaterThanOrEqual(12);
     for (const l of links) {
       // Card and button links are exact repository URLs. The live panel may also link the real deployment GitHub reports.
       expect(l.href).toMatch(/^https:\/\/(github\.com\/domwokorach\/DW-Professional(\/|$)|[a-z0-9-]+\.vercel\.app\/)/);
       expect(l.target).toBe('_blank');
       expect(l.rel).toContain('noopener');
     }
-    for (const label of ['View GitHub Source Code', 'View CI/CD Pipelines', 'Explore Automated Tests', 'View Jenkins Pipeline', 'View Engineering Documentation']) {
+    for (const label of ['View GitHub Source Code', 'Explore Automated Tests', 'View Jenkins Pipeline', 'View Engineering Documentation']) {
       await expect(page.locator('#engineering').getByRole('link', { name: new RegExp(label) })).toBeVisible();
     }
+    // The public GitHub Actions page is a developer link, not part of the public Engineering Evidence.
+    await expect(page.locator('#engineering').getByRole('link', { name: /View CI\/CD Pipelines/ })).toHaveCount(0);
   });
 
   test('live status resolves to real data or an explicit unavailable state, never stays "checking"', async ({ page }) => {

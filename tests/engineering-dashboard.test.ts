@@ -20,11 +20,13 @@ describe('engineering dashboard view model', () => {
     const b = testBreakdown({ total: 102, passed: 102, failed: 0, skipped: 0 });
     assert.equal(b?.rate, 100);
     assert.deepEqual(b?.segments.map((s) => s.value), [102, 0, 0]);
-    assert.equal(testBreakdown({ total: 10, passed: 7, failed: 2, skipped: 1 })?.rate, 70);
+    // 7 passed of 9 executed; the skipped test did not run, so it is in neither side of the ratio.
+    assert.equal(testBreakdown({ total: 10, passed: 7, failed: 2, skipped: 1 })?.rate, 77.8);
   });
 
   test('an empty suite has no pass rate, and missing or impossible totals are not published', () => {
     assert.equal(testBreakdown({ total: 0, passed: 0, failed: 0, skipped: 0 })?.rate, null);
+    assert.equal(testBreakdown({ total: 7, passed: 0, failed: 0, skipped: 7 })?.rate, null, 'every test skipped is not 100%');
     assert.equal(testBreakdown(null), null);
     assert.equal(testBreakdown({ total: 5, passed: 5, failed: 1, skipped: 0 }), null);
   });

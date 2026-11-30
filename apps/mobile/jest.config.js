@@ -16,5 +16,5 @@ module.exports = {
     '^@/(.*)$': '<rootDir>/../../src/$1',
   },
   collectCoverageFrom: ['lib/**/*.ts', 'components/**/*.tsx', 'theme/**/*.ts', '!**/*.d.ts'],
-  reporters: ['default', ['jest-junit', { outputDirectory: '../../reports/junit', outputName: 'mobile.xml' }]],
+  reporters: ['default', ['jest-junit', { outputDirectory: '../../reports/junit', outputName: 'mobile.xml', suiteName: 'mobile', classNameTemplate: '{filepath} › {classname}', titleTemplate: '{title}', ancestorSeparator: ' › ' }]],
 };
