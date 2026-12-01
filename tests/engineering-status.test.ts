@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { checkFor, isStale } from '../src/lib/engineering/format';
-import { blockReasonFromAnnotations, checkFromRun, jobsNeverStarted, parseReportDescription, stateFromDeployment, stateFromJenkins, stateFromRun } from '../src/lib/engineering/parse';
+import { blockReasonFromAnnotations, isCanonicalDeploymentUrl, selectProductionDeployment, checkFromRun, jobsNeverStarted, parseReportDescription, stateFromDeployment, stateFromJenkins, stateFromRun } from '../src/lib/engineering/parse';
 import type { EngineeringStatus } from '../src/lib/engineering/types';
 
 describe('state mapping', () => {
@@ -122,8 +122,8 @@ describe('server fetcher', () => {
       if (url.includes('/actions/workflows/ci.yml/runs') && url.includes('status=success')) return json({ workflow_runs: [run('success')] });
       if (url.includes('/actions/workflows/ci.yml/runs')) return json({ workflow_runs: [run(null, 'in_progress')] });
       if (url.includes('/commits?sha=')) return json([]);
-      if (url.endsWith('/deployments?environment=Production&per_page=1')) return json([{ id: 7 }]);
-      if (url.includes('/deployments/7/statuses')) return json([{ state: 'success', target_url: 'https://example.vercel.app', created_at: '2026-01-02T00:00:00Z' }]);
+      if (url.endsWith('/deployments?environment=Production&per_page=10')) return json([{ id: 7, sha: 'c'.repeat(40), environment: 'Production', creator: { login: 'vercel[bot]' } }]);
+      if (url.includes('/deployments/7/statuses')) return json([{ state: 'success', environment: 'Production', target_url: 'https://dw-professional-abc123xyz-domwokorachs-projects.vercel.app', environment_url: 'https://dw-professional-abc123xyz-domwokorachs-projects.vercel.app', created_at: '2026-01-02T00:00:00Z' }]);
       if (url.includes('/statuses?per_page=30')) return json([{ context: 'engineering/test-report', description: 'tests=3 passed=3 failed=0 skipped=0 lines=50.5 branches=60 functions=70', created_at: '2026-01-02T00:01:00Z' }]);
       return new Response('{}', { status: 404 });
     }) as typeof fetch;
@@ -133,6 +133,7 @@ describe('server fetcher', () => {
     assert.equal(fresh.ci.state, 'running');
     assert.equal(fresh.lastSuccessfulBuild?.sha.length, 40);
     assert.equal(fresh.deployment.state, 'passed');
+    assert.equal(fresh.provenance?.deployed?.sha, 'c'.repeat(40));
     assert.equal(fresh.jenkins.state, 'not_configured');
     assert.equal(fresh.report?.coverage.lines, 50.5);
     assert.equal(fresh.commit?.message, 'feat: x');
@@ -200,5 +201,50 @@ describe('server fetcher', () => {
     assert.ok(!text.includes('super-secret-token'));
     assert.ok(['unavailable', 'not_configured'].includes(status.jenkins.state));
     delete process.env.JENKINS_API_TOKEN;
+  });
+});
+
+
+describe('production deployment selection', () => {
+  const OK_URL = 'https://dw-professional-abc123xyz-domwokorachs-projects.vercel.app';
+  const dep = (id: number, over: Record<string, unknown> = {}) => ({ id, sha: String(id).padStart(40, '0'), environment: 'Production', creator: { login: 'vercel[bot]' }, ...over });
+  const st = (state: string, over: Record<string, unknown> = {}) => ({ state, environment: 'Production', target_url: OK_URL, environment_url: OK_URL, created_at: '2026-01-02T00:00:00Z', ...over });
+  const pick = (list: ReturnType<typeof dep>[], statuses: Record<number, ReturnType<typeof st> | undefined>) => selectProductionDeployment(list, async (d) => statuses[d.id]);
+
+  test('accepts only canonical project hosts', () => {
+    assert.ok(isCanonicalDeploymentUrl(OK_URL));
+    assert.ok(isCanonicalDeploymentUrl('https://www.dominicwokorach.me'));
+    assert.ok(!isCanonicalDeploymentUrl('https://dw-test-developer-55tv7n4kl-domwokorachs-projects.vercel.app'));
+    assert.ok(!isCanonicalDeploymentUrl('https://dw-professional-x.evil.example'));
+    assert.ok(!isCanonicalDeploymentUrl('not a url'));
+    assert.ok(!isCanonicalDeploymentUrl(undefined));
+  });
+  test('canonical deployment is selected', async () => {
+    assert.equal((await pick([dep(2)], { 2: st('success') }))?.deployment.id, 2);
+  });
+  test('obsolete project, duplicate environment name and non-Vercel creator are never selected, even if newest', async () => {
+    const obsoleteUrl = 'https://dw-test-developer-55tv7n4kl-domwokorachs-projects.vercel.app';
+    const r = await pick(
+      [dep(5, { environment: 'Production – dw-test-developer-1789332616214-LtPN' }), dep(4), dep(3, { creator: { login: 'someone' } }), dep(2)],
+      { 4: st('success', { target_url: obsoleteUrl, environment_url: obsoleteUrl }), 3: st('success'), 2: st('success') },
+    );
+    assert.equal(r?.deployment.id, 2);
+  });
+  test('a status for a different environment is rejected', async () => {
+    assert.equal(await pick([dep(2)], { 2: st('success', { environment: 'Preview' }) }), null);
+  });
+  test('superseded (inactive) deployments are skipped, but a newer FAILED deployment is reported, not hidden', async () => {
+    assert.equal((await pick([dep(3), dep(2)], { 3: st('inactive'), 2: st('success') }))?.deployment.id, 2);
+    const failed = await pick([dep(3), dep(2)], { 3: st('failure'), 2: st('success') });
+    assert.equal(failed?.deployment.id, 3);
+    assert.equal(stateFromDeployment(failed?.status?.state), 'failed');
+  });
+  test('malformed SHA or missing records yield no evidence; missing status is returned as such', async () => {
+    assert.equal(await pick([dep(2, { sha: 'abc' })], { 2: st('success') }), null);
+    assert.equal(await pick([], {}), null);
+    assert.equal((await pick([dep(2)], {}))?.status, undefined);
+  });
+  test('a failing status lookup propagates instead of silently choosing an older deployment', async () => {
+    await assert.rejects(selectProductionDeployment([dep(3), dep(2)], async () => { throw new Error('GitHub 500'); }));
   });
 });

@@ -69,6 +69,46 @@ export function checkFromRun(run: WorkflowRun | null | undefined, options: { nev
   };
 }
 
+/** The GitHub deployment environment the canonical Vercel project (`dw-professional`) publishes production deploys under. */
+export const PRODUCTION_ENVIRONMENT = 'Production';
+const SHA = /^[0-9a-f]{40}$/;
+const VERCEL_SCOPE = '-domwokorachs-projects.vercel.app';
+
+/** Only the canonical project's hosts count: its deployment URLs, its stable alias and the production domain. */
+export function isCanonicalDeploymentUrl(url: string | undefined | null): boolean {
+  if (!url) return false;
+  let host: string;
+  try { host = new URL(url).hostname.toLowerCase(); } catch { return false; }
+  return host === 'www.dominicwokorach.me' || host === 'dw-professional.vercel.app' || (host.startsWith('dw-professional-') && host.endsWith(VERCEL_SCOPE));
+}
+
+export interface DeploymentRecord { id: number; sha?: string; environment?: string; creator?: { login?: string } | null }
+export interface DeploymentStatusRecord { state: string; environment?: string; target_url?: string | null; environment_url?: string | null; created_at: string }
+
+/**
+ * Newest deployment that genuinely belongs to the canonical production project, with its latest status.
+ * Deployments are never picked by age alone: wrong environment name (e.g. an obsolete "Production – <project>"),
+ * a non-Vercel creator, a malformed SHA or a foreign project URL disqualify a record. `inactive` means a newer deploy
+ * superseded it, so the walk continues; a newer failed deploy is NOT skipped, because that would hide the failure.
+ */
+export async function selectProductionDeployment<T extends DeploymentRecord>(
+  deployments: T[],
+  statusOf: (d: T) => Promise<DeploymentStatusRecord | undefined>,
+): Promise<{ deployment: T; status: DeploymentStatusRecord | undefined } | null> {
+  for (const d of deployments) {
+    if (d.environment !== PRODUCTION_ENVIRONMENT) continue;
+    if (d.creator?.login !== 'vercel[bot]') continue;
+    if (!d.sha || !SHA.test(d.sha)) continue;
+    const status = await statusOf(d);
+    if (!status) return { deployment: d, status: undefined };
+    if (status.environment && status.environment !== PRODUCTION_ENVIRONMENT) continue;
+    if (!isCanonicalDeploymentUrl(status.environment_url ?? status.target_url)) continue;
+    if (status.state === 'inactive') continue;
+    return { deployment: d, status };
+  }
+  return null;
+}
+
 /** GitHub deployment status `state` → our state (Vercel reports through the Deployments API). */
 export function stateFromDeployment(state: string | undefined): CheckState {
   switch (state) {

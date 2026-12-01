@@ -1,4 +1,4 @@
-import { blockReasonFromAnnotations, checkFromRun, jobsNeverStarted, parseReportDescription, stateFromDeployment, type WorkflowJob } from './parse';
+import { blockReasonFromAnnotations, checkFromRun, jobsNeverStarted, parseReportDescription, PRODUCTION_ENVIRONMENT, selectProductionDeployment, stateFromDeployment, type DeploymentRecord, type DeploymentStatusRecord, type WorkflowJob } from './parse';
 import { branchFromRevision, localLinks, parseCoverageSummaryText, reportFromStatuses, stagesFromTree, stateForBuild, testsFromTestResult } from './jenkins';
 import { DEFAULT_BRANCH, REPO_NAME, REPO_OWNER, REPO_URL } from './types';
 import type { Check, CommitRef, EngineeringStatus, JenkinsReport, Provenance, TestReport } from './types';
@@ -11,7 +11,8 @@ const TIMEOUT_MS = 5000;
 export const REVALIDATE_SECONDS = 300;
 /** CI publishes real report numbers under this commit-status context (see .github/workflows/ci.yml). */
 export const REPORT_CONTEXT = 'engineering/test-report';
-const DEPLOY_ENVIRONMENT = 'Production';
+/** Recent deployments considered; enough to step past superseded (inactive) records without a call per record. */
+const DEPLOY_CANDIDATES = 10;
 /** How many recent commits are searched for Jenkins statuses (each costs one GitHub call). */
 const RECENT_COMMITS = 4;
 
@@ -236,14 +237,16 @@ async function actionsPart(repo: string): Promise<ActionsPart> {
 
 /** The production deployment and the commit it runs. Independent of Actions and Jenkins. */
 async function deploymentPart(repo: string): Promise<{ check: Check; deployed: CommitRef | null }> {
-  const deployments = await github<{ id: number; sha?: string }[]>(`${repo}/deployments?environment=${DEPLOY_ENVIRONMENT}&per_page=1`).catch((e) => { if (e instanceof Upstream) throw e; return [] as { id: number; sha?: string }[]; });
-  const latest = deployments[0];
-  if (!latest) return { check: { state: 'not_configured', detail: 'No production deployment reported to GitHub' }, deployed: null };
-  const statuses = await github<{ state: string; target_url?: string; created_at: string }[]>(`${repo}/deployments/${latest.id}/statuses?per_page=1`);
-  const check: Check = statuses[0]
-    ? { state: stateFromDeployment(statuses[0].state), detail: statuses[0].state, url: statuses[0].target_url || undefined, updatedAt: statuses[0].created_at }
-    : { state: 'not_configured', detail: 'No production deployment reported to GitHub' };
-  return { check, deployed: latest.sha && /^[0-9a-f]{40}$/.test(latest.sha) ? commitRef(latest.sha) : null };
+  const deployments = await github<DeploymentRecord[]>(`${repo}/deployments?environment=${encodeURIComponent(PRODUCTION_ENVIRONMENT)}&per_page=${DEPLOY_CANDIDATES}`).catch((e) => { if (e instanceof Upstream) throw e; return [] as DeploymentRecord[]; });
+  const none: Check = { state: 'not_configured', detail: 'No production deployment reported to GitHub' };
+  const picked = await selectProductionDeployment(deployments, async (d) => (await github<DeploymentStatusRecord[]>(`${repo}/deployments/${d.id}/statuses?per_page=1`))[0]);
+  if (!picked) return { check: none, deployed: null };
+  const { deployment, status } = picked;
+  if (!status) return { check: none, deployed: null };
+  return {
+    check: { state: stateFromDeployment(status.state), detail: status.state, url: status.target_url || undefined, updatedAt: status.created_at },
+    deployed: commitRef(deployment.sha as string),
+  };
 }
 
 async function masterHead(repo: string): Promise<CommitRef | null> {
