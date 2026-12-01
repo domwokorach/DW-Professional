@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Dependencies: `cross-spawn` 7.0.6 to 7.1.2, clearing a critical advisory (GHSA-ghv9-86vm-4v8m) that failed the Security workflow.
+- CI: test fixtures no longer use an AWS-key-shaped placeholder, so the repository hygiene scan passes without being weakened.
+- Deployment verification: the Vercel automation bypass header is sent only to this project's own deployment hosts, with traces and video off, and the reports are scanned for the secret before upload.
+- End-to-end specs: the reveal and education specs match the merged timeline, marquee and education data.
+
 Work in progress on feature branches is not listed here until it is merged into
 `master`. At the time of writing, an Engineering dashboard redesign (status cards,
 a tabbed Jenkins panel, SVG coverage and pipeline-duration charts, a pipeline graph
