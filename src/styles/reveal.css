@@ -6,6 +6,8 @@
   --reveal-ease-in:cubic-bezier(.22,1,.36,1);--reveal-ease-out:cubic-bezier(.4,0,1,1);
   --reveal-y:32px;--reveal-x:48px;--reveal-stagger:100ms;--reveal-exit-scale:.6}
 @media(max-width:720px){:root{--reveal-y:20px;--reveal-x:24px}}
+/* A sideways slide starts off to one side; clip (not hidden, so no scroll container and sticky still works) keeps it from widening the page. */
+main{overflow-x:clip}
 
 /* Per-element state. --rv-y / --rv-x are the hidden offset, --rv-scale shortens the exit travel,
    --rv-delay is the element's place in its stagger sequence (set by the orchestrator). */
