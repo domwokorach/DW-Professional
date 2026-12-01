@@ -1,0 +1,141 @@
+{
+  "_comment": "Stage catalogue v2, shared by the site and scripts/ci/publish-status.mjs. `name` must equal the Jenkinsfile stage name. Descriptions that use it start with \"v2\" and join 2-letter-id + state-letter + seconds tokens without spaces so every applicable stage fits GitHub's 140-character commit-status description. Only stages with an id are published.",
+  "stages": [
+    {
+      "id": "co",
+      "name": "Checkout",
+      "label": "Checkout"
+    },
+    {
+      "id": "ve",
+      "name": "Validate environment",
+      "label": "Environment validation"
+    },
+    {
+      "id": "in",
+      "name": "Install dependencies",
+      "label": "Dependency installation"
+    },
+    {
+      "id": "pc",
+      "name": "Prisma clients",
+      "label": "Prisma clients"
+    },
+    {
+      "name": "Static analysis",
+      "label": "Static analysis",
+      "parallel": [
+        {
+          "id": "el",
+          "name": "ESLint",
+          "label": "ESLint"
+        },
+        {
+          "id": "tw",
+          "name": "TypeScript (web)",
+          "label": "TypeScript (web)"
+        },
+        {
+          "id": "te",
+          "name": "TypeScript (Expo)",
+          "label": "TypeScript (Expo)"
+        },
+        {
+          "id": "da",
+          "name": "Dependency audit",
+          "label": "Dependency audit"
+        }
+      ]
+    },
+    {
+      "name": "Tests",
+      "label": "Automated tests",
+      "children": [
+        {
+          "name": "Run suites",
+          "label": "Test suites",
+          "parallel": [
+            {
+              "id": "un",
+              "name": "Unit",
+              "label": "Unit testing"
+            },
+            {
+              "id": "cm",
+              "name": "Component",
+              "label": "Component testing"
+            },
+            {
+              "id": "it",
+              "name": "Integration",
+              "label": "Integration testing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cv",
+      "name": "Coverage",
+      "label": "Code coverage"
+    },
+    {
+      "name": "Build",
+      "label": "Build",
+      "parallel": [
+        {
+          "id": "pb",
+          "name": "Production build",
+          "label": "Production build"
+        },
+        {
+          "id": "ex",
+          "name": "Expo and design tokens",
+          "label": "Expo mobile tests and exports"
+        }
+      ]
+    },
+    {
+      "name": "Browser tests",
+      "label": "Browser E2E testing",
+      "parallel": [
+        {
+          "id": "ch",
+          "name": "Chromium + Mobile Chrome",
+          "label": "Chromium and Mobile Chrome"
+        },
+        {
+          "id": "ff",
+          "name": "Firefox",
+          "label": "Firefox"
+        },
+        {
+          "id": "wk",
+          "name": "WebKit + Mobile Safari",
+          "label": "WebKit and Mobile Safari"
+        },
+        {
+          "id": "ew",
+          "name": "Expo Web",
+          "label": "Expo Web"
+        }
+      ]
+    },
+    {
+      "name": "Quality checks",
+      "label": "Quality checks",
+      "parallel": [
+        {
+          "id": "ax",
+          "name": "Accessibility",
+          "label": "Accessibility testing"
+        }
+      ]
+    },
+    {
+      "id": "sm",
+      "name": "Verify deployment",
+      "label": "Deployment smoke testing"
+    }
+  ]
+}

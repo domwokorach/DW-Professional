@@ -1,41 +1,39 @@
-import { getContributions, githubConfigured } from '@/lib/github-contributions.server';
-import type { ContributionResponse } from '@/lib/github-contributions';
+import { getContributions, GitHubError, REVALIDATE_SECONDS } from '@/lib/github/contributions.server';
+import type { ContributionsErrorBody, ContributionsErrorCode } from '@/lib/github/types';
 import { clientIp, createRateLimit } from '@/lib/rate-limit.server';
 
 /**
  * GET /api/github/contributions[?year=2025]
- * The owner's public GitHub contribution calendar, fetched server-side with GITHUB_TOKEN (never exposed). Without
- * `year` it is the rolling last 12 months. Used by the website and the Expo app. Read-only, validated input,
- * per-IP rate limit; responses carry only calendar data and an error code, never error details or the token.
- * CORS is open because the data is public and no credentials are involved.
+ * The public contribution calendar for the portfolio owner, read server-side from GitHub's GraphQL API with GITHUB_TOKEN
+ * (never sent to a client). No `year` = rolling last 12 months. Used by the website and the Expo app, so neither holds a
+ * token. Read-only; the year is validated; responses carry counts and dates only, never error details.
  */
-
 const rateLimited = createRateLimit({ windowMs: 60 * 1000, max: 30 });
-const CORS = { 'Access-Control-Allow-Origin': '*' };
-const STATUS = { not_configured: 503, rate_limited: 503, not_found: 404, unavailable: 502, invalid_request: 400 } as const;
 
-const json = (body: ContributionResponse, status: number, headers?: HeadersInit) =>
-  Response.json(body, { status, headers: { ...CORS, ...headers } });
+const STATUS: Record<ContributionsErrorCode, number> = {
+  not_configured: 503, rate_limited: 429, unauthorized: 502, not_found: 404, year_unavailable: 404, invalid_request: 400, upstream: 502,
+};
+const CACHE_OK = `public, s-maxage=${REVALIDATE_SECONDS}, stale-while-revalidate=86400`;
+
+const fail = (code: ContributionsErrorCode, message: string, retryAfter?: number) => {
+  const body: ContributionsErrorBody = { error: { code, message, ...(retryAfter ? { retryAfter } : {}) } };
+  const headers: Record<string, string> = { 'Cache-Control': 'no-store' };
+  if (retryAfter) headers['Retry-After'] = String(retryAfter);
+  return Response.json(body, { status: STATUS[code], headers });
+};
 
 export async function GET(request: Request) {
-  if (rateLimited(clientIp(request))) return json({ error: 'rate_limited' }, 429, { 'Retry-After': '60' });
-  if (!githubConfigured()) return json({ error: 'not_configured' }, 503, { 'Cache-Control': 'no-store' });
+  if (rateLimited(clientIp(request))) return fail('rate_limited', 'Too many requests.', 60);
 
   const raw = new URL(request.url).searchParams.get('year');
-  let year: number | null = null;
-  if (raw !== null && raw !== '' && raw !== 'rolling') {
-    year = /^\d{4}$/.test(raw) ? Number(raw) : NaN;
-    if (!(year >= 2008 && year <= new Date().getUTCFullYear())) return json({ error: 'invalid_request' }, 400);
+  if (raw !== null && !/^\d{4}$/.test(raw)) return fail('invalid_request', 'Unsupported year.');
+
+  try {
+    const payload = await getContributions(raw === null ? null : Number(raw));
+    // A stale copy is cached only briefly so fresh data returns soon after GitHub recovers.
+    return Response.json(payload, { headers: { 'Cache-Control': payload.stale ? 'public, s-maxage=60' : CACHE_OK } });
+  } catch (error) {
+    if (error instanceof GitHubError) return fail(error.code, error.message, error.retryAfter);
+    return fail('upstream', 'GitHub activity is unavailable.');
   }
-
-  const result = await getContributions(year);
-  if (!result.data) return json(result, STATUS[result.error ?? 'unavailable'], { 'Cache-Control': 'no-store' });
-  // A stale answer is cached only briefly so fresh data returns soon after GitHub does.
-  return json(result, 200, {
-    'Cache-Control': result.stale ? 'public, s-maxage=60' : 'public, s-maxage=3600, stale-while-revalidate=86400',
-  });
-}
-
-export function OPTIONS() {
-  return new Response(null, { status: 204, headers: { ...CORS, 'Access-Control-Allow-Methods': 'GET, OPTIONS' } });
 }

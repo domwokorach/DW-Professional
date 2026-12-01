@@ -33,9 +33,12 @@ export default function EncryptedText({ text, delay = 0, duration = 1000, tick =
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setValue(text);
-      onDone?.();
-      return;
+      // Deferred a frame so state is set from a callback, not synchronously in the effect body.
+      const raf = requestAnimationFrame(() => {
+        setValue(text);
+        onDone?.();
+      });
+      return () => cancelAnimationFrame(raf);
     }
     const chars = [...text];
     const span = duration / chars.length;

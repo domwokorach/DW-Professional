@@ -54,7 +54,7 @@ export default function PulseHeart({
 }: Props) {
   const [shown, setShown] = useState(liked); // what is drawn: lags `liked` mid-animation, to swap at the bottom of the shrink
   const likedRef = useRef(liked);
-  likedRef.current = liked;
+  useEffect(() => { likedRef.current = liked; });
   const running = useRef(false);
   const raf = useRef(0);
   const glyph = useRef<SVGGElement>(null);

@@ -166,6 +166,8 @@ export default function ModerationDashboard({
     setLoggingOut(true);
     try {
       await fetch('/api/admin/logout', { method: 'POST', headers: { 'x-csrf-token': csrfToken }, credentials: 'same-origin' });
+    } catch {
+      // Offline or server error: leave the admin area anyway; the session expires on its own.
     } finally {
       // Whatever the response, the cookie is cleared server-side for any valid session; leave the admin area.
       window.location.assign('/admin/login');

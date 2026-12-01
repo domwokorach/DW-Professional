@@ -42,7 +42,7 @@ export function HomeSection() {
       <SectionTag num="04" label="CERTIFICATIONS" />
       <H2 em="certified.">Proudly </H2>
       <View style={{ marginTop: 20 }}><Certifications /></View>
-      <SectionTag num="06" label="ACHIEVEMENTS" />
+      <SectionTag num="07" label="ACHIEVEMENTS" />
       <H2 em="moments.">Proud </H2>
       <View style={{ marginTop: 20 }}><Achievements /></View>
     </View>

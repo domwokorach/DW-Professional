@@ -58,5 +58,18 @@ apps/mobile/.expo/
 apps/mobile/.expo/
 apps/mobile/expo-env.d.ts
 
-# Jenkins CI output (JUnit, lcov, audit, bundles)
-reports/ci/
+# Test, coverage and browser-test output (generated)
+reports/
+playwright-report/
+test-results/
+.next-test/
+.next-dev2/
+
+# Playwright MCP browser-tool output (screenshots and page snapshots)
+.playwright-mcp/
+
+# Playwright
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/

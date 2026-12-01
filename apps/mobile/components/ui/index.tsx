@@ -6,6 +6,7 @@ import { Reveal } from '~/components/liquid-glass';
 import { RetroSurface } from '~/components/retro';
 import { useRetro } from '~/theme/retro';
 import { maxScale, mono, radius, space, typography, useTheme } from '~/theme';
+import ScrollReveal from '~/components/animations/ScrollReveal';
 
 /** Scrolling page with safe-area padding and the site's max content width on tablets. */
 export function Screen({ children }: { children: ReactNode }) {
@@ -25,23 +26,25 @@ export function Screen({ children }: { children: ReactNode }) {
 export function SectionTag({ num, label }: { num?: string; label: string }) {
   const t = useTheme();
   return (
-    <View style={styles.tag} accessible accessibilityElementsHidden={false}>
-      {num ? <Text maxFontSizeMultiplier={maxScale.label} style={[styles.tagText, { color: t.ink }]}>{num}</Text> : null}
-      <View style={[styles.tagRule, { backgroundColor: t.accent }]} />
-      <Text maxFontSizeMultiplier={maxScale.label} style={[styles.tagText, { color: t.ink }]}>{label}</Text>
-    </View>
+    <ScrollReveal order={0} style={styles.tag}>
+      <View style={styles.tagInner} accessible accessibilityElementsHidden={false}>
+        {num ? <Text maxFontSizeMultiplier={maxScale.label} style={[styles.tagText, { color: t.ink }]}>{num}</Text> : null}
+        <View style={[styles.tagRule, { backgroundColor: t.accent }]} />
+        <Text maxFontSizeMultiplier={maxScale.label} style={[styles.tagText, { color: t.ink }]}>{label}</Text>
+      </View>
+    </ScrollReveal>
   );
 }
 
 export function H2({ children, em }: { children: ReactNode; em?: string }) {
   const t = useTheme();
   return (
-    <Reveal>
+    <ScrollReveal order={1}>
       <Text accessibilityRole="header" maxFontSizeMultiplier={maxScale.title} style={[styles.h2, { color: t.ink }]}>
         {children}
         {em ? <Text style={[styles.em, { color: t.accent }]}>{em}</Text> : null}
       </Text>
-    </Reveal>
+    </ScrollReveal>
   );
 }
 
@@ -96,7 +99,8 @@ export function Button({ label, onPress, primary, hint, icon }: ButtonProps) {
 }
 
 const styles = StyleSheet.create({
-  tag: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: space.section, marginBottom: 24 },
+  tag: { marginTop: space.section, marginBottom: 24 },
+  tagInner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   tagText: { fontFamily: mono, fontSize: 11, letterSpacing: 2.4 },
   tagRule: { width: 28, height: 3, borderRadius: 2 },
   h2: typography.title,

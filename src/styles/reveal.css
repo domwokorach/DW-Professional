@@ -1,0 +1,46 @@
+/* Slide in / out timeline animation.
+   Values mirror src/lib/animation-tokens.ts — tests/animation-tokens.test.ts fails if they drift.
+   Only opacity and transform are animated, so nothing reflows and nothing shifts the layout. */
+:root{
+  --reveal-dur-in:700ms;--reveal-dur-out:400ms;
+  --reveal-ease-in:cubic-bezier(.22,1,.36,1);--reveal-ease-out:cubic-bezier(.4,0,1,1);
+  --reveal-y:32px;--reveal-x:48px;--reveal-stagger:100ms;--reveal-exit-scale:.6}
+@media(max-width:720px){:root{--reveal-y:20px;--reveal-x:24px}}
+
+/* Per-element state. --rv-y / --rv-x are the hidden offset, --rv-scale shortens the exit travel,
+   --rv-delay is the element's place in its stagger sequence (set by the orchestrator). */
+[data-reveal]{--rv-y:var(--reveal-y);--rv-x:0px;--rv-scale:1;--rv-dur:var(--reveal-dur-in);--rv-ease:var(--reveal-ease-in)}
+[data-reveal="down"]{--rv-y:calc(var(--reveal-y) * -1)}
+[data-reveal="left"]{--rv-y:0px;--rv-x:var(--reveal-x)}
+[data-reveal="right"]{--rv-y:0px;--rv-x:calc(var(--reveal-x) * -1)}
+/* Containers that hold revealed children fade only, so nested transforms never compound. */
+[data-reveal="fade"]{--rv-y:0px;--rv-x:0px}
+/* Scroll-direction awareness: the orchestrator writes which side the element travels from, so content
+   scrolled back up re-enters from above instead of jumping to the downward entrance. */
+[data-reveal][data-reveal-from="above"]{--rv-y:calc(var(--reveal-y) * -1)}
+[data-reveal][data-reveal-from="below"]{--rv-y:var(--reveal-y)}
+[data-reveal="fade"][data-reveal-from]{--rv-y:0px}
+[data-reveal][data-reveal-state="out"]{--rv-scale:var(--reveal-exit-scale);--rv-dur:var(--reveal-dur-out);--rv-ease:var(--reveal-ease-out)}
+
+/* The hidden start state applies only once the inline bootstrap has armed it, so the server-rendered
+   page is complete without JavaScript, and the bootstrap's own timeout shows everything again if the
+   orchestrator never mounts. "armed" covers the gap before hydration; after that each element's state
+   decides, and an element with no state (added later, never classified) stays visible. */
+html[data-reveal="armed"] [data-reveal],
+html[data-reveal="ready"] [data-reveal][data-reveal-state="out"]{
+  opacity:0;transform:translate3d(calc(var(--rv-x) * var(--rv-scale)),calc(var(--rv-y) * var(--rv-scale)),0)}
+html[data-reveal="ready"] [data-reveal]{
+  transition:opacity var(--rv-dur) var(--rv-ease) var(--rv-delay,0ms),transform var(--rv-dur) var(--rv-ease) var(--rv-delay,0ms)}
+
+/* Above the fold (hero): a CSS-only entrance that runs on the first paint, with no JavaScript and no
+   hidden state to undo, so it costs the Largest Contentful Paint only its own stagger step. */
+@media(prefers-reduced-motion:no-preference){
+  [data-reveal-load]{animation:reveal-load var(--reveal-dur-in) var(--reveal-ease-in) both;animation-delay:calc(var(--rv-order,0) * var(--reveal-stagger))}
+}
+@keyframes reveal-load{from{opacity:0;transform:translate3d(0,var(--reveal-y),0)}to{opacity:1;transform:none}}
+
+/* Reduced motion: the bootstrap never arms, and these keep anything already armed fully visible. */
+@media(prefers-reduced-motion:reduce){
+  html[data-reveal] [data-reveal]{opacity:1!important;transform:none!important;transition:none!important}
+  [data-reveal-load]{animation:none!important}
+}

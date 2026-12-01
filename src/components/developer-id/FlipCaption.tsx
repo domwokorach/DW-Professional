@@ -1,7 +1,7 @@
 'use client';
 
 import { useReducedMotion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { HyperText } from '@/components/ui/hyper-text';
 
 const TEXT = 'Click or tap the card to flip';
@@ -13,12 +13,13 @@ const TEXT = 'Click or tap the card to flip';
  * accessibility tree; the animated copy is hidden from it so screen readers never hear scrambled letters.
  * With reduced motion the plain text is shown.
  */
+const subscribeNever = () => () => {};
+
 export default function FlipCaption({ replay }: { replay: number }) {
   const prefersReduced = useReducedMotion();
   // The reduced-motion preference is only known in the browser, so honour it after mount: the first
   // client render must match the server's (which animates), or React reports a hydration mismatch.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
   const reduce = mounted && prefersReduced;
   return (
     <p className="dev-id-caption">

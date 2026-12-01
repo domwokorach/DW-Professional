@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { useMediaQuery } from '@/hooks';
 import { media } from '@/config';
@@ -24,15 +24,20 @@ function supportsWebGL() {
  * fails, the portrait stays. Speech and pointer tracking are independent, so he keeps following
  * the visitor's cursor while he talks.
  */
+const subscribeNever = () => () => {};
+
 export default function HeroAvatar({ assets, onActiveChange }: { assets?: AvatarAssets; onActiveChange: (active: boolean) => void }) {
   const stageRef = useRef<HTMLDivElement>(null);
-  const [enabled, setEnabled] = useState(false);
   const [ready, setReady] = useState(false);
   const [visible, setVisible] = useState(false);
   const reducedMotion = useMediaQuery(media.reducedMotion);
   const { lipSync, audioRef, speaking, audioEvents } = useLipSync(assets?.lipSync);
 
-  useEffect(() => setEnabled(Boolean(assets) && supportsWebGL()), [assets]);
+  // WebGL support is only known in the browser: false on the server and during hydration.
+  const supported = useSyncExternalStore(subscribeNever, () => Boolean(assets) && supportsWebGL(), () => false);
+  // Set when this model failed to load; a new `assets` value gets a fresh attempt.
+  const [failedAssets, setFailedAssets] = useState<AvatarAssets | undefined>();
+  const enabled = supported && failedAssets !== assets;
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -52,10 +57,10 @@ export default function HeroAvatar({ assets, onActiveChange }: { assets?: Avatar
   const onError = useCallback((err: unknown) => {
     console.warn('[HeroAvatar] keeping the portrait:', err);
     lipSync.stop();
-    setEnabled(false);
+    setFailedAssets(assets);
     setReady(false);
     onActiveChange(false);
-  }, [lipSync, onActiveChange]);
+  }, [assets, lipSync, onActiveChange]);
 
   const toggleIntro = () => (speaking ? lipSync.stop() : lipSync.start());
 
