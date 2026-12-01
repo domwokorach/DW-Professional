@@ -43,6 +43,12 @@ pipeline {
     skipDefaultCheckout(true)
   }
 
+  // GitHub cannot reach a local Jenkins, so webhooks are not an option here: poll instead. Behind a tunnel, add
+  // githubPush() and drop this line. Pull requests need a multibranch job (CHANGE_ID is set there); this job builds one branch.
+  triggers {
+    pollSCM('H/5 * * * *')
+  }
+
   parameters {
     string(name: 'TEST_DATABASE_URL', defaultValue: '', description: 'Throwaway Postgres URL for integration tests (leave empty to skip them)')
     booleanParam(name: 'BRANDED_BROWSERS', defaultValue: false, description: 'Also run Google Chrome and Microsoft Edge (must be installed on the agent)')
@@ -67,6 +73,15 @@ pipeline {
         // Clean, reproducible workspace without a plugin: remove everything untracked or ignored (node_modules is reinstalled by npm ci).
         sh 'git clean -ffdx'
         sh 'git log -1 --format="commit %H%n%an%n%s"'
+        // Tell GitHub this exact commit is being tested. post.always replaces it with the terminal state, including on
+        // failure or abort, so the check is never left pending. A missing credential never fails the build.
+        catchError(buildResult: null, stageResult: null, message: 'Publishing the pending Jenkins status failed; the build continues') {
+          withCredentials([string(credentialsId: 'github-status-token', variable: 'GITHUB_STATUS_TOKEN')]) {
+            withEnv(['RESULT=RUNNING', "JENKINS_JOB=${env.JOB_NAME}"]) {
+              sh 'node scripts/ci/publish-status.mjs'
+            }
+          }
+        }
       }
     }
 
