@@ -4,6 +4,15 @@
 
 DOMINIC is a production-oriented developer portfolio for Dominic Wokorach Olanya. It presents professional experience, projects, technical skills, certifications and achievements through an editorial cream-and-navy interface. It also includes moderated testimonials, contact enquiries, protected portfolio-access workflows and private administration tools.
 
+[![CI](https://github.com/domwokorach/DW-Professional/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/domwokorach/DW-Professional/actions/workflows/ci.yml)
+[![Security](https://github.com/domwokorach/DW-Professional/actions/workflows/security.yml/badge.svg?branch=master)](https://github.com/domwokorach/DW-Professional/actions/workflows/security.yml)
+[![CodeQL](https://github.com/domwokorach/DW-Professional/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/domwokorach/DW-Professional/actions/workflows/codeql.yml)
+[![Accessibility](https://github.com/domwokorach/DW-Professional/actions/workflows/accessibility.yml/badge.svg?branch=master)](https://github.com/domwokorach/DW-Professional/actions/workflows/accessibility.yml)
+[![Deployment verification](https://github.com/domwokorach/DW-Professional/actions/workflows/deployment-verification.yml/badge.svg?branch=master)](https://github.com/domwokorach/DW-Professional/actions/workflows/deployment-verification.yml)
+[![Publish design-token package](https://github.com/domwokorach/DW-Professional/actions/workflows/publish-package.yml/badge.svg)](https://github.com/domwokorach/DW-Professional/actions/workflows/publish-package.yml)
+
+*Live GitHub Actions workflow badges (latest `master` run of each workflow; the package badge shows the latest run on any ref). They show the real current state, which can be failing: see [GitHub Actions — CI/CD and Quality Gates](#github-actions) for the verified evidence and failure causes. Jenkins and Vercel are tracked separately.*
+
 ## Main features
 
 - Responsive portfolio sections for the hero, developer profile, skills, projects, career timeline, achievements, testimonials and contact details.
@@ -136,6 +145,133 @@ The two builds are **not** equivalent test suites and should not be read as a tr
 ### Verification scope
 
 These screenshots are historical Jenkins evidence from build #23 of `feat/jenkins-ci-cd` at commit `6cbcbd6`, completed 28 November 2026. A successful result verifies **that commit only** — not the `master` branch and not the code currently deployed to production. Jenkins runs on a private, locally hosted controller that is not publicly reachable; these archived screenshots and artefacts are the published record. Jenkins, GitHub Actions and Vercel results are independent of one another and are never combined into a single status.
+
+<a id="github-actions"></a>
+
+## GitHub Actions — CI/CD and Quality Gates
+
+GitHub Actions is the project's hosted, public-facing automation: six workflows in `.github/workflows` lint, type-check, test, scan and build the code on GitHub-hosted runners, and probe the deployed site. It sits alongside the Jenkins pipeline above rather than replacing it. Jenkins runs on a private controller and is documented as archived evidence; GitHub Actions results are live, linked to real run records and kept strictly separate from both Jenkins and local results. **Neither GitHub Actions nor Jenkins gates Vercel deployments**: `master` has no branch protection (GitHub API, 2026-12-01), so a failing workflow does not stop a merge or a production deployment.
+
+All figures in this section were read from GitHub on **2026-12-01** (UTC). They describe the stated commits only; for current status use the live badges above and the [live engineering status](https://www.dominicwokorach.me/api/engineering/status).
+
+### Pipeline architecture
+
+```mermaid
+flowchart LR
+    Dev["Developer commits and pull requests"] --> Repo["GitHub repository<br/>domwokorach/DW-Professional"]
+
+    subgraph GHA["GitHub Actions workflows"]
+        CI["CI<br/>lint, type-check, tests, Next.js build,<br/>Playwright and axe, Expo bundles,<br/>design-token package build"]
+        SEC["Security<br/>npm audit, repository hygiene,<br/>dependency review"]
+        CQL["CodeQL<br/>JavaScript and TypeScript analysis"]
+        A11Y["Accessibility<br/>axe-core, scheduled or on demand"]
+        DV["Deployment verification<br/>smoke tests on the live URL"]
+        PUB["Publish design-token package<br/>on a published release"]
+    end
+
+    Repo -->|"pull request, push to master"| CI
+    Repo -->|"pull request, push to master, weekly"| SEC
+    Repo -->|"pull request, push to master, weekly"| CQL
+    Repo -->|"weekly or manual"| A11Y
+    Repo -->|"release published"| PUB
+
+    CI --> Evidence["Published evidence<br/>run summaries, artefacts, engineering/test-report status"]
+    SEC --> Evidence
+    CQL --> Evidence
+    A11Y --> Evidence
+    DV --> Evidence
+    PUB --> Pkg["GitHub Packages"]
+
+    Repo -.->|"Git integration"| Vercel["Vercel (separate integration)"]
+    Vercel -.->|"production deployment_status"| DV
+    Jenkins["Jenkins DW-Professional-CI<br/>private controller (separate integration)"] -.->|"engineering/* commit statuses"| Repo
+    Evidence --> Site["Engineering section and<br/>/api/engineering/status"]
+```
+
+Solid arrows are triggers or outputs of GitHub Actions. Dotted arrows are separate integrations (Vercel and Jenkins). There is no arrow from any workflow to Vercel because no deployment gate exists.
+
+### Workflow reference
+
+Verified against the YAML in `.github/workflows` on 2026-12-01.
+
+| Workflow | Configuration | Triggers | Jobs and quality gates |
+|---|---|---|---|
+| CI | [`ci.yml`](.github/workflows/ci.yml) | `pull_request`, push to `master`, `workflow_dispatch` | **Lint and type-check** (ESLint, web and Expo `tsc`). **Unit, integration and component tests** against a throwaway PostgreSQL 16 service, `npm run test:coverage` enforcing the `.c8rc.json` 80 % thresholds. **Build and browser tests**: `npm run build`, then Playwright `chromium`, `mobile`, `a11y` and `a11y-mobile` projects. **Design-token package and Expo bundles**: `package:build`, Expo Doctor, import check, jest-expo tests, `expo export` for web, iOS and Android. |
+| Security | [`security.yml`](.github/workflows/security.yml) | `pull_request`, push to `master`, weekly (Mon 05:17 UTC), `workflow_dispatch` | **Dependency audit** (`npm audit signatures`; `npm audit --omit=dev --audit-level=high` blocks). **Repository hygiene** (no tracked `.env*` files; pattern scan for private keys and cloud tokens). **Dependency review** (pull requests only, fails on high severity). |
+| CodeQL | [`codeql.yml`](.github/workflows/codeql.yml) | `pull_request`, push to `master`, weekly (Tue 04:41 UTC), `workflow_dispatch` | **Analyze (javascript-typescript)** with the `security-extended` query suite, uploading to code scanning. |
+| Accessibility | [`accessibility.yml`](.github/workflows/accessibility.yml) | Weekly (Mon 06:23 UTC), `workflow_dispatch` (optional `url`) | **axe-core** (`a11y` and `a11y-mobile` Playwright projects) against the production URL. Pull requests get the same suite inside `ci.yml`. |
+| Deployment verification | [`deployment-verification.yml`](.github/workflows/deployment-verification.yml) | `deployment_status` (only a successful `Production` deployment), `workflow_dispatch` | **Smoke test**: the read-only `smoke` Playwright project against the deployed URL. Preview deployments are skipped by design. |
+| Publish design-token package | [`publish-package.yml`](.github/workflows/publish-package.yml) | `release: published` | **Validate and publish**: release-version check, type-check, tests, application build, package build, then `npm publish` of `@domwokorach/dw-professional-design-tokens` to GitHub Packages. |
+
+### Verified workflow evidence
+
+Runs against **`726021c`** (latest `master`, 2026-12-01 15:29 UTC; what production serves) and **`d850e53`** (the `v1.0.1` release commit). Result states: Passed, Failed, Pending, Cancelled, Skipped, Unavailable, Not configured. Nothing here is counted as passed unless it executed and succeeded.
+
+| Workflow | Run | Branch | Commit | Result | Duration | Verified |
+|---|---|---|---|---|---|---|
+| CI | [#56](https://github.com/domwokorach/DW-Professional/actions/runs/46693480501) | `master` | `726021c` | **Failed** (Playwright job: 14 failed, 157 passed, 3 skipped; the other three jobs passed) | 10 min 43 s | 2026-12-01 |
+| Security | [#47](https://github.com/domwokorach/DW-Professional/actions/runs/46696253687) | `master` | `726021c` | **Failed** (critical `cross-spawn` advisory in production dependencies; secret scan matched fake test keys) | 1 min 11 s | 2026-12-01 |
+| CodeQL | [#43](https://github.com/domwokorach/DW-Professional/actions/runs/46679671818) | `master` | `726021c` | **Passed** | 1 min 39 s | 2026-12-01 |
+| Accessibility | [#3](https://github.com/domwokorach/DW-Professional/actions/runs/46689011026) | `master` | `726021c` | **Passed** (24 passed, 2 skipped, against the production URL) | 1 min 54 s | 2026-12-01 |
+| Deployment verification | [#74](https://github.com/domwokorach/DW-Professional/actions/runs/46696268622) | `master` | `726021c` | **Failed** (6 of 7 smoke tests passed; phone-width horizontal overflow of 5 px, limit 1 px) | 1 min 06 s | 2026-12-01 |
+| Publish design-token package | none | `v1.0.1` | `d850e53` | **Unavailable**: the only run record is no longer accessible; not rerun (see below) | n/a | 2026-12-01 |
+| CodeQL | [#35](https://github.com/domwokorach/DW-Professional/actions/runs/46543228790) | `master` | `d850e53` | **Passed** (attempt 2) | 1 min 25 s | 2026-12-01 |
+| CI | none | `master` | `d850e53` | **Unavailable**: run record no longer accessible (recorded: Failed, Playwright 10 failed, 160 passed) | 18 min 53 s (recorded) | 2026-12-01 |
+| Security | none | `master` | `d850e53` | **Unavailable**: run record no longer accessible (recorded: Failed, same two jobs as above) | 1 min 20 s (recorded) | 2026-12-01 |
+| Deployment verification | none | `master` | `d850e53` | **Unavailable**: run record no longer accessible (recorded: Failed) | 1 min 35 s (recorded) | 2026-12-01 |
+
+Run #56 is a `workflow_dispatch` run of the CI workflow; the others were dispatched, pushed or scheduled as shown in [`runs.json`](docs/evidence/github-actions/2026-12-01/runs.json). Deployment verification on preview deployments is **Skipped** by its `if` condition and is not a result.
+
+#### Failure causes (read from the logs)
+
+- **CI, Playwright job**: genuine assertion failures in `education.spec.ts`, `reveal.spec.ts` (slide in/out timeline) and, intermittently, `health.spec.ts` (`/en-gb`), in the `chromium` and `mobile` projects only; none were in the `a11y` projects. Details from the CI #56 log: the `education` test (as it exists on `master`) fails at `expect(page.locator('#experience')).toHaveCount(0)` because the page still renders one `#experience` section (the `.section-tag` "06" check is never reached); the `health` test sees one `503 (Service Unavailable)` console error on `/en-gb` (the failing request was not identified); `reveal` tests time out at 45 s in `page.evaluate`, report direction `above` where `below` was expected, fail the reduced-motion check, and measure layout shift 0.137 against a limit of 0.1. Retries did not change the outcome. These are not billing or infrastructure failures. `tests/e2e/reveal.spec.ts` and `education.spec.ts` differ between `master` and `feature/projects-3d-marquee`, so the result for `master` says nothing about the branch's versions of those tests, which have not been run in GitHub Actions. The failures have not been fixed by this documentation change.
+- **Security, Dependency audit**: `cross-spawn` 7.0.0–7.0.6, severity critical ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)), blocking the `--audit-level=high` gate. This differs from the local result of 0 vulnerabilities recorded in the status snapshot below, so the local figure should be treated as superseded until the lockfile is checked.
+- **Security, Repository hygiene**: the key-pattern scan matches fake `AKIA…` placeholder keys in `tests/avatar-and-resume-admin.test.ts` and `tests/s3-uploads.test.ts`. These are test fixtures, not credentials, but the gate fails until they are changed or excluded.
+- **Deployment verification**: against the live site, `deployment.spec.ts` › responsive › phone width found 5 px of horizontal overflow (limit 1 px). An earlier run against the Vercel deployment URL also recorded 302 responses where `[307, 308, 401, 403]` was expected.
+
+### GitHub Actions test results
+
+From CI run [#56](https://github.com/domwokorach/DW-Professional/actions/runs/46693480501) (`726021c`). These are GitHub Actions results only; Jenkins and local figures appear elsewhere in this README and are not comparable.
+
+| Area | Result in GitHub Actions |
+|---|---|
+| Unit, integration and component | **Passed**: 567 of 567 Node tests, 0 failed, 0 skipped (one `npm run test:coverage` run against PostgreSQL 16; per-suite counts are not published separately by this job) |
+| Coverage (c8, enforced 80 %) | Statements 80.47 % (17,126/21,282), branches 84.85 % (4,881/5,752), functions 84.19 % (767/911), lines 80.47 %. Thresholds met; the 100 % target is **not** met |
+| Playwright E2E (`chromium`, `mobile`) | **Failed**: see failure causes above |
+| Accessibility (axe-core) | **Passed** in the Accessibility workflow (#3, 24 passed, 2 skipped). In CI no `a11y` project test failed |
+| Cross-browser (Firefox, WebKit, Safari profile) | **Not configured** in GitHub Actions: CI installs Chromium only; `test:e2e:cross` is not run there |
+| Mobile (jest-expo) | **Passed**: 6 suites, 51 of 51 tests |
+| Expo Doctor and import check | **Passed**: 20 of 20 checks |
+| Expo bundle validation | **Passed**: web, iOS and Android exports completed |
+| Next.js production build | **Passed** (the `npm run build` step succeeded before the Playwright step) |
+| Design-token package build | **Passed** (`npm run package:build`) |
+
+Reports produced by CI: the `test-reports` artefact (JUnit `all.xml` and the c8 coverage report with `coverage-summary.json` and `lcov.info`), `playwright-reports` (HTML report, traces and `e2e.xml`; large, about 564 MiB for run #56) and `expo-reports` (`mobile.xml`). GitHub retains artefacts and logs for 90 days. The `test` job also publishes an `engineering/test-report` commit status on `master` pushes.
+
+### Archived evidence
+
+GitHub run records can become inaccessible, so sanitised summaries are kept in the repository under [`docs/evidence/github-actions/2026-12-01/`](docs/evidence/github-actions/2026-12-01/): [`runs.json`](docs/evidence/github-actions/2026-12-01/runs.json) (current and historical run metadata), [`ci-56-summary.json`](docs/evidence/github-actions/2026-12-01/ci-56-summary.json), [`ci-56-coverage-total.json`](docs/evidence/github-actions/2026-12-01/ci-56-coverage-total.json), [`ci-56-expo-mobile-junit.xml`](docs/evidence/github-actions/2026-12-01/ci-56-expo-mobile-junit.xml) and failure-log excerpts for CI #56, Security #47 and Deployment verification #74. Timestamps and runner prefixes were removed; no secrets are included. The full Playwright report and coverage HTML were not archived because of their size.
+
+### Billing recovery and historical failures
+
+- **Before 2026-12-01 16:14 UTC:** CI, Security, CodeQL and Deployment verification failed within 3 to 12 seconds on every checked commit, and the engineering endpoint reported "The job was not started because your account is locked due to a billing issue". No test or analysis result existed, and none of those failures counted as a test result.
+- **After:** the outstanding balance was paid. Reruns started at 16:14 UTC on 2026-12-01 executed real steps for the first time (CodeQL #43 passed; CI ran lint, tests and builds), so the restriction is confirmed removed by execution, not assumed.
+- **Historical failures are preserved** in [`runs.json`](docs/evidence/github-actions/2026-12-01/runs.json) as `historical` records and are not overwritten by newer results.
+- **Removed run records.** Several failed run records were no longer retrievable by the time they were re-read (the API and the run pages returned 404), including CI #45 and #54, Security #36 and #44, Deployment verification #66 and #71, and Publish design-token package #1. Retention is 90 days, so retention does not explain it, no repository code deletes runs, and the cause could not be determined. For each of these: **Original run record is no longer accessible.** Historical metadata retained from previously captured evidence is in `runs.json`.
+- **Package publication was not rerun.** `v1.0.1`'s only publish run failed in 4 seconds and its record is gone. Whether `@domwokorach/dw-professional-design-tokens@1.0.1` already exists in GitHub Packages could not be checked (the token used lacks `read:packages`), and a rerun would execute `npm publish`, so it has not been rerun. Package publication state: **Unverified**.
+
+### Release verification (`v1.0.1`)
+
+| Item | Commit | Evidence |
+|---|---|---|
+| Published release | `d850e53` (`d850e532e5cbced4fc53e05ba97508c3e768a66e`) | Tag `v1.0.1` (lightweight, points at this commit) and GitHub release published 2026-12-01 15:05 UTC |
+| Latest `master` | `726021c` | Merge of PR #13, 2026-12-01 15:29 UTC |
+| GitHub Actions, latest `master` | `726021c` | Table above: CodeQL and Accessibility passed; CI, Security and Deployment verification failed |
+| GitHub Actions, release commit | `d850e53` | CodeQL #35 passed; CI, Security and Deployment verification records are no longer accessible (recorded as failed); Publish unavailable |
+| Jenkins | `6cbcbd6` and `70772c1`, both on `feat/jenkins-ci-cd` | Builds #23 and #24 (SUCCESS, `6cbcbd6`) and build **#39 (FAILURE, `70772c1`, started 2026-12-01 16:23 UTC, 7 min 17 s)**; #39 stopped at `npm ci` (lockfile `minimatch@11.0.9` does not satisfy `11.0.10`), so **no tests ran**, and its GitHub statuses were not published because GitHub rejected the Jenkins token (HTTP 401). Source: local `~/.jenkins` build record. **No Jenkins build exists** for `d850e53` or `726021c` |
+| Vercel production | `726021c` | `/api/engineering/status` (2026-12-01 16:54 UTC) reports commit `726021c`; deployment `dw-professional-bxf2g32iy` reported success at 15:30 UTC. It is **not** the release commit: production has moved on from `v1.0.1` |
+
+A passing result for one commit says nothing about another. The `v1.0.1` release commit has no complete passing Actions result, and no commit has a passing CI result.
 
 ## Prerequisites
 
@@ -301,7 +437,7 @@ Point-in-time results with their sources. The live Engineering section is the so
 | Coverage (c8, `src/**`) | 16.9% lines, 65.6% branches, 36.4% functions; thresholds met | Local `npm run test:coverage` |
 | `npm audit` / `npm audit --omit=dev` / signatures | 0 vulnerabilities; signatures verified | Local run |
 | Jenkins `DW-Professional-CI` #23 | SUCCESS (about 11 min), 102 of 102 tests passed, 0 skipped, with a PostgreSQL container; line coverage 83.09% on that pipeline's own scope | Jenkins build records; ran `feat/jenkins-ci-cd` at `6cbcbd6`, not this branch |
-| GitHub Actions and CodeQL | **Unavailable**: jobs did not start (GitHub account billing lock), so nothing was tested there | GitHub run annotations |
+| GitHub Actions | **Billing lock removed; workflows now execute.** On `726021c`: CodeQL and Accessibility passed; CI, Security and Deployment verification **failed** with real causes (see [GitHub Actions](#github-actions)) | GitHub API, 2026-12-01 |
 | Production smoke tests | 7 of 7 passed | `smoke` project against the live site |
 | Production Web Vitals | One sample: desktop LCP 308 ms, CLS 0.033; mobile LCP 200 ms, CLS 0.029 | Headless Chromium, local network |
 

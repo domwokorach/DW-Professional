@@ -14,6 +14,22 @@ and commit verification), a report-only Content-Security-Policy and a
 `security.txt` responsible-disclosure endpoint are in development and are **not**
 part of `v1.1.0-rc.1`.
 
+### Added
+
+- README: live GitHub Actions workflow badges and a GitHub Actions CI/CD section
+  with a workflow reference, pipeline diagram, run evidence, test results and
+  `v1.0.1` release verification, plus archived run summaries under
+  `docs/evidence/github-actions/`.
+
+### Known issues
+
+- **GitHub Actions executes again (verified 2026-12-01 ~16:15 UTC)** after the
+  billing lock was removed. On `726021c`, CodeQL and Accessibility passed, while CI
+  (Playwright failures), Security (critical `cross-spawn` advisory, secret-scan
+  matches on fake test keys) and Deployment verification (phone-width overflow)
+  fail for real reasons. Several failed run records became inaccessible on GitHub;
+  sanitised evidence is kept in `docs/evidence/github-actions/2026-12-01/`.
+
 ## [1.1.0-rc.1] — 2026-11-29
 
 Release candidate for the first minor release after `v1.0.0`. It covers 306 commits

@@ -1,0 +1,35 @@
+{
+  "source": "artefact test-reports, reports/coverage/coverage-summary.json, CI run 46693480501",
+  "total": {
+    "lines": {
+      "total": 21282,
+      "covered": 17126,
+      "skipped": 0,
+      "pct": 80.47
+    },
+    "statements": {
+      "total": 21282,
+      "covered": 17126,
+      "skipped": 0,
+      "pct": 80.47
+    },
+    "functions": {
+      "total": 911,
+      "covered": 767,
+      "skipped": 0,
+      "pct": 84.19
+    },
+    "branches": {
+      "total": 5752,
+      "covered": 4881,
+      "skipped": 0,
+      "pct": 84.85
+    },
+    "branchesTrue": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  }
+}

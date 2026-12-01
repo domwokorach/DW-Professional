@@ -1,0 +1,13 @@
+# Sanitised excerpt of Security run 46696253687: failing steps only.
+1 critical severity vulnerability
+cross-spawn  7.0.0 - 7.0.6
+Severity: critical
+cross-spawn: Command injection on Windows when spawning batch files - https://github.com/advisories/GHSA-ghv9-86vm-4v8m
+node_modules/cross-spawn
+1 critical severity vulnerability
+##[error]Process completed with exit code 1.
+  echo "Possible secret committed. Rotate it, then remove it from history."; exit 1
+tests/avatar-and-resume-admin.test.ts:23:    Object.assign(process.env, { AWS_REGION: 'eu-west-2', AWS_S3_BUCKET_NAME: 'test-bucket', AWS_ACCESS_KEY_ID: 'AKIA…', AWS_SECRET_ACCESS_KEY: 'fake' });
+tests/s3-uploads.test.ts:30:    Object.assign(process.env, { AWS_REGION: 'eu-west-2', AWS_S3_BUCKET_NAME: 'test-bucket', AWS_ACCESS_KEY_ID: 'AKIA…', AWS_SECRET_ACCESS_KEY: 'fake-secret', TRUST_PROXY_HEADERS: 'true' });
+Possible secret committed. Rotate it, then remove it from history.
+##[error]Process completed with exit code 1.

@@ -1,0 +1,94 @@
+{
+  "workflow": "CI",
+  "runNumber": 56,
+  "runId": 46693480501,
+  "attempt": 1,
+  "event": "workflow_dispatch",
+  "branch": "master",
+  "commit": "726021c6093ddce25a0b18bf86bdc44fda9dffe9",
+  "result": "failure",
+  "startedAt": "2026-12-01T16:37:45Z",
+  "completedAt": "2026-12-01T16:48:28Z",
+  "duration": "10m 43s",
+  "url": "https://github.com/domwokorach/DW-Professional/actions/runs/46693480501",
+  "jobs": [
+    {
+      "name": "Build and browser tests (Playwright, axe)",
+      "result": "failure",
+      "startedAt": "2026-12-01T16:37:50Z",
+      "completedAt": "2026-12-01T16:48:27Z",
+      "duration": "10m 37s",
+      "failedSteps": [
+        "E2E and accessibility tests"
+      ]
+    },
+    {
+      "name": "Unit, integration and component tests",
+      "result": "success",
+      "startedAt": "2026-12-01T16:37:51Z",
+      "completedAt": "2026-12-01T16:40:53Z",
+      "duration": "3m 02s",
+      "failedSteps": []
+    },
+    {
+      "name": "Build design-token package and Expo bundles",
+      "result": "success",
+      "startedAt": "2026-12-01T16:37:50Z",
+      "completedAt": "2026-12-01T16:40:17Z",
+      "duration": "2m 27s",
+      "failedSteps": []
+    },
+    {
+      "name": "Lint and type-check",
+      "result": "success",
+      "startedAt": "2026-12-01T16:37:50Z",
+      "completedAt": "2026-12-01T16:39:04Z",
+      "duration": "1m 14s",
+      "failedSteps": []
+    }
+  ],
+  "tests": {
+    "node": {
+      "tests": 567,
+      "passed": 567,
+      "failed": 0,
+      "skipped": 0,
+      "source": "node:test output, Unit/integration/component job"
+    },
+    "coverage": {
+      "statements": 80.47,
+      "branches": 84.85,
+      "functions": 84.19,
+      "lines": 80.47,
+      "thresholdEnforced": 80
+    },
+    "expoJest": {
+      "suites": "6 passed of 6",
+      "tests": "51 passed of 51"
+    },
+    "expoDoctor": "20/20 checks passed",
+    "expoBundles": "web, iOS and Android exported",
+    "playwright": {
+      "projects": [
+        "chromium",
+        "mobile",
+        "a11y",
+        "a11y-mobile"
+      ],
+      "failed": 14,
+      "passed": 157,
+      "skipped": 3,
+      "flaky": 0,
+      "wallTime": "8.9m",
+      "failingSpecs": [
+        "education.spec.ts (professional journey)",
+        "health.spec.ts (/en-gb console/CSP check)",
+        "reveal.spec.ts (5 timeline tests)"
+      ],
+      "failingProjects": [
+        "chromium",
+        "mobile"
+      ]
+    }
+  }
+}
