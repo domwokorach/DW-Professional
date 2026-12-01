@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { SearchIcon, XIcon } from 'lucide-react';
 import { MotionConfig, useReducedMotion } from 'motion/react';
 import {
@@ -17,6 +17,9 @@ export type CompanySelection = CompanySummary & { verified?: boolean; verifiedAt
 type SearchState = 'idle' | 'loading' | 'results' | 'empty' | 'error' | 'limited';
 
 const DEBOUNCE_MS = 300;
+/** A failed search is retried twice, after these pauses, then left to the next keystroke: recovers from a blip without hammering a struggling service. */
+const RETRY_DELAYS_MS = [2000, 6000];
+const SKELETON_ROWS = [0, 1, 2];
 
 type Props = {
   id: string;
@@ -63,6 +66,9 @@ export default function CompanyField({ id, value, selection, onTextChange, onSel
   const [unavailable, setUnavailable] = useState(false);
   // False when the last answer had no live Companies House results (saved records only): said honestly in the list.
   const [liveAvailable, setLiveAvailable] = useState(true);
+  // Failed searches already retried for this query. Keyed by the query so typing something new starts again at zero.
+  const [retry, setRetry] = useState({ query: '', count: 0 });
+  const attempt = retry.query === value.trim() ? retry.count : 0;
   const reduceMotion = useReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
   const selectionRef = useRef(selection);
@@ -82,8 +88,9 @@ export default function CompanyField({ id, value, selection, onTextChange, onSel
     }
     setState('loading');
     const controller = new AbortController();
-    // Debounce; the cleanup cancels the timer and any request still in flight, so an older
-    // response can never replace a newer query's results.
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    // Debounce (a retry already waited its own pause); the cleanup cancels the timers and any request still in flight,
+    // so an older response can never replace a newer query's results.
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/companies/search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
@@ -112,13 +119,15 @@ export default function CompanyField({ id, value, selection, onTextChange, onSel
         if (controller.signal.aborted) return;
         setResults([]);
         setState('error');
+        if (attempt < RETRY_DELAYS_MS.length) retryTimer = setTimeout(() => setRetry({ query, count: attempt + 1 }), RETRY_DELAYS_MS[attempt]);
       }
-    }, DEBOUNCE_MS);
+    }, attempt ? 0 : DEBOUNCE_MS);
     return () => {
       clearTimeout(timer);
+      clearTimeout(retryTimer);
       controller.abort();
     };
-  }, [query, showingSelection, unavailable]);
+  }, [query, attempt, showingSelection, unavailable]);
 
   async function verify(company: CompanySummary) {
     try {
@@ -158,13 +167,13 @@ export default function CompanyField({ id, value, selection, onTextChange, onSel
     : state === 'loading'
       ? 'Searching UK companies…'
       : state === 'results'
-        ? `${results.length} ${results.length === 1 ? 'company' : 'companies'} found. Use the up and down arrow keys to choose one.`
+        ? `${results.length} ${results.length === 1 ? 'company' : 'companies'} found.${liveAvailable ? '' : ' Showing saved company records.'} Use the up and down arrow keys to choose one.`
         : state === 'empty'
-          ? 'No matching UK companies found.'
+          ? 'No matching companies found.'
           : state === 'limited'
-            ? 'Too many searches. Please wait a minute and try again, or type your company name.'
+            ? 'Too many searches. Please try again shortly.'
             : state === 'error'
-              ? 'Company suggestions are temporarily unavailable.'
+              ? 'Company suggestions are temporarily unavailable. You can still enter your company name manually.'
               : '';
 
   return (
@@ -221,30 +230,35 @@ export default function CompanyField({ id, value, selection, onTextChange, onSel
           transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
         >
           {state === 'loading' && (
-            <p className="company-popup__note" aria-hidden="true"><span className="company-spinner" />Searching UK companies…</p>
+            <>
+              <p className="company-popup__note" aria-hidden="true"><span className="company-spinner" />Searching UK companies…</p>
+              <div className="company-skeletons" aria-hidden="true">
+                {SKELETON_ROWS.map((n) => <span key={n} className="company-skeleton" style={{ '--i': n } as CSSProperties} />)}
+              </div>
+            </>
           )}
           {state === 'empty' && (
-            <p className="company-popup__note">No companies found<span>You can keep the name you typed, for example for a non-UK organisation.</span></p>
+            <p className="company-popup__note">No matching companies found.<span>You can keep the name you typed, for example for a non-UK organisation.</span></p>
           )}
           {state === 'error' && (
-            <p className="company-popup__note">Suggestions are temporarily unavailable<span>You can still type your company name.</span></p>
+            <p className="company-popup__note">Company suggestions are temporarily unavailable.<span>You can still enter your company name manually.</span></p>
           )}
           {state === 'limited' && (
-            <p className="company-popup__note">Too many searches just now<span>Please wait a minute and try again, or type your company name.</span></p>
+            <p className="company-popup__note">Too many searches. Please try again shortly.<span>You can still type your company name.</span></p>
           )}
           {state === 'results' && !liveAvailable && (
-            <p className="company-popup__note company-popup__note--info" role="note">Live Companies House search is unavailable<span>Showing saved company records, which may be out of date.</span></p>
+            <p className="company-popup__note company-popup__note--info" role="note">Showing saved company records.<span>Live Companies House search is unavailable, so details may be out of date.</span></p>
           )}
           <ComboboxList>
-            {(company: CompanySummary) => (
-              <ComboboxItem key={company.companyNumber} value={company} className="company-option">
+            {(company: CompanySummary, index: number) => (
+              <ComboboxItem key={company.companyNumber} value={company} className="company-option" style={{ '--i': index } as CSSProperties}>
                 <span className="company-option__name">{companyNameWithMatch(company.companyName, query)}</span>
                 <span className="company-option__meta">
                   <span className="company-option__number">Company no. {company.companyNumber}</span>
                   {company.companyStatus && <span className="company-option__status" data-tone={statusTone(company.companyStatus)}>{company.companyStatus}</span>}
-                  {company.locality && <span>{company.locality}</span>}
                   {company.companyType && <span>{company.companyType}</span>}
                 </span>
+                {(company.address ?? company.locality) && <span className="company-option__address">{company.address ?? company.locality}</span>}
                 {company.source && <span className="company-option__source" data-source={company.source}>{SOURCE_LABEL[company.source]}</span>}
               </ComboboxItem>
             )}

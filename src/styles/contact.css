@@ -141,7 +141,17 @@
 .company-selected__address{flex-basis:100%;overflow-wrap:anywhere}
 .company-selected__verified{display:inline-flex;align-items:center;gap:6px;color:var(--contact-success)}
 .company-selected__verified:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-@media(prefers-reduced-motion:reduce){.company-clear{transition:none}.company-spinner{animation-duration:2.4s}}
+/* Result rows rise in one after another; skeleton rows shimmer while a search is in flight; the verified dot pops in. */
+.company-popup .company-option{animation:company-rise .28s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0)*35ms)}
+@keyframes company-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.company-option__address{font-size:12.5px;line-height:1.4;color:var(--contact-muted);overflow-wrap:anywhere}
+.company-skeletons{display:flex;flex-direction:column;gap:8px;padding:4px 12px 12px}
+.company-skeleton{display:block;height:34px;border-radius:8px;background:linear-gradient(90deg,var(--contact-border) 25%,transparent 50%,var(--contact-border) 75%) 0 0/200% 100%;opacity:.55;animation:company-shimmer 1.2s linear infinite;animation-delay:calc(var(--i,0)*120ms)}
+@keyframes company-shimmer{to{background-position:-200% 0}}
+.company-selected{animation:company-rise .3s cubic-bezier(.22,1,.36,1) both}
+.company-selected__verified:before{animation:company-pop .45s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes company-pop{from{transform:scale(0)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.company-clear{transition:none}.company-spinner{animation-duration:2.4s}.company-popup .company-option,.company-selected,.company-selected__verified:before{animation:none}.company-skeleton{animation:none}}
 
 /* Upload */
 .contact-upload{position:relative;margin-top:10px;min-height:156px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:26px 20px;text-align:center;color:var(--contact-dark);background:transparent;border:1px dashed var(--contact-border-strong);border-radius:16px;cursor:pointer;transition:border-color .18s ease,background-color .18s ease}

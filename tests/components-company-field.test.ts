@@ -79,6 +79,16 @@ describe('CompanyField', () => {
     assert.equal(input().value, 'ACME TRADING LIMITED');
     f.restore();
   });
+  test('a network failure during verification keeps the pick from search', async () => {
+    const f = search((url) => { if (url.includes('/verify')) throw new TypeError('network down'); return Response.json({ companies: [acme] }); });
+    dom.render(e(Harness));
+    typeQuery('acme');
+    dom.fireEvent.click(await dom.screen.findByRole('option', { name: /ACME TRADING LIMITED/ }, { timeout: 3000 }));
+    await dom.waitFor(() => assert.ok(f.calls.some((c) => c.url.includes('/verify'))), { timeout: 3000 });
+    assert.equal(input().value, 'ACME TRADING LIMITED');
+    assert.match(text(), /Company no\. 00445790/);
+    f.restore();
+  });
   test('the clear button removes the pick and the text', async () => {
     const f = search((url) => url.includes('/verify') ? new Response('{}', { status: 503 }) : Response.json({ companies: [acme] }));
     dom.render(e(Harness));
@@ -91,10 +101,10 @@ describe('CompanyField', () => {
   });
   test('no matches, rate limiting, server errors and invalid characters are each explained without blocking typing', async () => {
     const cases: Array<[() => Response, RegExp]> = [
-      [() => Response.json({ companies: [] }), /No companies found/],
-      [() => new Response('{}', { status: 429 }), /Too many searches just now/],
-      [() => new Response('{}', { status: 500 }), /temporarily unavailable/],
-      [() => new Response('{}', { status: 400 }), /No companies found/],
+      [() => Response.json({ companies: [] }), /No matching companies found\./],
+      [() => new Response('{}', { status: 429 }), /Too many searches\. Please try again shortly\./],
+      [() => new Response('{}', { status: 500 }), /Company suggestions are temporarily unavailable\..*enter your company name manually/],
+      [() => new Response('{}', { status: 400 }), /No matching companies found\./],
     ];
     for (const [respond, expected] of cases) {
       const f = search(respond);
@@ -109,7 +119,59 @@ describe('CompanyField', () => {
     const f = search(() => Response.json({ companies: [dissolved], liveAvailable: false }));
     dom.render(e(Harness));
     typeQuery('acme');
-    await dom.waitFor(() => assert.match(text(), /Live Companies House search is unavailable/), { timeout: 3000 });
+    await dom.waitFor(() => assert.match(text(), /Showing saved company records\./), { timeout: 3000 });
+    assert.match(text(), /Live Companies House search is unavailable/);
+    assert.match(dom.screen.getByRole('status').textContent ?? '', /Showing saved company records\./);
+    f.restore();
+  });
+  test('results show the registered office address, falling back to the town', async () => {
+    const f = search(() => Response.json({ companies: [acme, { ...dissolved, locality: 'Leeds' }], liveAvailable: true }));
+    dom.render(e(Harness));
+    typeQuery('acme');
+    await dom.waitFor(() => assert.ok(dom.screen.getByRole('option', { name: /ACME TRADING LIMITED/ })), { timeout: 3000 });
+    assert.equal(dom.screen.getByRole('option', { name: /ACME TRADING LIMITED/ }).querySelector('.company-option__address')?.textContent, '1 High St, London');
+    assert.equal(dom.screen.getByRole('option', { name: /ACME OLD LTD/ }).querySelector('.company-option__address')?.textContent, 'Leeds');
+    f.restore();
+  });
+  test('a network failure recovers by itself: the search is retried once and the suggestions appear', async () => {
+    let n = 0;
+    const f = search(() => { if (n++ === 0) throw new TypeError('network down'); return Response.json({ companies: [acme], liveAvailable: true }); });
+    dom.render(e(Harness));
+    typeQuery('acme');
+    await dom.waitFor(() => assert.match(text(), /temporarily unavailable/), { timeout: 3000 });
+    assert.equal(input().value, 'acme', 'typing is never blocked');
+    await dom.waitFor(() => assert.ok(dom.screen.getByRole('option', { name: /ACME TRADING LIMITED/ })), { timeout: 5000 });
+    assert.equal(f.calls.length, 2);
+    f.restore();
+  });
+  test('a persistent outage is retried twice and then left alone, with manual entry still available', async () => {
+    const f = search(() => new Response('{}', { status: 503 }));
+    dom.render(e(Harness));
+    typeQuery('acme');
+    await dom.waitFor(() => assert.equal(f.calls.length, 3), { timeout: 12000 });
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.equal(f.calls.length, 3, 'no further retries');
+    assert.match(text(), /Company suggestions are temporarily unavailable\./);
+    assert.equal(input().value, 'acme');
+    f.restore();
+  });
+  test('typing a new query during a pending retry cancels it', async () => {
+    const f = search((url) => url.includes('q=acme%20ltd') ? Response.json({ companies: [acme] }) : new Response('{}', { status: 503 }));
+    dom.render(e(Harness));
+    typeQuery('acme');
+    await dom.waitFor(() => assert.equal(f.calls.length, 1), { timeout: 3000 });
+    typeQuery('acme ltd');
+    await dom.screen.findByRole('option', { name: /ACME TRADING LIMITED/ }, { timeout: 3000 });
+    await new Promise((r) => setTimeout(r, 2500));
+    assert.deepEqual(f.calls.map((c) => c.url), ['/api/companies/search?q=acme', '/api/companies/search?q=acme%20ltd']);
+    f.restore();
+  });
+  test('while searching, the popup shows the status and skeleton rows', async () => {
+    const f = search(() => new Promise<Response>(() => {}) as unknown as Response);
+    dom.render(e(Harness));
+    typeQuery('acme');
+    await dom.waitFor(() => assert.ok(document.querySelectorAll('.company-skeleton').length === 3), { timeout: 3000 });
+    assert.match(text(), /Searching UK companies…/);
     f.restore();
   });
   test('a 404 means search is not configured: the field becomes a plain text box and stops searching', async () => {

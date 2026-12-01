@@ -110,3 +110,10 @@ so the stored status and address never come from the browser.
 - Keys that have been pasted into chat, email or a ticket should be rotated before use.
 - Never commit `.env*` files (`.gitignore` blocks them); check before pushing:
   `git ls-files | grep -E "\.env"` should list only `.env.example`.
+
+## Troubleshooting: "Company suggestions are temporarily unavailable"
+
+The field shows this only when `/api/companies/search` answers 503, meaning neither source answered. Check each source on its own:
+
+- **Companies House key**: `curl -s -o /dev/null -w '%{http_code}' -u "$COMPANIES_HOUSE_API_KEY:" 'https://api.company-information.service.gov.uk/company/00445790'`. A 401 means the key is invalid or revoked: create a new REST API key for the application at developer.company-information.service.gov.uk and update `COMPANIES_HOUSE_API_KEY`. Until then live search is skipped and saved records are shown ("Showing saved company records.").
+- **Company database**: `next dev` reads `.env.development.local` *before* `.env`, so a `COMPANY_DATABASE_URL` there silently replaces the hosted one. If it points at the local database (`scripts/dev-db.sh`, port 54330) that database must be running, and it only has company records if you imported some. The server log shows `[companies] Search failed: "P1001"` when it cannot be reached.
