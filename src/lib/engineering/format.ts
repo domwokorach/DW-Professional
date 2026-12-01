@@ -1,4 +1,4 @@
-import { DEFAULT_BRANCH, REPO_URL, type Check, type CheckState, type EngineeringStatus, type JenkinsReport, type Provenance } from './types';
+import { DEFAULT_BRANCH, REPO_URL, type Check, type CheckState, type CommitRef, type EngineeringStatus, type JenkinsReport, type Provenance } from './types';
 import type { StatusKey } from '@/data/engineering';
 import { passPercent } from './dashboard';
 
@@ -74,6 +74,53 @@ export function ageLabel(iso: string | null | undefined, now = Date.now()): stri
   const h = Math.floor(m / 60);
   return h < 48 ? `${h} h old` : `${Math.floor(h / 24)} days old`;
 }
+
+export type CommitRowKey = 'master' | 'branch' | 'tested' | 'deployed';
+export interface CommitRow {
+  key: CommitRowKey;
+  label: string;
+  commit: CommitRef | null;
+  /** The Jenkins-tested commit is the reference the other rows are compared with. */
+  tested: boolean;
+  /** Same commit as the tested one; null when either side is unknown (and for the reference row itself). */
+  match: boolean | null;
+}
+export interface CommitComparison {
+  scope: ScopeLabel;
+  /** The tested commit is on master (current head or an earlier master commit). */
+  onMaster: boolean;
+  /** Feature branch the result was read from, when it is not master. */
+  branch: string | null;
+  rows: CommitRow[];
+  /** Result age; reported separately from whether the commits match. */
+  age: string | null;
+}
+
+/**
+ * Side-by-side commit comparison shared by the website and the Expo app: latest master, latest branch, the commit Jenkins
+ * tested and the commit production runs. Ancestry is not published, so commits are compared, not drawn as an invented graph.
+ */
+export function commitComparison(report: JenkinsReport, prov: Provenance | null | undefined, now = Date.now()): CommitComparison {
+  const scope = describeScope(report, prov);
+  const tested: CommitRef | null = report.sha ? { sha: report.sha, shortSha: report.sha.slice(0, 7), url: report.evidenceUrl ?? '' } : null;
+  const branch = prov?.reportBranch && prov.reportBranch !== DEFAULT_BRANCH ? prov.reportBranch : report.branch ?? null;
+  const row = (key: CommitRowKey, label: string, commit: CommitRef | null | undefined): CommitRow => ({
+    key, label, commit: commit ?? null, tested: key === 'tested', match: key === 'tested' || !tested || !commit ? null : commit.sha === tested.sha,
+  });
+  return {
+    scope,
+    onMaster: scope.scope === 'master-head' || scope.scope === 'previous-master',
+    branch,
+    rows: [
+      row('master', `Latest ${DEFAULT_BRANCH} commit`, prov?.masterHead),
+      row('branch', branch ? `Latest ${branch} commit` : 'Latest branch commit', prov?.branchHead),
+      row('tested', 'Jenkins-tested commit', tested),
+      row('deployed', 'Deployed production commit', prov?.deployed),
+    ],
+    age: ageLabel(report.finishedAt, now),
+  };
+}
+
 
 export interface SelectedReport {
   source: 'github-actions' | 'jenkins';
