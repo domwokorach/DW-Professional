@@ -146,6 +146,83 @@ The two builds are **not** equivalent test suites and should not be read as a tr
 
 These screenshots are historical Jenkins evidence from build #23 of `feat/jenkins-ci-cd` at commit `6cbcbd6`, completed 28 November 2026. A successful result verifies **that commit only** — not the `master` branch and not the code currently deployed to production. Jenkins runs on a private, locally hosted controller that is not publicly reachable; these archived screenshots and artefacts are the published record. Jenkins, GitHub Actions and Vercel results are independent of one another and are never combined into a single status.
 
+<a id="jenkins-setup"></a>
+
+## Jenkins setup and pipeline reference
+
+This section explains how the `DW-Professional-CI` job is configured and what its [`Jenkinsfile`](Jenkinsfile) does. It was written from the `Jenkinsfile`, `scripts/ci/publish-status.mjs` and the job configuration on the controller used for the recorded builds (read on 2026-12-01). It describes setup; the build results are in [Jenkins CI/CD — engineering evidence](#jenkins-evidence).
+
+### Controller and agent requirements
+
+- **Jenkins plugins** the pipeline relies on: Pipeline (`workflow-aggregator`), Git, Credentials and Credentials Binding, Plain Credentials (secret text), **JUnit** and **HTML Publisher** (both mandatory for the report steps), Timestamper (`timestamps()`), plus Pipeline Stage View or Graph View for the stage visualisation. The GitHub plugin is installed on that controller and is only needed for webhooks.
+- **Agent:** `agent any` with Node.js 22 or newer and npm on `PATH`, `git`, and a machine that can run Playwright (it downloads its own browsers into `~/.cache/ms-playwright`). The `Validate environment` stage fails fast if Node is older than 22 or `package-lock.json` is missing.
+- **Optional:** a throwaway PostgreSQL database for the integration tests (see [Database setup](#database-setup-and-migrations) and [docs/TESTING.md](docs/TESTING.md)). Without `TEST_DATABASE_URL` those tests are reported as skipped, never as passed.
+
+### Job configuration
+
+1. **New Item → Pipeline**, named `DW-Professional-CI`.
+2. **Pipeline → Definition:** *Pipeline script from SCM*, SCM *Git*, repository `https://github.com/domwokorach/DW-Professional.git`, branch specifier of the branch to build (`*/feat/jenkins-ci-cd` on the recorded controller), script path `Jenkinsfile`. This job builds a single branch; pull-request builds would need a Multibranch Pipeline job.
+3. **Parameters** (defined in the `Jenkinsfile`, all optional): `TEST_DATABASE_URL`, `BRANDED_BROWSERS`, `PW_WORKERS` (default 2) and `DEPLOYMENT_URL` (when set, a smoke-test stage runs against it).
+4. **Retention** (set in the `Jenkinsfile`): the last 20 builds are kept, with artefacts kept for the last 5; each build has a 45-minute timeout and a newer build aborts an older one.
+
+### Credentials
+
+| Credential ID | Kind | Purpose |
+|---|---|---|
+| `github-status-token` | Secret text | Used only by `scripts/ci/publish-status.mjs` to post commit statuses. Create a **fine-grained personal access token** limited to the `DW-Professional` repository with **Commit statuses: write**, and add it under *Manage Jenkins → Credentials*. |
+
+The token is bound with `withCredentials`, is sent only to `api.github.com` and is never printed. If it is missing the build still runs without publishing statuses. If GitHub rejects it (HTTP 401) the build result is unchanged but no statuses are published; the build log then says to regenerate the token.
+
+### Build triggers and webhook
+
+The job polls Git every five minutes (`pollSCM('H/5 * * * *')`). A **GitHub webhook is not configured**: a webhook needs a URL GitHub can reach, and the recorded controller is local and private. To switch to webhooks, expose Jenkins over HTTPS (for example a hosted controller or a tunnel), then:
+
+1. In the repository, **Settings → Webhooks → Add webhook**: payload URL `https://<your-jenkins-host>/github-webhook/`, content type `application/json`, event *Just the push event*.
+2. In the `Jenkinsfile`, replace `pollSCM('H/5 * * * *')` with `githubPush()` (the comment above the `triggers` block says the same).
+3. Check **Recent Deliveries** in the webhook settings for a `200` response, then push a commit and confirm a build starts.
+
+### Pipeline stages
+
+| Stage | What it does |
+|---|---|
+| Checkout, Prepare reports | Checks out the commit, publishes a *pending* GitHub status, clears old reports and records a start time so stale reports are rejected |
+| Validate environment, Install dependencies, Prisma clients | Node ≥ 22 check, `npm ci`, Prisma client generation |
+| **Static analysis** (parallel) | ESLint, TypeScript (web), TypeScript (Expo), dependency audit |
+| **Tests** (parallel) | Unit, Component and Integration suites, each writing JUnit XML |
+| Coverage | `npm run coverage:report`; the `.c8rc.json` thresholds are not relaxed |
+| **Build** (parallel) | Next.js production build; Expo type-check and web export, and the design-token package |
+| Playwright browsers, Start test servers | Installs browsers and starts one `next start` and one static Expo Web server |
+| **Browser tests** (parallel) | Chromium plus Mobile Chrome, Firefox, WebKit plus Mobile Safari, optional Chrome and Edge, Expo Web |
+| **Quality checks** (parallel) | Responsive, Accessibility (axe-core), Visual regression, Lighthouse |
+| Security checks, Verify deployment | Secret-leak scan; smoke tests only when `DEPLOYMENT_URL` is set |
+| Validate test reports, Deployment readiness | Every required JUnit report must exist, be fresh and non-empty |
+
+### Reports, artefacts and GitHub statuses
+
+- **JUnit:** `reports/junit/*.xml` is published by the `junit` step in `post { always }` with `allowEmptyResults: false`, so a build with no reports cannot look healthy. `scripts/ci/validate-junit.mjs` checks the required reports (unit, component, integration, mobile, the browser groups, responsive, accessibility, visual and Lighthouse) and marks the build failed or unstable *after* publishing, so results are always visible.
+- **Coverage:** c8 (V8) coverage, enforced at 80 % by `.c8rc.json`, published as the **Coverage** HTML report; Playwright and Lighthouse reports are published the same way with HTML Publisher.
+- **Artefacts:** `reports/**`, `playwright-report/**`, `test-results/**`, `coverage/**` and CI logs are archived with `archiveArtifacts` and are downloadable from the build page.
+- **GitHub statuses:** `scripts/ci/publish-status.mjs` posts `engineering/jenkins` (and `-tests`, `-suites`, `-coverage`, `-stages` when complete data exists) to the exact commit Jenkins tested. Values come from Jenkins' own files and anything unreadable is omitted, never invented. The publish step is wrapped so a GitHub failure never changes the build result.
+
+### Failure handling
+
+- `post { always }` publishes whatever reports exist, even when a stage failed; `success`, `failure` and `unstable` blocks log the outcome and `cleanup` runs last.
+- Coverage uses `catchError`, so a shortfall fails the build but later stages still run and produce evidence.
+- Missing, stale or empty reports fail the build rather than passing silently.
+
+### Build status badge
+
+A **live Jenkins badge is not provided**: the controller is private, so badge endpoints are not reachable from GitHub or this README, and the Embeddable Build Status plugin is not installed on it. The badges in the evidence section are static records of build #23, labelled as such. Live status comes from the commit statuses above and from the [engineering status endpoint](https://www.dominicwokorach.me/api/engineering/status). If Jenkins is later exposed publicly, install the plugin and use its badge URL.
+
+### Remaining configuration requirements
+
+Verified against the controller on 2026-12-01:
+
+- **`github-status-token` is rejected by GitHub (HTTP 401)** in build #39, so no Jenkins status is currently published. Regenerate the token and update the credential.
+- **No webhook is configured** (polling only; see above).
+- **Build #39 failed** at `npm ci` on `70772c1` (lockfile `minimatch@11.0.9` against `11.0.10`), so no tests ran. Builds #23 and #24 on `6cbcbd6` are the last successful records.
+- No Jenkins build exists for `master` (`726021c`) or the release commit `d850e53`.
+
 <a id="github-actions"></a>
 
 ## GitHub Actions — CI/CD and Quality Gates
