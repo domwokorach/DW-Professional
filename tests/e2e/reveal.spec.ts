@@ -54,7 +54,9 @@ test.describe('slide in / out timeline', () => {
   test('is direction aware: content re-enters from the side it left towards', async ({ page }) => {
     await page.goto('/en-gb');
     const heading = page.locator('#education-heading');
-    await heading.scrollIntoViewIfNeeded();
+    // Direction follows where the element crosses the threshold, so place it explicitly (a centred element is ambiguous on a short viewport).
+    const place = (fraction: number) => heading.evaluate((el, f) => window.scrollBy(0, el.getBoundingClientRect().top - window.innerHeight * f), fraction);
+    await place(0.85);
     await expect.poll(() => heading.evaluate((el) => el.dataset.revealState)).toBe('in');
     expect(await heading.evaluate((el) => el.dataset.revealFrom)).toBe('below');
 
@@ -62,7 +64,7 @@ test.describe('slide in / out timeline', () => {
     await page.evaluate(() => window.scrollBy(0, window.innerHeight * 3));
     await expect.poll(() => heading.evaluate((el) => el.dataset.revealState)).toBe('out');
     expect(await heading.evaluate((el) => el.dataset.revealFrom)).toBe('above');
-    await heading.scrollIntoViewIfNeeded();
+    await place(0.1);
     await expect.poll(() => heading.evaluate((el) => el.dataset.revealState)).toBe('in');
     expect(await heading.evaluate((el) => el.dataset.revealFrom)).toBe('above');
   });
