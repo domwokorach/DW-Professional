@@ -230,9 +230,9 @@ test('turning Reduce Motion on mid-visit stops the timeline', async () => {
 });
 
 test('the attribute helpers describe the element without wrapping it', () => {
-  assert.deepEqual(reveal(), { 'data-reveal': 'up' });
+  assert.deepEqual(reveal(), { 'data-reveal': 'up', suppressHydrationWarning: true });
   assert.deepEqual(reveal({ variant: 'fade', order: 3, exit: false }), {
-    'data-reveal': 'fade', 'data-reveal-order': '3', 'data-reveal-exit': 'none',
+    'data-reveal': 'fade', suppressHydrationWarning: true, 'data-reveal-order': '3', 'data-reveal-exit': 'none',
   });
   assert.deepEqual(revealOnLoad(2), { 'data-reveal-load': '', style: { '--rv-order': 2 } });
 });

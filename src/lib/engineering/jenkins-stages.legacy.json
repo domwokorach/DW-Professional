@@ -1,0 +1,29 @@
+{
+  "_comment": "LEGACY catalogue (descriptions without the v2 prefix, builds up to #23). Stage catalog shared by the site and scripts/ci/publish-status.mjs. `name` must equal the Jenkinsfile stage name. Ids are two letters so a whole run fits in a 140-character GitHub commit-status description.",
+  "stages": [
+    { "id": "ti", "name": "Tool Install", "label": "Tool installation" },
+    { "id": "co", "name": "Checkout", "label": "Checkout" },
+    { "id": "ve", "name": "Validate environment", "label": "Environment validation" },
+    { "id": "in", "name": "Install", "label": "Dependency installation" },
+    {
+      "name": "Quality gates", "label": "Quality gates",
+      "parallel": [
+        { "name": "Web and mobile", "label": "Web and mobile", "children": [
+          { "id": "wt", "name": "Web typecheck", "label": "Web type-checking" },
+          { "id": "nb", "name": "Next.js build", "label": "Next.js build" },
+          { "id": "mt", "name": "Mobile typecheck", "label": "Mobile type-checking" },
+          { "id": "ex", "name": "Expo web export", "label": "Expo web export" }
+        ] },
+        { "name": "Data and security", "label": "Data and security", "children": [
+          { "id": "sa", "name": "Security audit", "label": "Security audit" },
+          { "id": "pg", "name": "PostgreSQL container", "label": "PostgreSQL container" },
+          { "id": "dm", "name": "Database migrations", "label": "Database migrations" },
+          { "id": "at", "name": "Automated tests", "label": "Automated tests" }
+        ] }
+      ]
+    },
+    { "id": "ar", "name": "Archive", "label": "Archive" },
+    { "id": "rm", "name": "Release manifest", "label": "Release manifest" },
+    { "id": "pa", "name": "Post Actions", "label": "Post Actions" }
+  ]
+}

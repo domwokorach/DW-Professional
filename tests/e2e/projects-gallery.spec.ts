@@ -14,7 +14,6 @@ const carousel = (page: Page) => page.getByRole('region', { name: 'Projects', ex
 const dot = (page: Page, n: number) => carousel(page).getByRole('button', { name: new RegExp(`^Show project ${n} of 8`) });
 const status = (page: Page) => carousel(page).locator('[aria-live]');
 const heading = (page: Page) => page.locator('.pcr__title');
-const visibleCount = (page: Page) => page.locator('.pcr__slide:not([inert])').evaluateAll((els) => els.filter((e) => Number(getComputedStyle(e).opacity) > 0.2).length);
 /** Clicks until the dialog appears: the server-rendered button can be clicked before React has hydrated its handler. */
 const openDetails = (page: Page) => expect(async () => {
   await page.locator('[data-pcr-open]').click();
@@ -40,10 +39,13 @@ test.describe('project carousel', () => {
     }
   });
 
-  test('desktop shows five stacked cards; only the centre is exposed to assistive tech', async ({ page }) => {
+  test('marquee is decorative for assistive tech and the selected project is highlighted', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await expect.poll(() => visibleCount(page)).toBe(5);
-    await expect(page.locator('.pcr__slide:not([aria-hidden="true"])')).toHaveCount(1);
+    await expect(page.locator('.mq__anim')).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('.mq__anim img[alt]:not([alt=""])')).toHaveCount(0);
+    await expect(page.locator('.mq__tile[data-active="true"]').first()).toBeAttached();
+    await dot(page, 1).click();
+    await expect(page.locator('.mq')).not.toHaveAttribute('data-has-active', 'true');
   });
 
   test('arrows and keyboard wrap around circularly', async ({ page }) => {
@@ -60,19 +62,15 @@ test.describe('project carousel', () => {
     await expect(heading(page)).toHaveText(TITLES[6]);
   });
 
-  test('clicking a neighbouring card centres it; dragging swipes', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const near = (await page.locator('.pcr__slide[data-offset="1"]').boundingBox())!;
-    // The visible sliver of the next card is its right-hand edge; the rest sits behind the centre card.
-    await page.mouse.click(near.x + near.width * 0.94, near.y + near.height / 2);
-    await expect(heading(page)).toHaveText(TITLES[6]);
-    const box = (await page.locator('.pcr__stage').boundingBox())!;
-    const y = box.y + box.height / 2;
-    await page.mouse.move(box.x + box.width / 2 + 200, y);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 - 100, y, { steps: 8 });
-    await page.mouse.up();
-    await expect(heading(page)).toHaveText(TITLES[7]);
+  test('pause and resume toggle the animation without changing the selection', async ({ page }) => {
+    const pause = carousel(page).getByRole('button', { name: /screenshot animation/ });
+    await expect(pause).toHaveAttribute('aria-pressed', 'false');
+    await pause.click();
+    await expect(page.locator('.mq')).toHaveAttribute('data-paused', 'true');
+    await expect(pause).toHaveAccessibleName('Resume screenshot animation');
+    await pause.click();
+    await expect(page.locator('.mq')).toHaveAttribute('data-paused', 'false');
+    await expect(heading(page)).toHaveText(TITLES[5]);
   });
 
   test('View details opens the dialog without moving the carousel; Escape restores focus', async ({ page }) => {
@@ -116,8 +114,12 @@ test.describe('project carousel', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 
-  test('every screenshot loads (including British Streaming)', async ({ page }) => {
-    await expect.poll(() => page.locator('.pcr__slide img').evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0))).toEqual([true, true, true]);
+  test('every screenshot loads (including British Streaming) in the reduced-motion gallery', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const imgs = page.locator('.mq__static img');
+    await expect(imgs).toHaveCount(3);
+    await imgs.evaluateAll((els) => els.forEach((e) => ((e as HTMLImageElement).loading = 'eager')));
+    await expect.poll(() => imgs.evaluateAll((els) => els.map((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0))).toEqual([true, true, true]);
   });
 
   test('reduced motion still navigates and opens details', async ({ page }) => {
@@ -133,8 +135,8 @@ test.describe('project carousel', () => {
     test(`carousel and dialog stay inside the viewport at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await expect(carousel(page)).toBeVisible();
-      // Page-level overflow from other sections (hero, logo loop) is out of scope: measure this section's own content.
-      const overflowing = () => page.evaluate(() => [...document.querySelectorAll('.pcr *, .xp-layer *')].filter((e) => { const r = e.getBoundingClientRect(); return (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.pcr__track') && getComputedStyle(e).position !== 'fixed'; }).length);
+      // Page-level overflow from other sections (hero, logo loop) is out of scope: measure this section's own content. The marquee's tilted grid is clipped by its frame by design.
+      const overflowing = () => page.evaluate(() => [...document.querySelectorAll('.pcr *, .xp-layer *')].filter((e) => { const r = e.getBoundingClientRect(); return (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.mq__anim') && getComputedStyle(e).position !== 'fixed'; }).length);
       expect(await overflowing()).toBe(0);
       await openDetails(page);
       expect(await overflowing()).toBe(0);

@@ -18,6 +18,8 @@ export interface Capability {
   description: string;
   icon: EngineeringIcon;
   statusKey?: StatusKey;
+  /** Shown only in developer builds (see showActionsDiagnostics). The public page reports from Jenkins, not GitHub Actions. */
+  diagnosticsOnly?: boolean;
   link: RepoLink;
 }
 
@@ -29,8 +31,8 @@ export const capabilities: Capability[] = [
   { id: 'testing', number: '01', title: 'Automated Testing', icon: 'testing', statusKey: 'report', link: { label: 'Testing guide', path: 'docs/TESTING.md', kind: 'blob' },
     description: 'Node test runner with unit, integration and component suites, Playwright browser tests, c8 coverage and JUnit reports.' },
   { id: 'jenkins', number: '02', title: 'Jenkins CI/CD', icon: 'jenkins', statusKey: 'jenkins', link: { label: 'Jenkinsfile', path: 'Jenkinsfile', kind: 'blob' },
-    description: 'Declarative pipeline: parallel static analysis and test stages, reports always published, build artefacts archived.' },
-  { id: 'actions', number: '03', title: 'GitHub Actions', icon: 'actions', statusKey: 'ci', link: { label: 'Workflows', path: '.github/workflows', kind: 'tree' },
+    description: 'Declarative pipeline: parallel static analysis and automated test stages, JUnit reports published, code coverage measured and build artefacts archived.' },
+  { id: 'actions', number: '03', title: 'GitHub Actions', icon: 'actions', statusKey: 'ci', diagnosticsOnly: true, link: { label: 'Workflows', path: '.github/workflows', kind: 'tree' },
     description: 'Pull-request and master validation, CodeQL, dependency review, accessibility and post-deployment smoke tests, with pinned actions.' },
   { id: 'typescript', number: '04', title: 'TypeScript', icon: 'typescript', link: { label: 'tsconfig.json', path: 'tsconfig.json', kind: 'blob' },
     description: 'Strict mode across the Next.js app and the Expo app, type-checked separately in every pipeline.' },
@@ -48,9 +50,9 @@ export const capabilities: Capability[] = [
     description: 'Documented App Router, API, Prisma and PostgreSQL, authentication and delivery flows, with Mermaid diagrams.' },
 ];
 
-export const engineeringLinks: (RepoLink & { href?: string })[] = [
+export const engineeringLinks: (RepoLink & { href?: string; diagnosticsOnly?: boolean })[] = [
   { label: 'View GitHub Source Code', path: '', kind: 'tree' },
-  { label: 'View CI/CD Pipelines', path: '', kind: 'tree', href: `${REPO_URL}/actions` },
+  { label: 'View CI/CD Pipelines', path: '', kind: 'tree', href: `${REPO_URL}/actions`, diagnosticsOnly: true },
   { label: 'Explore Automated Tests', path: 'tests', kind: 'tree' },
   { label: 'View Jenkins Pipeline', path: 'Jenkinsfile', kind: 'blob' },
   { label: 'View Engineering Documentation', path: 'docs', kind: 'tree' },

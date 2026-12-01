@@ -40,6 +40,7 @@ export default function DeveloperIdEvervault({ pointer, mirror = false }: { poin
   const lastRefresh = useRef(0);
   const mirroredX = useTransform(pointer.mouseX, (x) => (ref.current?.offsetWidth ?? 0) - x);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- random text must be generated after mount to avoid a hydration mismatch
   useEffect(() => { setRandomString(generateRandomString(CHARS)); }, []);
   useMotionValueEvent(pointer.pulse, 'change', () => {
     const now = performance.now();

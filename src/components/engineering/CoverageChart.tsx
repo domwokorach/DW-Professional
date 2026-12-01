@@ -3,10 +3,11 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 
-type Coverage = { lines: number; branches: number; functions: number } | null | undefined;
-type Metric = 'lines' | 'branches' | 'functions';
+type Coverage = { statements?: number; lines: number; branches: number; functions: number } | null | undefined;
+type Metric = 'statements' | 'lines' | 'branches' | 'functions';
 
-const METRICS: { key: Metric; label: string }[] = [
+const ALL_METRICS: { key: Metric; label: string }[] = [
+  { key: 'statements', label: 'Statements' },
   { key: 'lines', label: 'Lines' },
   { key: 'branches', label: 'Branches' },
   { key: 'functions', label: 'Functions' },
@@ -16,19 +17,20 @@ const C = 2 * Math.PI * R;
 
 /**
  * Coverage from the published c8 summary. Scales are fixed at 0–100%. Only the metrics actually published are shown
- * (statement coverage is not published, so it is not drawn), and no threshold verdict is implied.
+ * (builds before statements were reported have no statement ring), and no threshold verdict is implied.
  */
 export default function CoverageChart({ coverage, source }: { coverage: Coverage; source: string }) {
   const reduced = useReducedMotion();
   const [active, setActive] = useState<Metric>('lines');
   if (!coverage) return <p className="eng-muted">Coverage was not published for this build.</p>;
+  const METRICS = ALL_METRICS.filter((m) => typeof coverage[m.key] === 'number');
   const current = METRICS.find((m) => m.key === active) ?? METRICS[0];
 
   return (
     <div className="eng-cov">
       <div className="eng-cov__rings" role="group" aria-label={`Coverage by metric, ${source}. Select a metric for details.`}>
         {METRICS.map(({ key, label }, i) => {
-          const pct = coverage[key];
+          const pct = coverage[key] as number;
           const selected = key === active;
           return (
             <button
@@ -70,11 +72,11 @@ export default function CoverageChart({ coverage, source }: { coverage: Coverage
                 <motion.span
                   className="eng-bar__fill"
                   {...(reduced
-                    ? { style: { scaleX: coverage[key] / 100 } }
-                    : { initial: { scaleX: 0 }, whileInView: { scaleX: coverage[key] / 100 }, viewport: { once: true }, transition: { duration: 0.7, delay: 0.1 + 0.08 * i, ease: [0.22, 1, 0.36, 1] as const } })}
+                    ? { style: { scaleX: (coverage[key] as number) / 100 } }
+                    : { initial: { scaleX: 0 }, whileInView: { scaleX: (coverage[key] as number) / 100 }, viewport: { once: true }, transition: { duration: 0.7, delay: 0.1 + 0.08 * i, ease: [0.22, 1, 0.36, 1] as const } })}
                 />
               </span>
-              <span className="eng-bar__value">{coverage[key]}%</span>
+              <span className="eng-bar__value">{coverage[key] as number}%</span>
             </li>
           ))}
         </ul>

@@ -1,18 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { getConsent, onConsentChange, resetCookieConsent, type Consent } from '@/lib/consent';
 
 const LABEL: Record<Consent, string> = { accepted: 'Accepted all', rejected: 'Rejected all' };
 
 /** Shows the stored choice and reopens the consent panel so the visitor can choose again. */
 export default function CookiePreferences() {
-  const [consent, setConsentState] = useState<Consent | null | undefined>(undefined);
-
-  useEffect(() => {
-    setConsentState(getConsent());
-    return onConsentChange(setConsentState);
-  }, []);
+  // undefined on the server and during hydration, then the stored choice.
+  const consent: Consent | null | undefined = useSyncExternalStore(
+    (notify) => onConsentChange(notify),
+    getConsent,
+    () => undefined,
+  );
 
   return (
     <div className="cookie-prefs">

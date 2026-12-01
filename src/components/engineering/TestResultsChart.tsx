@@ -3,6 +3,7 @@
 import { CircleCheck, CircleMinus, CircleX, FlaskConical, Percent } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { testBreakdown } from '@/lib/engineering/dashboard';
+import AnimatedNumber from './AnimatedNumber';
 
 type Tests = { total: number; passed: number; failed: number; skipped: number } | null | undefined;
 
@@ -10,9 +11,10 @@ const R = 52;
 const C = 2 * Math.PI * R;
 
 /** KPI cards plus a donut of the reported totals. Missing data says "Not published"; an empty suite shows no pass rate. */
-export default function TestResultsChart({ tests, source }: { tests: Tests; source: string }) {
+export default function TestResultsChart({ tests, source, partial = false }: { tests: Tests; source: string; partial?: boolean }) {
   const reduced = useReducedMotion();
   const b = testBreakdown(tests);
+  const rate = partial && b ? null : b?.rate ?? null;
   if (!b) return <p className="eng-muted">Test results were not published for this build.</p>;
 
   let offset = 0;
@@ -26,14 +28,14 @@ export default function TestResultsChart({ tests, source }: { tests: Tests; sour
     : [];
   const summary = b.total === 0
     ? `${source}: the test suite reported no tests.`
-    : `${source}: ${b.segments.map((s) => `${s.value} ${s.label.toLowerCase()}`).join(', ')} of ${b.total} tests; pass rate ${b.rate}%.`;
+    : `${source}: ${b.segments.map((s) => `${s.value} ${s.label.toLowerCase()}`).join(', ')} of ${b.total} tests; ${partial ? 'pass rate unavailable (incomplete report)' : rate === null ? 'pass rate unavailable (no test executed)' : `pass rate ${rate}% of executed tests`}.`;
 
   const kpis = [
-    { key: 'total', label: 'Total tests', value: String(b.total), icon: FlaskConical },
-    { key: 'passed', label: 'Passed', value: String(b.segments[0].value), icon: CircleCheck },
-    { key: 'failed', label: 'Failed', value: String(b.segments[1].value), icon: CircleX },
-    { key: 'skipped', label: 'Skipped', value: String(b.segments[2].value), icon: CircleMinus },
-    { key: 'rate', label: 'Pass rate', value: b.rate === null ? 'No tests ran' : `${b.rate}%`, icon: Percent },
+    { key: 'total', label: 'Total tests', value: <AnimatedNumber value={b.total} />, icon: FlaskConical },
+    { key: 'passed', label: 'Passed', value: <AnimatedNumber value={b.segments[0].value} />, icon: CircleCheck },
+    { key: 'failed', label: 'Failed', value: <AnimatedNumber value={b.segments[1].value} />, icon: CircleX },
+    { key: 'skipped', label: 'Skipped', value: <AnimatedNumber value={b.segments[2].value} />, icon: CircleMinus },
+    { key: 'rate', label: 'Pass rate', value: rate === null ? 'Unavailable' : `${rate}%`, icon: Percent },
   ];
 
   return (
@@ -54,7 +56,7 @@ export default function TestResultsChart({ tests, source }: { tests: Tests; sour
           ))}
         </svg>
         <figcaption className="eng-donut__center" aria-hidden="true">
-          <span className="eng-donut__value">{b.rate === null ? '—' : `${b.rate}%`}</span>
+          <span className="eng-donut__value">{rate === null ? '—' : `${rate}%`}</span>
           <span className="eng-donut__label">pass rate</span>
         </figcaption>
       </figure>

@@ -2,9 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useEngineeringStatus } from '@/components/engineering/use-engineering-status';
 import { capabilities, engineeringLinks, repoUrl, type EngineeringIcon } from '@/data/engineering';
-import { checkFor, formatWhen, isStale } from '@/lib/engineering/format';
+import { checkFor, formatWhen, isStale, publicStatus, selectTestReport, showActionsDiagnostics } from '@/lib/engineering/format';
 import { STATUS_LABELS, type CheckState } from '@/lib/engineering/types';
 import { Body, H2, SectionTag } from '~/components/ui';
+import JenkinsEvidence from './JenkinsEvidence';
 import { openUrl } from '~/lib/links';
 import { maxScale, mono, useTheme } from '~/theme';
 
@@ -21,8 +22,13 @@ const ICONS: Record<EngineeringIcon, IconName> = {
 export function EngineeringSection() {
   const t = useTheme();
   const { state } = useEngineeringStatus(ORIGIN);
-  const status = state.phase === 'ready' ? state.data : null;
+  // Jenkins is the reporting source: GitHub Actions data is removed from the public view (developer builds can show it).
+  const status = publicStatus(state.phase === 'ready' ? state.data : null);
   const stale = status ? isStale(status) : false;
+  const diagnostics = showActionsDiagnostics();
+  const visible = capabilities.filter((c) => diagnostics || !c.diagnosticsOnly);
+  const report = selectTestReport(status);
+  const jk = status?.jenkinsLastSuccessful ?? null;
   const dot = (s: CheckState | 'checking') => (s === 'passed' ? t.live : s === 'failed' ? (t.dark ? '#ff9a9a' : '#a3262a') : s === 'running' ? t.accent : t.text2);
 
   return (
@@ -32,7 +38,8 @@ export function EngineeringSection() {
       <Body style={{ marginTop: 12 }}>Engineering beyond the interface. Automated quality assurance, maintainable architecture and reliable delivery workflows.</Body>
 
       <View style={{ gap: 14, marginTop: 20 }}>
-        {capabilities.map((c) => {
+        {visible.map((c, i) => {
+          const number = String(i + 1).padStart(2, '0');
           const check = state.phase === 'loading' ? null : checkFor(status, c.statusKey);
           const pill: CheckState | 'checking' = c.statusKey ? (check ? check.state : 'checking') : 'checking';
           const label = pill === 'checking' ? 'Checking' : STATUS_LABELS[pill];
@@ -40,10 +47,10 @@ export function EngineeringSection() {
             <View key={c.id} style={{ padding: 22, borderRadius: 18, borderWidth: 1, borderColor: t.line, backgroundColor: t.card }}>
               <View style={{ position: 'absolute', left: 22, top: -1, width: 36, height: 2, backgroundColor: t.accent }} />
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontFamily: mono, fontSize: 12, letterSpacing: 2.4, color: t.text2 }}>{c.number}</Text>
+                <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontFamily: mono, fontSize: 12, letterSpacing: 2.4, color: t.text2 }}>{number}</Text>
                 <Ionicons name={ICONS[c.icon]} size={22} color={t.dark ? t.accent : '#7a5f1e'} accessibilityElementsHidden importantForAccessibility="no" />
               </View>
-              <Text accessibilityRole="header" maxFontSizeMultiplier={maxScale.heading} style={{ fontFamily: 'Georgia', fontSize: 22, lineHeight: 27, color: t.ink }}>{`${c.number}. ${c.title}`}</Text>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={maxScale.heading} style={{ fontFamily: 'Georgia', fontSize: 22, lineHeight: 27, color: t.ink }}>{`${number}. ${c.title}`}</Text>
               <Text maxFontSizeMultiplier={maxScale.body} style={{ marginTop: 8, fontSize: 15, lineHeight: 23, color: t.text3 }}>{c.description}</Text>
               {c.statusKey ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 16, minHeight: 28 }}>
@@ -74,12 +81,12 @@ export function EngineeringSection() {
         {status ? (
           <View style={{ marginTop: 8 }}>
             {[
-              ['Latest CI run', `${STATUS_LABELS[status.ci.state]}${status.ci.detail ? ` · ${status.ci.detail}` : ''}`],
-              ['Last successful build', status.lastSuccessfulBuild ? `${status.lastSuccessfulBuild.sha.slice(0, 7)} · ${formatWhen(status.lastSuccessfulBuild.at)}` : 'Not available'],
+              ...(diagnostics ? [['Latest GitHub Actions run (developer diagnostics)', `${STATUS_LABELS[status.ci.state]}${status.ci.detail ? ` · ${status.ci.detail}` : ''}`]] : []),
+              ['Last successful Jenkins build', jk ? `#${jk.build}${jk.sha ? ` · ${jk.sha.slice(0, 7)}` : ''}${jk.finishedAt ? ` · ${formatWhen(jk.finishedAt)}` : ''}` : 'Not available'],
               ['Latest commit', status.commit ? `${status.commit.shortSha} ${status.commit.message}` : 'Not available'],
               ['Production deployment', STATUS_LABELS[status.deployment.state]],
               ['Jenkins', STATUS_LABELS[status.jenkins.state]],
-              ['Tests and coverage', status.report ? `${status.report.tests.passed} of ${status.report.tests.total} passed · lines ${status.report.coverage.lines}% · branches ${status.report.coverage.branches}% · functions ${status.report.coverage.functions}%` : 'No report published for the latest successful build'],
+              ['Tests and coverage', report ? `${report.tests.passed} of ${report.tests.total} passed · lines ${report.coverage.lines}% · branches ${report.coverage.branches}% · functions ${report.coverage.functions}%${report.complete ? '' : ' · incomplete report'}` : 'No Jenkins report published yet'],
             ].map(([term, value]) => (
               <View key={term} style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }} accessible accessibilityLabel={`${term}: ${value}`}>
                 <Text style={{ fontSize: 13, color: t.text2 }}>{term}</Text>
@@ -88,12 +95,13 @@ export function EngineeringSection() {
             ))}
           </View>
         ) : null}
+        {status ? <JenkinsEvidence status={status} /> : null}
         {state.phase === 'error' ? <Text style={{ marginTop: 10, fontSize: 14, lineHeight: 21, color: t.ink }}>Live status is unavailable right now. Nothing on this page is guessed.</Text> : null}
         {status ? <Text style={{ marginTop: 10, fontFamily: mono, fontSize: 12, color: t.text2 }}>{stale ? `Showing stale data. Last verified ${formatWhen(status.fetchedAt)}.` : `Last verified ${formatWhen(status.fetchedAt)}.`}</Text> : null}
       </View>
 
       <View style={{ gap: 10, marginTop: 20 }}>
-        {engineeringLinks.map((l) => (
+        {engineeringLinks.filter((l) => diagnostics || !l.diagnosticsOnly).map((l) => (
           <Pressable
             key={l.label}
             accessibilityRole="link"

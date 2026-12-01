@@ -2,7 +2,7 @@
 
 import { Activity, Clock, ExternalLink, RefreshCw, Workflow } from 'lucide-react';
 import { capabilities, engineeringLinks, repoUrl } from '@/data/engineering';
-import { checkFor, formatWhen, isStale } from '@/lib/engineering/format';
+import { checkFor, formatWhen, isStale, publicStatus, showActionsCard } from '@/lib/engineering/format';
 import { useEngineeringStatus } from './use-engineering-status';
 import BrandMark from './BrandMark';
 import EngineeringIcon from './EngineeringIcon';
@@ -15,21 +15,23 @@ const NEW_TAB = <span className="sr-only"> (opens in a new tab)</span>;
 
 export default function EngineeringCards({ origin = '' }: { origin?: string }) {
   const { state, refreshing, canRefresh, refresh } = useEngineeringStatus(origin);
-  const status = state.phase === 'ready' ? state.data : null;
+  // Public view: Jenkins is the reporting source, so GitHub Actions data is removed unless developer diagnostics are on.
+  const status = publicStatus(state.phase === 'ready' ? state.data : null);
   const stale = status ? isStale(status) : false;
+  const visible = capabilities.filter((c) => !c.diagnosticsOnly || showActionsCard(status));
 
   return (
     <>
       <ol className="eng-grid">
-        {capabilities.map((c) => {
+        {visible.map((c, i) => {
           const check = state.phase === 'loading' ? null : checkFor(status, c.statusKey);
           return (
             <li key={c.id} className="eng-card" {...reveal()}>
               <div className="eng-card__top">
-                <span className="eng-card__num" aria-hidden="true">{c.number}</span>
+                <span className="eng-card__num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
                 <EngineeringIcon name={c.icon} />
               </div>
-              <h3 className="eng-card__title"><span className="sr-only">{c.number}. </span>{c.title}</h3>
+              <h3 className="eng-card__title"><span className="sr-only">{String(i + 1).padStart(2, '0')}. </span>{c.title}</h3>
               <p className="eng-card__text">{c.description}</p>
               <div className="eng-card__foot">
                 {c.statusKey && (
@@ -55,6 +57,7 @@ export default function EngineeringCards({ origin = '' }: { origin?: string }) {
             {refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
         </div>
+        <p className="eng-live__source">Reporting source: <strong>Jenkins CI/CD</strong>. Every result below is published by the Jenkins pipeline to GitHub commit statuses for the commit it tested.</p>
         <LiveStatusGrid status={status} loading={state.phase === 'loading'} stale={stale} />
         {status && (
           <section className="eng-live__jenkins" aria-labelledby="eng-jenkins-heading">
@@ -73,7 +76,7 @@ export default function EngineeringCards({ origin = '' }: { origin?: string }) {
 
       <nav className="eng-actions" aria-label="Engineering links">
         <ul>
-          {engineeringLinks.map((l) => (
+          {engineeringLinks.filter((l) => !l.diagnosticsOnly || showActionsCard(status)).map((l) => (
             <li key={l.label}>
               <a className="eng-cta" href={l.href ?? repoUrl(l)} target="_blank" rel="noopener noreferrer">
                 {l.label}<ExternalLink size={15} strokeWidth={1.5} aria-hidden="true" />{NEW_TAB}

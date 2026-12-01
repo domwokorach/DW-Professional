@@ -1,6 +1,6 @@
 // Pure view-model helpers for the engineering dashboard. No I/O and no invented values: anything that cannot be
 // derived from the API response comes back as null so the UI can say "Not published" instead of showing a zero.
-import type { Check, CheckState, JenkinsStage } from './types';
+import type { Check, CheckState, JenkinsReport, JenkinsStage, SuiteCounts, SuiteKey } from './types';
 
 /** 663000 → "11m 03s"; 8000 → "8s". Null for missing or negative input. */
 export function formatDuration(ms: number | null | undefined): string | null {
@@ -16,8 +16,15 @@ export interface TestSegment { key: 'passed' | 'failed' | 'skipped'; label: stri
 export interface TestBreakdown {
   total: number;
   segments: TestSegment[];
-  /** Passed ÷ total, one decimal place. Null for an empty suite, so an empty run is never shown as 100%. */
+  /** Passed ÷ executed (passed + failed; skipped tests did not run), one decimal place. Null when nothing executed, so an empty or fully skipped run is never shown as 100%. */
   rate: number | null;
+  executed: number;
+}
+
+/** Passed ÷ executed, one decimal place; null when no test executed. Skipped tests are excluded from both sides. */
+export function passPercent(c: { passed: number; failed: number }): number | null {
+  const executed = c.passed + c.failed;
+  return executed > 0 ? Math.round((c.passed / executed) * 1000) / 10 : null;
 }
 
 /** Splits reported totals into chart segments. Tests that are neither passed, failed nor skipped are not invented. */
@@ -32,7 +39,8 @@ export function testBreakdown(tests: { total: number; passed: number; failed: nu
       { key: 'failed', label: 'Failed', value: failed },
       { key: 'skipped', label: 'Skipped', value: skipped },
     ],
-    rate: total > 0 ? Math.round((passed / total) * 1000) / 10 : null,
+    rate: passPercent({ passed, failed }),
+    executed: passed + failed,
   };
 }
 
@@ -78,4 +86,58 @@ export function ciHeadline(check: Check): { headline: string; detail: string | n
     return { headline: 'Blocked — GitHub Actions billing restriction. Tests did not run.', detail };
   }
   return { headline: detail ?? '', detail: null };
+}
+
+export const SUITE_LABELS: Record<SuiteKey, string> = {
+  unit: 'Unit testing', component: 'Component testing', integration: 'Integration testing', e2e: 'Browser E2E testing',
+  mobile: 'Mobile testing', a11y: 'Accessibility testing', smoke: 'Smoke testing', native: 'Native iOS and Android',
+};
+const SUITE_ORDER: SuiteKey[] = ['unit', 'component', 'integration', 'e2e', 'mobile', 'a11y', 'smoke', 'native'];
+
+export interface SuiteRow extends SuiteCounts {
+  key: SuiteKey;
+  label: string;
+  total: number;
+  executed: number;
+  /** Passed ÷ executed, or null: not published, nothing executed, or every test skipped. */
+  rate: number | null;
+  /** Why there is no percentage, or what the percentage leaves out. Skipped tests are never counted as passed. */
+  note: string | null;
+}
+
+/** One row per suite, always in the same order. A suite the build did not publish has rate null and says so. */
+export function suiteRows(suites: Partial<Record<SuiteKey, SuiteCounts>> | null | undefined): SuiteRow[] {
+  return SUITE_ORDER.map((key) => {
+    const c = suites?.[key];
+    const label = SUITE_LABELS[key];
+    if (!c) {
+      return { key, label, passed: 0, failed: 0, skipped: 0, total: 0, executed: 0, rate: null, note: key === 'smoke' ? 'Not run: needs a deployed URL' : key === 'native' ? 'Not executed: no native test report was published' : 'Not published for this build' };
+    }
+    const executed = c.passed + c.failed;
+    const note = executed === 0
+      ? (c.skipped > 0 ? `All ${c.skipped} tests were skipped, so nothing was verified` : 'No tests executed')
+      : c.skipped > 0 ? `${c.skipped} skipped; not counted as passed` : null;
+    return { key, label, ...c, total: executed + c.skipped, executed, rate: passPercent(c), note };
+  });
+}
+
+/** Stage id → the suites whose results are that stage's evidence (JUnit counts, not just Jenkins' stage colour). */
+const STAGE_SUITES: Record<string, SuiteKey[]> = { un: ['unit'], cm: ['component'], it: ['integration'], ex: ['mobile'], ch: ['e2e'], ff: ['e2e'], wk: ['e2e'], ax: ['a11y'], sm: ['smoke'] };
+
+/**
+ * Plain-language evidence for a stage, or null when the published data holds nothing beyond Jenkins' own state.
+ * `caution` is true when some tests were skipped or none executed: the stage may be green, but it did not verify everything.
+ */
+export function stageEvidence(id: string, report: Pick<JenkinsReport, 'suites' | 'coverage'>): { text: string; caution: boolean } | null {
+  if (id === 'cv' && report.coverage) {
+    const c = report.coverage;
+    return { text: `Coverage ${c.statements !== undefined ? `statements ${c.statements}%, ` : ''}lines ${c.lines}%, branches ${c.branches}%, functions ${c.functions}%`, caution: false };
+  }
+  const keys = STAGE_SUITES[id];
+  if (!keys) return null;
+  const row = suiteRows(report.suites).find((r) => r.key === keys[0]);
+  if (!row || row.total === 0) return keys[0] === 'e2e' || keys[0] === 'smoke' ? null : { text: 'No test results published for this stage', caution: true };
+  // Browser stages share one E2E total across engines; the per-engine split is not published.
+  const scope = keys[0] === 'e2e' ? ' (all browsers combined)' : '';
+  return { text: `${row.passed} passed, ${row.failed} failed, ${row.skipped} skipped${scope}${row.note ? `. ${row.note}` : ''}`, caution: row.skipped > 0 || row.executed === 0 };
 }

@@ -75,7 +75,7 @@ export default function CommentsCarousel({ items }: { items: PublicComment[] }) 
   useEffect(() => () => clearTimeout(leaveTimer.current), []);
 
   // New comments arriving or fewer of them: keep the index valid.
-  useEffect(() => { if (index >= count && count > 0) setIndex(0); }, [count, index]);
+  if (index >= count && count > 0) setIndex(0);
 
   // Autoplay: one timer per comment, restarted whenever the comment, or whether autoplay may run, changes.
   useEffect(() => {

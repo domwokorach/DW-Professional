@@ -31,6 +31,12 @@ export interface TestReport {
   verifiedAt: string;
 }
 
+/** Suites shown with their own percentage. Each counts only tests that really ran in that report. */
+export type SuiteKey = 'unit' | 'component' | 'integration' | 'e2e' | 'mobile' | 'a11y' | 'smoke' | 'native';
+export interface SuiteCounts { passed: number; failed: number; skipped: number }
+export type JenkinsSuites = Partial<Record<SuiteKey, SuiteCounts>>;
+export type CoverageSummary = { lines: number; branches: number; functions: number; /** Absent on builds published before statements were reported. */ statements?: number };
+
 export interface JenkinsStage {
   id: string;
   label: string;
@@ -53,7 +59,14 @@ export interface JenkinsReport {
   /** Branch the tested commit was found on (GitHub statuses only); null when it cannot be verified. */
   branch?: string | null;
   tests: { total: number; passed: number; failed: number; skipped: number } | null;
-  coverage: { lines: number; branches: number; functions: number } | null;
+  coverage: CoverageSummary | null;
+  /** Per-suite counts (null when the build did not publish them). */
+  suites?: JenkinsSuites | null;
+  /**
+   * False when the tests status says "failure" although nothing failed: a mandatory report was missing or invalid, so the
+   * totals are partial. A partial result is never shown as passed.
+   */
+  testsComplete?: boolean;
   stages: JenkinsStage[] | null;
   /** Where the numbers came from: statuses on GitHub (public) or the local Jenkins API (development only). */
   source: 'github-statuses' | 'jenkins-api';

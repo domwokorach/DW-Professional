@@ -1,5 +1,6 @@
 import { DEFAULT_BRANCH, REPO_URL, type Check, type CheckState, type EngineeringStatus, type JenkinsReport, type Provenance } from './types';
 import type { StatusKey } from '@/data/engineering';
+import { passPercent } from './dashboard';
 
 const WHEN = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 export const formatWhen = (iso: string | undefined) => (iso && !Number.isNaN(Date.parse(iso)) ? `${WHEN.format(new Date(iso))} UTC` : '—');
@@ -24,7 +25,7 @@ export function checkFor(status: EngineeringStatus | null, key: StatusKey | unde
       if (!r) {
         const j = selectTestReport(status);
         if (!j) return { state: 'not_configured', detail: 'No report published yet' } satisfies Check;
-        return { state: j.tests.failed > 0 ? 'failed' : 'passed', detail: `${j.tests.passed}/${j.tests.total} tests · ${j.coverage.lines}% lines · Jenkins #${j.build}${j.branch ? ` on ${j.branch}` : ''}` };
+        return { state: j.tests.failed > 0 || !j.complete ? 'failed' : 'passed', detail: `${!j.complete ? 'Incomplete report · ' : ''}${j.tests.passed}/${j.tests.total} tests · ${j.coverage.lines}% lines · Jenkins #${j.build}${j.branch ? ` on ${j.branch}` : ''}` };
       }
       const numbers = `${r.tests.passed}/${r.tests.total} tests${r.tests.skipped ? ` · ${r.tests.skipped} skipped` : ''} · ${r.coverage.lines}% lines`;
       // A report for an older commit says nothing about the latest one.
@@ -83,16 +84,36 @@ export interface SelectedReport {
   build: number | null;
   completedAt: string | null;
   evidenceUrl: string | null;
+  /** False when mandatory reports were missing, so the totals are partial and must not be shown as passed. */
+  complete: boolean;
 }
 
 /** GitHub Actions' report when there is one, otherwise a genuine Jenkins report. The two are never blended or relabelled. */
 export function selectTestReport(status: EngineeringStatus | null): SelectedReport | null {
   if (!status) return null;
   const gh = status.report;
-  if (gh) return { source: 'github-actions', tests: gh.tests, coverage: gh.coverage, sha: gh.sha, branch: DEFAULT_BRANCH, build: null, completedAt: gh.verifiedAt, evidenceUrl: `${REPO_URL}/commit/${gh.sha}` };
+  if (gh) return { source: 'github-actions', tests: gh.tests, coverage: gh.coverage, sha: gh.sha, branch: DEFAULT_BRANCH, build: null, completedAt: gh.verifiedAt, evidenceUrl: `${REPO_URL}/commit/${gh.sha}`, complete: true };
   const j = status.jenkinsReport;
-  if (j?.tests && j.coverage) return { source: 'jenkins', tests: j.tests, coverage: j.coverage, sha: j.sha, branch: j.branch ?? null, build: j.build, completedAt: j.finishedAt, evidenceUrl: j.evidenceUrl };
+  if (j?.tests && j.coverage) return { source: 'jenkins', tests: j.tests, coverage: j.coverage, sha: j.sha, branch: j.branch ?? null, build: j.build, completedAt: j.finishedAt, evidenceUrl: j.evidenceUrl, complete: j.testsComplete !== false };
   return null;
 }
 
-export const passRate = (t: { total: number; passed: number }) => (t.total > 0 ? Math.round((t.passed / t.total) * 1000) / 10 : null);
+/** Passed ÷ executed (skipped excluded); null when nothing executed. */
+export const passRate = (t: { passed: number; failed: number }) => passPercent(t);
+
+/**
+ * GitHub Actions diagnostics (blocked or billing messages, run links, its own test report) are for the developer, not the public
+ * page: shown in development, or when NEXT_PUBLIC_/EXPO_PUBLIC_ENGINEERING_DIAGNOSTICS is "1". The data stays in the API response.
+ */
+export const showActionsDiagnostics = (): boolean =>
+  process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_ENGINEERING_DIAGNOSTICS === '1' || process.env.EXPO_PUBLIC_ENGINEERING_DIAGNOSTICS === '1';
+
+/** Whether the GitHub Actions cards render: diagnostics on, and the run is known and not blocked (a billing lock is hidden, not advertised). */
+export const showActionsCard = (status: EngineeringStatus | null): boolean =>
+  showActionsDiagnostics() && !!status && status.ci.state !== 'blocked';
+
+/** What the public page may show: Jenkins is the reporting source, so every GitHub Actions-derived field is removed. */
+export function publicStatus(status: EngineeringStatus | null, diagnostics = showActionsDiagnostics()): EngineeringStatus | null {
+  if (!status || diagnostics) return status;
+  return { ...status, ci: { state: 'not_configured' }, lastSuccessfulBuild: null, report: null };
+}

@@ -148,6 +148,7 @@ export default function DeveloperIdCard({ flipOnHover = false, standalone = fals
     // Standalone: the drop-in already runs from the server HTML (reduced motion is handled in CSS), so nothing to start.
     if (standalone) return;
     if (reduced || !('IntersectionObserver' in window)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hides the card only once the observer is attached; server HTML stays visible without JS
     setEntrance('pending');
     let timer = 0;
     const io = new IntersectionObserver(([entry]) => {

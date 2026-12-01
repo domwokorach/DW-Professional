@@ -158,7 +158,8 @@ export default function CommentsBoard({ avatarsEnabled }: { avatarsEnabled: bool
             const detail = (err as Error).message;
             setErrors((er) => ({ ...er, avatar: detail !== 'avatar_upload' ? detail : 'Your photo could not be uploaded. Remove it or try again.' }));
             setStatus('idle');
-            document.getElementById(FIELD_ID.avatar)?.focus();
+            // The fields are disabled until this render commits, so focus after it.
+            setTimeout(() => document.getElementById(FIELD_ID.avatar)?.focus(), 0);
             return;
           }
         }
@@ -189,7 +190,8 @@ export default function CommentsBoard({ avatarsEnabled }: { avatarsEnabled: bool
         setErrors(data.errors);
         if (data.errors.avatar) uploadedAvatar.current = null;
         setStatus('idle');
-        focusFirst(data.errors);
+        // The fields are disabled until this render commits, so focus after it.
+        setTimeout(() => focusFirst(data.errors!), 0);
         return;
       }
       setStatus('error');

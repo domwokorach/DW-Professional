@@ -19,7 +19,7 @@ export default function ResumeVerifyView() {
     const token = new URLSearchParams(window.location.hash.slice(1)).get('t');
     // Remove the token from the address bar and history straight away.
     history.replaceState(null, '', window.location.pathname);
-    if (!token) { setState('invalid'); return; }
+    if (!token) { queueMicrotask(() => setState('invalid')); return; }
     fetch('/api/resume/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) })
       .then(async (res) => {
         if (res.ok) return setState('verified');

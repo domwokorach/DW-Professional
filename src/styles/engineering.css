@@ -159,7 +159,7 @@
 
 /* ---------- Coverage ---------- */
 .eng-cov{display:grid;gap:18px}
-.eng-cov__rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.eng-cov__rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px}
 .eng-ring{position:relative;display:grid;justify-items:center;gap:2px;padding:12px 8px 10px;border:1px solid var(--line);border-radius:14px;background:var(--eng-surface);color:var(--ink);font:inherit;cursor:pointer;transition:border-color var(--dur-control) ease,box-shadow var(--dur-control) ease}
 .eng-ring[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 .eng-ring:focus-visible{outline:var(--focus-ring);outline-offset:3px}
@@ -274,3 +274,31 @@
 }
 @media(max-width:380px){.eng-kpis{grid-template-columns:minmax(0,1fr)}.eng-donut{margin-inline:auto}.eng-tests{justify-content:center}}
 @media(prefers-reduced-motion:reduce){.eng-stat,.eng-ring,.eng-tab,.eng-seg__btn,.eng-group__chev,.eng-refresh{transition:none}}
+
+/* Reporting source line and grids that stay full after GitHub Actions is hidden publicly. */
+.eng-live__source{margin:0 0 16px;font-size:13.5px;line-height:1.55;color:var(--eng-body)}.eng-live__source strong{color:var(--ink);font-weight:600}
+.eng-stats>li:last-child:nth-child(3n+2){grid-column:span 2}
+@media(max-width:1050px){.eng-grid>li:last-child:nth-child(odd){grid-column:1/-1}.eng-stats>li:last-child:nth-child(odd){grid-column:1/-1}}
+@media(max-width:720px){.eng-grid>li:last-child:nth-child(odd),.eng-stats>li:last-child:nth-child(odd),.eng-stats>li:last-child:nth-child(3n+2){grid-column:auto}}
+
+/* Per-suite bars and the accessible pass-rate tooltip. */
+.engineering-section{--eng-ok-ring:var(--eng-pass)}
+.eng-tip{position:relative;display:inline-flex;align-items:center;gap:6px;border-radius:8px;outline-offset:4px;font-size:12.5px;color:var(--eng-muted);cursor:help}
+.eng-tip:focus-visible{outline:2px solid var(--gold)}
+.eng-tip__text{position:absolute;z-index:5;left:0;bottom:calc(100% + 8px);width:max-content;max-width:min(300px,78vw);padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--eng-surface);color:var(--ink);font-size:12.5px;line-height:1.45;text-align:left;box-shadow:0 10px 26px -16px rgba(var(--shadow-rgb),.5);opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--dur-control) ease}
+.eng-tip:hover .eng-tip__text,.eng-tip:focus .eng-tip__text{opacity:1;visibility:visible}
+.eng-suites__rule{margin:0 0 12px}
+.eng-sub--tight{margin-top:22px}
+.eng-suites-wrap{margin-top:clamp(20px,3vw,32px)}
+.eng-suitelist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.eng-suite{display:grid;grid-template-columns:minmax(132px,190px) minmax(0,1fr) 86px;grid-template-areas:"name bar rate" "counts counts counts" "note note note";align-items:center;gap:4px 14px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--eng-surface)}
+.eng-suite__name{grid-area:name;font-size:14px;color:var(--ink)}
+.eng-suite .eng-bar__track{grid-area:bar}
+.eng-suite__rate{grid-area:rate;text-align:right;font-family:var(--font-mono);font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+.eng-suite__counts{grid-area:counts;font-family:var(--font-mono);font-size:11.5px;color:var(--eng-muted)}
+.eng-suite__note{grid-area:note;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--eng-warn)}
+.eng-suite.is-na .eng-suite__rate,.eng-suite.is-na .eng-suite__name{color:var(--eng-muted)}
+.eng-suite.is-failing{border-color:color-mix(in srgb,var(--eng-fail) 55%,var(--line))}
+.eng-node__check{flex:none;color:var(--eng-pass)}.eng-node__warn{flex:none;color:var(--eng-warn)}.eng-node__caution{color:var(--eng-warn)}
+@media(max-width:560px){.eng-suite{grid-template-columns:minmax(0,1fr) 70px;grid-template-areas:"name rate" "bar bar" "counts counts" "note note"}}
+@media(prefers-reduced-motion:reduce){.eng-tip__text{transition:none}}

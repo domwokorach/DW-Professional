@@ -2,8 +2,9 @@
 // Two inputs end up in the same JenkinsReport: statuses Jenkins published to GitHub (public site) and the Jenkins
 // REST API (local development). Nothing here invents a value: a field that cannot be read is null.
 import catalog from './jenkins-stages.json';
+import legacyCatalog from './jenkins-stages.legacy.json';
 import { stateFromJenkins } from './parse';
-import type { CheckState, JenkinsReport, JenkinsStage } from './types';
+import type { CheckState, JenkinsReport, JenkinsStage, JenkinsSuites, SuiteKey } from './types';
 
 /** Commit-status contexts published by scripts/ci/publish-status.mjs. */
 export const JENKINS_CONTEXTS = {
@@ -11,10 +12,13 @@ export const JENKINS_CONTEXTS = {
   tests: 'engineering/jenkins-tests',
   coverage: 'engineering/jenkins-coverage',
   stages: 'engineering/jenkins-stages',
+  suites: 'engineering/jenkins-suites',
 } as const;
 
 interface CatalogStage { id?: string; name: string; label: string; parallel?: CatalogStage[]; children?: CatalogStage[] }
 const CATALOG = catalog.stages as CatalogStage[];
+/** Builds published before the v2 stage format (no "v2" prefix) use the original catalogue. */
+const LEGACY_CATALOG = legacyCatalog.stages as CatalogStage[];
 
 const RESULTS = new Set(['SUCCESS', 'FAILURE', 'UNSTABLE', 'ABORTED', 'RUNNING']);
 const CODES: Record<string, CheckState> = { p: 'passed', f: 'failed', u: 'unstable', s: 'skipped', r: 'running', a: 'cancelled', q: 'pending' };
@@ -60,30 +64,60 @@ export function parseTestsDescription(description: string | null | undefined): J
   return { total, passed, failed, skipped };
 }
 
-/** `engineering/jenkins-coverage`: "lines=83.09 branches=82.98 functions=84.54". */
+/** `engineering/jenkins-coverage`: "build=24 statements=80.26 lines=80.26 branches=82.98 functions=84.54" (build and statements optional). */
 export function parseCoverageDescription(description: string | null | undefined): JenkinsReport['coverage'] {
   const kv = keyValues(description);
   if (!kv) return null;
   const [lines, branches, functions] = ['lines', 'branches', 'functions'].map((k) => (kv.has(k) ? Number(kv.get(k)) : NaN));
   if ([lines, branches, functions].some((n) => !Number.isFinite(n) || n < 0 || n > 100)) return null;
-  return { lines, branches, functions };
+  if (!kv.has('statements')) return { lines, branches, functions };
+  const statements = Number(kv.get('statements'));
+  return Number.isFinite(statements) && statements >= 0 && statements <= 100 ? { statements, lines, branches, functions } : null;
 }
+
+const SUITE_CODES: Record<string, SuiteKey> = { un: 'unit', co: 'component', in: 'integration', e2: 'e2e', mo: 'mobile', ax: 'a11y', sm: 'smoke', nt: 'native' };
+export const SUITE_CODE_FOR = Object.fromEntries(Object.entries(SUITE_CODES).map(([c, k]) => [k, c])) as Record<SuiteKey, string>;
+
+/** `engineering/jenkins-suites`: "build=24 un=267/0/0 co=197/0/0 in=4/0/7" (passed/failed/skipped per suite). Any malformed token rejects it. */
+export function parseSuitesDescription(description: string | null | undefined): JenkinsSuites | null {
+  if (!description) return null;
+  const out: JenkinsSuites = {};
+  for (const part of description.trim().split(/\s+/)) {
+    if (/^build=\d+$/.test(part)) continue;
+    const m = /^([a-z0-9]{2})=(\d+)\/(\d+)\/(\d+)$/.exec(part);
+    const key = m && SUITE_CODES[m[1]];
+    if (!m || !key) return null;
+    out[key] = { passed: Number(m[2]), failed: Number(m[3]), skipped: Number(m[4]) };
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** The build number a tests/coverage/suites status says it belongs to, or null for statuses published before the tag existed. */
+export const buildTag = (description: string | null | undefined): number | null => {
+  const m = /(?:^|\s)build=(\d+)(?:\s|$)/.exec(description ?? '');
+  return m ? Number(m[1]) : null;
+};
 
 const leaves = (stages: CatalogStage[]): CatalogStage[] =>
   stages.flatMap((s) => [...(s.id ? [s] : []), ...leaves(s.parallel ?? []), ...leaves(s.children ?? [])]);
 
-/** Encodes {stage id → state, seconds} as "tip0 cop45 …" for the `engineering/jenkins-stages` status. */
+/** Encodes {stage id → state, seconds} as "v2coc3vep1…" for the `engineering/jenkins-stages` status. */
 export function encodeStages(stages: { id: string; state: CheckState; durationMs?: number }[]): string {
-  return stages
+  return `v2${stages
     .map((s) => `${s.id}${CODE_FOR[s.state] ?? 'q'}${Math.max(0, Math.round((s.durationMs ?? 0) / 1000))}`)
-    .join(' ');
+    .join('')}`;
 }
 
 /** Rebuilds the hierarchy from the shared catalog and the published tokens. A stage with no token is "unavailable". */
 export function parseStagesDescription(description: string | null | undefined): JenkinsStage[] | null {
   if (!description) return null;
+  // "v2" + tokens joined without spaces (new format, current catalogue); otherwise space-separated tokens (legacy catalogue).
+  const v2 = description.startsWith('v2');
+  const body = v2 ? description.slice(2).trim() : description.trim();
+  const tokens = v2 ? body.match(/[a-z]{2}[a-z]\d+/g) ?? [] : body.split(/\s+/);
+  if (v2 && tokens.join('') !== body) return null;
   const published = new Map<string, { state: CheckState; durationMs: number }>();
-  for (const token of description.trim().split(/\s+/)) {
+  for (const token of tokens) {
     const m = /^([a-z]{2})([a-z])(\d+)$/.exec(token);
     if (!m || !CODES[m[2]]) return null;
     published.set(m[1], { state: CODES[m[2]], durationMs: Number(m[3]) * 1000 });
@@ -95,7 +129,7 @@ export function parseStagesDescription(description: string | null | undefined): 
     const hit = node.id ? published.get(node.id) : undefined;
     return hit ? { id: node.id as string, label: node.label, ...hit } : { id: node.id as string, label: node.label, state: 'unavailable' };
   };
-  return CATALOG.map(build);
+  return (v2 ? CATALOG : LEGACY_CATALOG).map(build);
 }
 
 /** A container is as bad as its worst child; "skipped" only when every child was skipped. */
@@ -134,7 +168,7 @@ const labelFor = (name: string) => {
       if (hit) return hit;
     }
   };
-  return find(CATALOG) ?? name.slice(0, 60);
+  return find(CATALOG) ?? find(LEGACY_CATALOG) ?? name.slice(0, 60);
 };
 
 /**
@@ -183,6 +217,15 @@ export function reportFromStatuses(
   const build = parseBuildDescription(buildStatus?.description);
   if (!buildStatus || !build) return null;
   const running = build.result === 'RUNNING';
+  // A tests/coverage/suites status carries the build it came from. One from a different build is never attached to this
+  // build (a rebuild of the same commit must not inherit an older build's numbers). Untagged (older) statuses are accepted.
+  const own = (context: string) => {
+    const entry = latest.get(context);
+    const tag = buildTag(entry?.description);
+    return tag === null || tag === build.build ? entry : undefined;
+  };
+  const testsEntry = own(JENKINS_CONTEXTS.tests);
+  const tests = parseTestsDescription(testsEntry?.description);
   // GitHub's own state must agree with Jenkins' result; "success" with a non-SUCCESS result is not trusted.
   const agrees = buildStatus.state === undefined || (build.result === 'SUCCESS' ? buildStatus.state === 'success' : buildStatus.state !== 'success');
   return {
@@ -192,8 +235,10 @@ export function reportFromStatuses(
     durationMs: build.durationMs,
     finishedAt: build.finishedAt,
     sha,
-    tests: parseTestsDescription(latest.get(JENKINS_CONTEXTS.tests)?.description),
-    coverage: parseCoverageDescription(latest.get(JENKINS_CONTEXTS.coverage)?.description),
+    tests,
+    suites: parseSuitesDescription(own(JENKINS_CONTEXTS.suites)?.description),
+    testsComplete: !(tests && testsEntry?.state === 'failure' && tests.failed === 0),
+    coverage: parseCoverageDescription(own(JENKINS_CONTEXTS.coverage)?.description),
     stages: parseStagesDescription(latest.get(JENKINS_CONTEXTS.stages)?.description),
     source: 'github-statuses',
     evidenceUrl,

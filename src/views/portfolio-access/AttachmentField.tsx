@@ -94,18 +94,18 @@ export default function AttachmentField({ value, onChange, error, onError, disab
   const shootButton = useRef<HTMLButtonElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const [busy, setBusy] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
+  // Documents have no image preview; ignore any URL left over from a previous image.
+  const previewUrl = value && !isAttachmentDocument(value.file.name) ? objectUrl : null;
   const [cameraState, setCameraState] = useState<'closed' | 'starting' | 'live'>('closed');
   const [announcement, setAnnouncement] = useState('');
 
   // A local preview URL for images; revoked whenever the file changes or the field unmounts.
   useEffect(() => {
-    if (!value || isAttachmentDocument(value.file.name)) {
-      setPreviewUrl(null);
-      return;
-    }
+    if (!value || isAttachmentDocument(value.file.name)) return;
     const url = URL.createObjectURL(value.file);
-    setPreviewUrl(url);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the object URL only exists once created here, and is revoked in the cleanup
+    setObjectUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [value]);
 

@@ -26,9 +26,9 @@ export default function SiteHeader() {
   // After a click the thumb goes straight to the chosen item and stays there while the page
   // scrolls past the sections in between; scroll tracking takes over again once it arrives.
   const [target, setTarget] = useState<NavItem | null>(null);
+  if (target && active === target) setTarget(null);
   useEffect(() => {
     if (!target) return;
-    if (active === target) { setTarget(null); return; }
     const t = window.setTimeout(() => setTarget(null), 1500);
     return () => window.clearTimeout(t);
   }, [active, target]);
@@ -44,7 +44,7 @@ export default function SiteHeader() {
   }, []);
 
   // Back to desktop width: the menu no longer exists there.
-  useEffect(() => { if (!compact) setOpen(false); }, [compact]);
+  if (!compact && open) setOpen(false);
 
   useEffect(() => {
     if (!open) return;
