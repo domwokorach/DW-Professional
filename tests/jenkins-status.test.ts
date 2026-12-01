@@ -157,11 +157,12 @@ describe('server: Jenkins from GitHub statuses', () => {
     assert.match(s.jenkins.detail ?? '', /Build #23/);
   });
 
-  test('nothing published is NOT CONFIGURED', async () => {
+  test('nothing published is "not published for this commit", never a global Not configured', async () => {
     mock({});
     const mod = (await import(freshServer('../src/lib/engineering/status.server?jenkins-none'))) as typeof import('../src/lib/engineering/status.server');
     const s = await mod.getEngineeringStatus();
-    assert.equal(s.jenkins.state, 'not_configured');
+    assert.equal(s.jenkins.state, 'unavailable');
+    assert.equal(s.jenkins.detail, 'Jenkins results have not been published for this commit.');
     assert.equal(s.jenkinsReport, null);
   });
 

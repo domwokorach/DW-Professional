@@ -65,7 +65,7 @@ Platforms: iOS, Android and web (`react-native-web`). The app has no `babel.conf
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `EXPO_PUBLIC_API_ORIGIN` | Origin of the website API used by the GitHub and Engineering sections | `https://www.dominicwokorach.me` |
+| `EXPO_PUBLIC_API_ORIGIN` | Origin of the website API used by the GitHub and Engineering sections (the Engineering section renders the same GitHub Actions, Jenkins and Vercel evidence as the website, via `components/engineering/ActionsEvidence.tsx` and `JenkinsEvidence.tsx`) | `https://www.dominicwokorach.me` |
 | `EXPO_PUBLIC_SITE_URL` | Base URL the Expo Web link shim (`web/shims/next-link.tsx`) uses for site links | `https://www.dominicwokorach.me` |
 | `EXPO_PUBLIC_BISECT` | Launch-crash bisection (below) | unset |
 

@@ -142,7 +142,7 @@ export function stateFromJenkins(build: { building?: boolean; result?: string | 
  * Anything that does not parse into every field is rejected, so a partial or edited description never
  * shows as a result.
  */
-export function parseReportDescription(description: string | null | undefined, sha: string, verifiedAt: string): TestReport | null {
+export function parseReportDescription(description: string | null | undefined, sha: string, verifiedAt: string, meta: { state?: string; targetUrl?: string | null } = {}): TestReport | null {
   if (!description) return null;
   const fields = new Map<string, number>();
   for (const part of description.trim().split(/\s+/)) {
@@ -155,11 +155,16 @@ export function parseReportDescription(description: string | null | undefined, s
   const get = (k: string) => fields.get(k) as number;
   const pct = (k: string) => get(k) >= 0 && get(k) <= 100;
   if (!pct('lines') || !pct('branches') || !pct('functions')) return null;
+  // Statements are optional (older reports omit them); when present they must be a valid percentage.
+  if (fields.has('statements') && !pct('statements')) return null;
   if (get('passed') + get('failed') + get('skipped') > get('tests')) return null;
+  const run = /^https:\/\/github\.com\/domwokorach\/DW-Professional\/actions\/runs\/\d+$/.test(meta.targetUrl ?? '') ? (meta.targetUrl as string) : null;
   return {
     tests: { total: get('tests'), passed: get('passed'), failed: get('failed'), skipped: get('skipped') },
-    coverage: { lines: get('lines'), branches: get('branches'), functions: get('functions') },
+    coverage: { lines: get('lines'), branches: get('branches'), functions: get('functions'), ...(fields.has('statements') ? { statements: get('statements') } : {}) },
     sha,
     verifiedAt,
+    runUrl: run,
+    published: meta.state === 'success' ? 'success' : meta.state === 'failure' ? 'failure' : 'other',
   };
 }

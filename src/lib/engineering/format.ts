@@ -1,4 +1,4 @@
-import { DEFAULT_BRANCH, REPO_URL, type CheckState, type EngineeringStatus, type JenkinsReport, type Provenance } from './types';
+import { REPO_URL, type Check, type CheckState, type EngineeringStatus, type JenkinsReport, type Provenance } from './types';
 import type { StatusKey } from '@/data/engineering';
 import { passPercent } from './dashboard';
 
@@ -10,13 +10,21 @@ export const STALE_AFTER_MS = 60 * 60 * 1000;
 export const isStale = (status: Pick<EngineeringStatus, 'stale' | 'fetchedAt'>, now = Date.now()) =>
   status.stale || now - Date.parse(status.fetchedAt) > STALE_AFTER_MS;
 
+/** Jenkins has no build for the commit (a fact about Jenkins), as opposed to GitHub failing to answer. */
+export const jenkinsNotPublished = (c: Pick<Check, 'state' | 'detail'>): boolean =>
+  c.state === 'not_configured' || (c.state === 'unavailable' && /not been published/.test(c.detail ?? ''));
+
 /** The check a card reports, or null for cards that have no live check. */
 export function checkFor(status: EngineeringStatus | null, key: StatusKey | undefined): { state: CheckState; detail?: string; url?: string; /** Overrides the generic state wording (e.g. "Incomplete report"). */ label?: string } | null {
   if (!key) return null;
   if (!status) return { state: 'unavailable' };
   switch (key) {
     case 'ci': return status.ci;
-    case 'jenkins': return status.jenkins;
+    case 'jenkins': {
+      const j = status.jenkins;
+      // No Jenkins build for the commit is reported as such; it is never a global "Not configured".
+      return jenkinsNotPublished(j) ? { ...j, state: 'unavailable', label: 'Not published' } : j;
+    }
     case 'deployment': return status.deployment;
     case 'commit':
       return status.commit ? { state: 'passed', detail: status.commit.shortSha, url: status.commit.url } : { state: 'unavailable' };
@@ -68,33 +76,23 @@ export function ageLabel(iso: string | null | undefined, now = Date.now()): stri
 }
 
 export interface SelectedReport {
-  source: 'github-actions' | 'jenkins';
+  source: 'github-actions';
   tests: { total: number; passed: number; failed: number; skipped: number };
-  /** Null when no verified coverage was published: test results stand on their own and coverage is shown as unavailable. */
-  coverage: { lines: number; branches: number; functions: number; statements?: number } | null;
-  sha: string | null;
-  branch: string | null;
-  build: number | null;
-  /** Jenkins' own result word (SUCCESS, FAILURE, UNSTABLE, ABORTED); null for GitHub Actions reports. */
-  result: string | null;
-  buildState: CheckState | null;
-  completedAt: string | null;
-  evidenceUrl: string | null;
-  /** False when mandatory reports were missing, so the totals are partial and must not be shown as passed. */
-  complete: boolean;
+  /** Percentages CI published; `statements` is absent when it was not published. */
+  coverage: { lines: number; branches: number; functions: number; statements?: number };
+  sha: string;
+  /** state of the published commit status: the CI test job's own verdict. */
+  published: 'success' | 'failure' | 'other';
+  completedAt: string;
+  evidenceUrl: string;
+  runUrl: string | null;
 }
 
-/**
- * The newest genuine report. Jenkins' latest build comes first so an older GitHub Actions pass can never hide a newer
- * Jenkins result; GitHub Actions is the fallback. Coverage is optional: tests are reported even when coverage is not.
- */
+/** The GitHub Actions test report (`engineering/test-report`). Jenkins numbers are never merged into or substituted for it. */
 export function selectTestReport(status: EngineeringStatus | null): SelectedReport | null {
-  if (!status) return null;
-  const j = status.jenkinsReport;
-  if (j?.tests) return { source: 'jenkins', tests: j.tests, coverage: j.coverage, sha: j.sha, branch: j.branch ?? null, build: j.build, result: j.result, buildState: j.state, completedAt: j.finishedAt, evidenceUrl: j.evidenceUrl, complete: j.testsComplete !== false };
-  const gh = status.report;
-  if (gh) return { source: 'github-actions', tests: gh.tests, coverage: gh.coverage, sha: gh.sha, branch: DEFAULT_BRANCH, build: null, result: null, buildState: null, completedAt: gh.verifiedAt, evidenceUrl: `${REPO_URL}/commit/${gh.sha}`, complete: true };
-  return null;
+  const gh = status?.report;
+  if (!gh) return null;
+  return { source: 'github-actions', tests: gh.tests, coverage: gh.coverage, sha: gh.sha, published: gh.published ?? 'other', completedAt: gh.verifiedAt, evidenceUrl: `${REPO_URL}/commit/${gh.sha}`, runUrl: gh.runUrl ?? null };
 }
 
 export type TestingKind = 'awaiting' | 'running' | 'passed' | 'failed' | 'incomplete' | 'not_published' | 'stale' | 'unavailable';
@@ -105,13 +103,92 @@ export interface TestingStatus {
   label: string;
   detail: string;
   report: SelectedReport | null;
+  /** The commit the report is measured against (master's HEAD), when known. */
+  headSha: string | null;
+}
+
+const TESTING_WORDS: Record<TestingKind, { state: CheckState; label: string }> = {
+  awaiting: { state: 'not_configured', label: 'Awaiting first report' },
+  running: { state: 'running', label: 'Running' },
+  passed: { state: 'passed', label: 'Passed' },
+  failed: { state: 'failed', label: 'Failed' },
+  incomplete: { state: 'unstable', label: 'Incomplete report' },
+  not_published: { state: 'unavailable', label: 'Report not published' },
+  stale: { state: 'stale', label: 'Stale report' },
+  unavailable: { state: 'unavailable', label: 'Unavailable' },
+};
+
+/**
+ * The Automated Testing verdict, from the GitHub Actions test report only. Passed needs tests that executed, none failing,
+ * a report CI itself published as successful, and the report's commit still being master's HEAD. Failed outranks stale; a newer
+ * failure is never replaced by an older success, and a run that executed no tests is Unavailable, never 100%.
+ */
+export function testingStatus(status: EngineeringStatus | null): TestingStatus {
+  const make = (kind: TestingKind, detail: string, report: SelectedReport | null = null, headSha: string | null = null): TestingStatus =>
+    ({ kind, ...TESTING_WORDS[kind], detail, report, headSha });
+  if (!status) return make('unavailable', 'Engineering status could not be retrieved');
+  const ci = status.actions?.workflows.ci ?? null;
+  const r = selectTestReport(status);
+  if (!r) {
+    if (ci?.check.state === 'running' || ci?.check.state === 'pending') return make('running', 'A CI run is in progress; results appear when it finishes');
+    if (ci && ci.check.state !== 'unavailable') return make('not_published', `The latest CI run has not published a test report (${status.actions?.reportContext ?? 'engineering/test-report'})`);
+    if (status.ci.state === 'unavailable' || status.ci.state === 'blocked') return make('unavailable', 'GitHub Actions results could not be retrieved');
+    return make('awaiting', 'CI is configured; no run has published results yet');
+  }
+
+  const { tests } = r;
+  const head = status.actions?.head?.sha ?? status.commit?.sha ?? null;
+  const rate = passPercent(tests);
+  const numbers = `${tests.passed}/${tests.total} tests${tests.failed ? ` · ${tests.failed} failed` : ''}${tests.skipped ? ` · ${tests.skipped} skipped` : ''}${rate === null ? '' : ` · ${rate}% pass rate`}`;
+  const olderThanHead = Boolean(head && r.sha !== head);
+  const stale = olderThanHead ? ` · report is for ${r.sha.slice(0, 7)}, master is at ${head?.slice(0, 7)}` : '';
+
+  if (tests.failed > 0 || r.published === 'failure') return make('failed', `${numbers}${tests.failed === 0 ? ' · CI reported a failure after the tests' : ''}${stale}`, r, head);
+  if (tests.passed + tests.failed === 0) return make('unavailable', `No tests were executed (${tests.skipped} skipped), so no pass rate is available${stale}`, r, head);
+  if (olderThanHead) return make('stale', `${numbers}${stale}`, r, head);
+  return make('passed', numbers, r, head);
+}
+
+export interface JenkinsSelectedReport {
+  source: 'jenkins';
+  tests: { total: number; passed: number; failed: number; skipped: number };
+  /** Null when no verified coverage was published: test results stand on their own and coverage is shown as unavailable. */
+  coverage: { lines: number; branches: number; functions: number; statements?: number } | null;
+  sha: string | null;
+  branch: string | null;
+  build: number | null;
+  /** Jenkins' own result word (SUCCESS, FAILURE, UNSTABLE, ABORTED). */
+  result: string | null;
+  buildState: CheckState | null;
+  completedAt: string | null;
+  evidenceUrl: string | null;
+  /** False when mandatory reports were missing, so the totals are partial and must not be shown as passed. */
+  complete: boolean;
+}
+
+/** The latest Jenkins build's report, kept apart from GitHub Actions: the two are never merged or substituted. Coverage is optional. */
+export function selectJenkinsReport(status: EngineeringStatus | null): JenkinsSelectedReport | null {
+  if (!status) return null;
+  const j = status.jenkinsReport;
+  if (j?.tests) return { source: 'jenkins', tests: j.tests, coverage: j.coverage, sha: j.sha, branch: j.branch ?? null, build: j.build, result: j.result, buildState: j.state, completedAt: j.finishedAt, evidenceUrl: j.evidenceUrl, complete: j.testsComplete !== false };
+  return null;
+}
+
+type JenkinsTestingKind = 'awaiting' | 'running' | 'passed' | 'failed' | 'incomplete' | 'not_published' | 'stale' | 'unavailable';
+export interface JenkinsTestingStatus {
+  kind: JenkinsTestingKind;
+  /** Existing pill state used for colour and shape; `label` is the exact wording. */
+  state: CheckState;
+  label: string;
+  detail: string;
+  report: JenkinsSelectedReport | null;
   /** True only when verified coverage percentages were published for the same build. */
   coverageAvailable: boolean;
   /** The commit the report is measured against, when known. */
   headSha: string | null;
 }
 
-const TESTING_WORDS: Record<TestingKind, { state: CheckState; label: string }> = {
+const JENKINS_TESTING_WORDS: Record<JenkinsTestingKind, { state: CheckState; label: string }> = {
   awaiting: { state: 'not_configured', label: 'Configured — awaiting execution' },
   running: { state: 'running', label: 'Running' },
   passed: { state: 'passed', label: 'Passed' },
@@ -123,17 +200,17 @@ const TESTING_WORDS: Record<TestingKind, { state: CheckState; label: string }> =
 };
 
 /**
- * The Automated Testing verdict. Passed needs genuine evidence: tests that executed, none failing, a complete report set,
+ * The Jenkins build's own testing verdict (the Jenkins section only). Passed needs genuine evidence: tests that executed, none failing, a complete report set,
  * a successful build, and the commit the report belongs to still being the branch head. Failed outranks incomplete,
  * incomplete outranks stale; a newer failure is never replaced by an older success, and missing coverage never hides tests.
  */
-export function testingStatus(status: EngineeringStatus | null): TestingStatus {
-  const make = (kind: TestingKind, detail: string, report: SelectedReport | null = null, headSha: string | null = null): TestingStatus =>
-    ({ kind, ...TESTING_WORDS[kind], detail, report, coverageAvailable: Boolean(report?.coverage), headSha });
+export function jenkinsTestingStatus(status: EngineeringStatus | null): JenkinsTestingStatus {
+  const make = (kind: JenkinsTestingKind, detail: string, report: JenkinsSelectedReport | null = null, headSha: string | null = null): JenkinsTestingStatus =>
+    ({ kind, ...JENKINS_TESTING_WORDS[kind], detail, report, coverageAvailable: Boolean(report?.coverage), headSha });
   if (!status) return make('unavailable', 'Engineering status could not be retrieved');
   const j = status.jenkinsReport ?? null;
   if (j?.state === 'running') return make('running', `Jenkins build #${j.build} is in progress; results appear when it finishes`);
-  const r = selectTestReport(status);
+  const r = selectJenkinsReport(status);
   if (!r) {
     if (j) return make('not_published', `Jenkins build #${j.build} ${j.state === 'failed' ? 'failed' : 'finished'} but published no test results`);
     if (status.jenkins.state === 'unavailable') return make('unavailable', status.jenkins.detail ?? 'Jenkins results could not be retrieved');
@@ -141,8 +218,8 @@ export function testingStatus(status: EngineeringStatus | null): TestingStatus {
   }
 
   const { tests } = r;
-  const head = r.source === 'jenkins' ? status.provenance?.branchHead?.sha ?? null : status.commit?.sha ?? null;
-  const origin = r.source === 'jenkins' ? `Jenkins #${r.build}${r.branch ? ` on ${r.branch}` : ''}` : 'GitHub Actions';
+  const head = status.provenance?.branchHead?.sha ?? null;
+  const origin = `Jenkins #${r.build}${r.branch ? ` on ${r.branch}` : ''}`;
   const numbers = `${tests.passed}/${tests.total} tests${tests.failed ? ` · ${tests.failed} failed` : ''}${tests.skipped ? ` · ${tests.skipped} skipped` : ''} · ${r.coverage ? `${r.coverage.lines}% lines` : 'coverage unavailable'}`;
   const olderThanHead = Boolean(head && r.sha && r.sha !== head);
   const stale = olderThanHead ? ` · report is for ${r.sha?.slice(0, 7)}, latest commit is ${head?.slice(0, 7)}` : '';
@@ -160,18 +237,25 @@ export function testingStatus(status: EngineeringStatus | null): TestingStatus {
 export const passRate = (t: { passed: number; failed: number }) => passPercent(t);
 
 /**
- * GitHub Actions diagnostics (blocked or billing messages, run links, its own test report) are for the developer, not the public
- * page: shown in development, or when NEXT_PUBLIC_/EXPO_PUBLIC_ENGINEERING_DIAGNOSTICS is "1". The data stays in the API response.
+ * Developer diagnostics: the raw text GitHub attached to a blocked run (account or billing messages). Shown in development, or
+ * when NEXT_PUBLIC_/EXPO_PUBLIC_ENGINEERING_DIAGNOSTICS is "1". Everything else about GitHub Actions is public evidence.
  */
 export const showActionsDiagnostics = (): boolean =>
   process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_ENGINEERING_DIAGNOSTICS === '1' || process.env.EXPO_PUBLIC_ENGINEERING_DIAGNOSTICS === '1';
 
-/** Whether the GitHub Actions cards render: diagnostics on, and the run is known and not blocked (a billing lock is hidden, not advertised). */
-export const showActionsCard = (status: EngineeringStatus | null): boolean =>
-  showActionsDiagnostics() && !!status && status.ci.state !== 'blocked';
+const BLOCKED_PUBLIC = 'GitHub did not start the jobs, so nothing was tested.';
+const redact = <T extends Check>(c: T): T => (c.state === 'blocked' ? { ...c, detail: BLOCKED_PUBLIC } : c);
 
-/** What the public page may show: Jenkins is the reporting source, so every GitHub Actions-derived field is removed. */
+/**
+ * What the public page may show. Verified GitHub Actions results are public. Only the restricted part is removed: the account
+ * or billing text GitHub attaches to a run that never started. Credentials never reach the response in the first place.
+ */
 export function publicStatus(status: EngineeringStatus | null, diagnostics = showActionsDiagnostics()): EngineeringStatus | null {
   if (!status || diagnostics) return status;
-  return { ...status, ci: { state: 'not_configured' }, lastSuccessfulBuild: null, report: null };
+  const actions = status.actions;
+  return {
+    ...status,
+    ci: redact(status.ci),
+    actions: actions ? { ...actions, workflows: Object.fromEntries(Object.entries(actions.workflows).map(([k, w]) => [k, w ? { ...w, check: redact(w.check) } : w])) as typeof actions.workflows } : actions,
+  };
 }

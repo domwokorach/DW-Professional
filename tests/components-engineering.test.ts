@@ -17,11 +17,25 @@ const report = (over: Record<string, unknown> = {}) => ({
 });
 const ok = (state = 'passed') => ({ state, detail: 'done', updatedAt: NOW });
 const commit = { sha, shortSha: 'abcdef1', url: `https://github.com/x/y/commit/${sha}`, message: 'feat: add tests', committedAt: NOW };
+const wf = (key: string, name: string, over: Record<string, unknown> = {}) => ({
+  key, name, workflowUrl: `https://github.com/domwokorach/DW-Professional/actions/workflows/${key}.yml`, check: { state: 'passed', detail: 'success' }, sha, shortSha: 'abcdef1', branch: 'master', event: 'push',
+  runUrl: `https://github.com/domwokorach/DW-Professional/actions/runs/${key.length}`, startedAt: NOW, updatedAt: NOW,
+  checks: [{ id: 'job', label: `${name} job`, state: 'passed' }], target: null, relation: { to: 'master', reference: { sha, shortSha: 'abcdef1', url: 'u' }, matches: true }, ...over,
+});
+const actions = (over: Record<string, unknown> = {}) => ({
+  head: { sha, shortSha: 'abcdef1', url: 'u' }, unavailable: [], thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 }, reportContext: 'engineering/test-report',
+  workflows: {
+    ci: wf('ci', 'CI', { checks: [{ id: 'lint', label: 'Lint', state: 'passed' }, { id: 'browser', label: 'Browser and accessibility tests', state: 'passed' }, { id: 'build', label: 'Next.js build', state: 'passed' }] }),
+    accessibility: wf('accessibility', 'Accessibility', { target: 'https://www.dominicwokorach.me', relation: { to: 'none', reference: null, matches: null } }),
+    security: wf('security', 'Security'), codeql: wf('codeql', 'CodeQL'),
+    deployment: wf('deployment', 'Deployment verification', { target: 'https://www.dominicwokorach.me', relation: { to: 'production', reference: { sha, shortSha: 'abcdef1', url: 'u' }, matches: true } }),
+  }, ...over,
+});
 const status = (over: Record<string, unknown> = {}) => ({
   fetchedAt: NOW, stale: false, commit, ci: ok(), lastSuccessfulBuild: { at: NOW, url: 'https://github.com/x', sha }, deployment: ok(), jenkins: ok(),
   jenkinsReport: report(), jenkinsLastSuccessful: report({ build: 22 }),
   provenance: { reportBranch: 'master', masterHead: { sha, shortSha: 'abcdef1', url: 'u' }, branchHead: null, deployed: { sha, shortSha: 'abcdef1', url: 'u' } },
-  report: { tests: { total: 102, passed: 100, failed: 1, skipped: 1 }, coverage: { lines: 52, branches: 77, functions: 66 }, sha, verifiedAt: NOW }, ...over,
+  report: { tests: { total: 102, passed: 100, failed: 1, skipped: 1 }, coverage: { lines: 52, branches: 77, functions: 66 }, sha, verifiedAt: NOW }, actions: actions(), ...over,
 });
 
 describe('EngineeringSection', () => {
@@ -45,7 +59,9 @@ describe('EngineeringSection', () => {
     await ready();
     assert.equal(f.calls[0].url, '/api/engineering/status');
     assert.ok(dom.screen.getByRole('heading', { name: 'Live status' }));
-    assert.ok(document.getElementById('eng-jenkins-heading'));
+    assert.ok(document.querySelector('.eng-jenkins-details > summary'));
+    assert.match(text(), /Reporting sources: GitHub Actions, Jenkins CI\/CD and Vercel\. Engineering results are independently verified/);
+    assert.doesNotMatch(text(), /Reporting source: Jenkins CI\/CD/);
     assert.ok(dom.screen.getAllByRole('link').every((a) => a.getAttribute('href')), 'every link has a destination');
     for (const a of dom.screen.getAllByRole('link', { name: /opens in a new tab/ })) assert.equal(a.getAttribute('rel'), 'noopener noreferrer');
     f.restore();
@@ -54,7 +70,7 @@ describe('EngineeringSection', () => {
     const f = api(() => new Response('{}', { status: 500 }));
     mount();
     await dom.waitFor(() => assert.match(text(), /Live status is unavailable right now\. Nothing on this page is guessed\./), { timeout: 3000 });
-    assert.equal(document.querySelector('.eng-live__jenkins'), null);
+    assert.equal(document.querySelector('.eng-jenkins-details'), null);
     f.restore();
   });
   test('stale data is labelled as stale', async () => {
@@ -63,14 +79,20 @@ describe('EngineeringSection', () => {
     await dom.waitFor(() => assert.match(text(), /Showing stale data\. Last verified/), { timeout: 3000 });
     f.restore();
   });
-  test('without a Jenkins report it says what is missing instead of showing zeros', async () => {
-    let f = api(status({ jenkinsReport: null, jenkins: { state: 'not_configured' } }));
+  test('without a Jenkins report it says so and every GitHub Actions card is still shown', async () => {
+    let f = api(status({ jenkinsReport: null, jenkins: { state: 'unavailable', detail: 'Jenkins results have not been published for this commit.' } }));
     mount();
-    await dom.waitFor(() => assert.match(text(), /No Jenkins build has been published to GitHub yet\./), { timeout: 3000 });
+    await ready();
+    assert.match(text(), /Jenkins results have not been published for this commit\./);
+    assert.doesNotMatch(text(), /Not configured/);
+    for (const name of ['CI', 'Accessibility', 'Security', 'CodeQL', 'Deployment verification', 'Automated testing', 'Tests and coverage', 'Latest successful CI run', 'Latest commit', 'Production deployment', 'GitHub Actions']) {
+      assert.ok(dom.screen.getByRole('heading', { name }), name);
+    }
     f.restore(); dom.cleanup();
-    f = api(status({ jenkinsReport: null, jenkins: { state: 'unavailable' } }));
+    f = api(status({ jenkinsReport: null, jenkins: { state: 'unavailable', detail: 'GitHub did not return the Jenkins results' } }));
     mount();
     await dom.waitFor(() => assert.match(text(), /Jenkins results are unavailable right now\./), { timeout: 3000 });
+    assert.ok(dom.screen.getByRole('heading', { name: 'CodeQL' }));
     f.restore();
   });
   test('the overview lists the build facts and links to the tested commit', async () => {
@@ -127,27 +149,115 @@ describe('EngineeringSection', () => {
     assert.match(text(), /not published|Not published|unavailable/i);
     f.restore();
   });
-  test('the Automated testing card shows real counts, expands suite details and keeps tests visible without coverage', async () => {
-    const f = api(status({ jenkinsReport: report({ coverage: null, state: 'passed', result: 'SUCCESS', tests: { total: 102, passed: 100, failed: 0, skipped: 2 } }) }));
+  test('the Automated testing card shows the GitHub Actions counts and a pass rate of passed ÷ executed', async () => {
+    const f = api(status({ report: { tests: { total: 577, passed: 577, failed: 0, skipped: 0 }, coverage: { lines: 80.55, branches: 84.89, functions: 84.29 }, sha, verifiedAt: NOW, published: 'success' } }));
     mount();
     await ready();
     const card = dom.screen.getByRole('heading', { name: 'Automated testing' }).closest('li') as HTMLElement;
-    assert.match(card.textContent ?? '', /100\/102 tests/);
-    assert.match(card.textContent ?? '', /coverage unavailable/);
-    const toggle = dom.screen.getByRole('button', { name: /Show suites and coverage/ });
+    assert.match(card.textContent ?? '', /577\/577 tests/);
+    assert.match(card.textContent ?? '', /100%/);
+    assert.match(card.textContent ?? '', /Passed/);
+    assert.equal(card.querySelector('.eng-suites'), null, 'no per-suite breakdown is drawn without published suite evidence');
+    assert.doesNotMatch(card.textContent ?? '', /Jenkins/);
+    f.restore();
+  });
+  test('skipped tests are not passed, and a run that executed nothing is Unavailable rather than 100%', async () => {
+    const f = api(status({ report: { tests: { total: 5, passed: 0, failed: 0, skipped: 5 }, coverage: { lines: 80, branches: 80, functions: 80 }, sha, verifiedAt: NOW, published: 'success' } }));
+    mount();
+    await ready();
+    const card = dom.screen.getByRole('heading', { name: 'Automated testing' }).closest('li') as HTMLElement;
+    assert.match(card.textContent ?? '', /Unavailable/);
+    assert.doesNotMatch(card.textContent ?? '', /100%/);
+    f.restore();
+  });
+  test('a report for an older commit than master is Stale and says which commits differ', async () => {
+    const f = api(status({ report: { tests: { total: 3, passed: 3, failed: 0, skipped: 0 }, coverage: { lines: 80, branches: 80, functions: 80 }, sha: 'f'.repeat(40), verifiedAt: NOW, published: 'success' } }));
+    mount();
+    await ready();
+    const card = dom.screen.getByRole('heading', { name: 'Automated testing' }).closest('li') as HTMLElement;
+    assert.match(card.textContent ?? '', /Stale report/);
+    assert.match(card.textContent ?? '', /master is at abcdef1/);
+    f.restore();
+  });
+  test('coverage shows thresholds from the repository, and a metric CI did not publish says Not published', async () => {
+    const f = api();
+    mount();
+    await ready();
+    const card = dom.screen.getByRole('heading', { name: 'Tests and coverage' }).closest('li') as HTMLElement;
+    assert.match(card.textContent ?? '', /Statements[\s\S]*Not published/);
+    assert.match(card.textContent ?? '', /Threshold 80% · below threshold/, 'lines 52% is below the 80% threshold');
+    assert.match(card.textContent ?? '', /not the pass rate/);
+    f.restore();
+  });
+  test('with no report, coverage says Not published for every metric instead of zeros', async () => {
+    const f = api(status({ report: null }));
+    mount();
+    await ready();
+    const card = dom.screen.getByRole('heading', { name: 'Tests and coverage' }).closest('li') as HTMLElement;
+    assert.equal((card.textContent?.match(/Not published/g) ?? []).length >= 4, true);
+    f.restore();
+  });
+  test('a failed workflow stays visible as Failed and is not counted as passed', async () => {
+    const base = actions();
+    const f = api(status({ actions: { ...base, workflows: { ...base.workflows, security: wf('security', 'Security', { check: { state: 'failed', detail: 'failure' } }) } } }));
+    mount();
+    await ready();
+    const card = dom.screen.getByRole('heading', { name: 'Security' }).closest('li') as HTMLElement;
+    assert.match(card.textContent ?? '', /Failed/);
+    const summary = dom.screen.getByRole('heading', { name: 'GitHub Actions' }).closest('li') as HTMLElement;
+    assert.match(summary.textContent ?? '', /4 of 5/);
+    assert.match(summary.textContent ?? '', /Failed/);
+    f.restore();
+  });
+  test('a pass for an older commit is Stale and states that it does not verify the latest commit', async () => {
+    const base = actions();
+    const old = wf('codeql', 'CodeQL', { check: { state: 'stale', detail: 'Passed for 1111111; master is now at abcdef1' }, sha: '1'.repeat(40), shortSha: '1111111', relation: { to: 'master', reference: { sha, shortSha: 'abcdef1', url: 'u' }, matches: false } });
+    const f = api(status({ actions: { ...base, workflows: { ...base.workflows, codeql: old } } }));
+    mount();
+    await ready();
+    const card = dom.screen.getByRole('heading', { name: 'CodeQL' }).closest('li') as HTMLElement;
+    assert.match(card.textContent ?? '', /Stale/);
+    assert.match(card.textContent ?? '', /does not verify master's latest commit/);
+    assert.match(card.textContent ?? '', /not proof that no vulnerabilities exist/);
+    f.restore();
+  });
+  test('latest commit is master HEAD and an older successful CI run is called out', async () => {
+    const f = api(status({ lastSuccessfulBuild: { at: NOW, url: 'https://github.com/x', sha: '2'.repeat(40) } }));
+    mount();
+    await ready();
+    const card = dom.screen.getByRole('heading', { name: 'Latest successful CI run' }).closest('li') as HTMLElement;
+    assert.match(card.textContent ?? '', /does not verify the latest commit/);
+    f.restore();
+  });
+  test('the accessibility card keeps the standalone audit apart from the axe checks inside CI', async () => {
+    const f = api();
+    mount();
+    await ready();
+    const card = dom.screen.getByRole('heading', { name: 'Accessibility' }).closest('li') as HTMLElement;
+    assert.match(card.textContent ?? '', /Also inside CI, separately/);
+    assert.match(card.textContent ?? '', /https:\/\/www\.dominicwokorach\.me/);
+    f.restore();
+  });
+  test('workflow details expand and collapse with aria-expanded', async () => {
+    const f = api();
+    mount();
+    await ready();
+    const card = dom.screen.getByRole('heading', { name: 'CI' }).closest('li') as HTMLElement;
+    const toggle = card.querySelector('button.eng-testing__toggle') as HTMLButtonElement;
     assert.equal(toggle.getAttribute('aria-expanded'), 'false');
     dom.fireEvent.click(toggle);
     assert.equal(toggle.getAttribute('aria-expanded'), 'true');
-    await dom.waitFor(() => assert.match(card.textContent ?? '', /Coverage unavailable: no verified coverage summary/), { timeout: 3000 });
+    await dom.waitFor(() => assert.match(card.textContent ?? '', /Next\.js build/), { timeout: 3000 });
     f.restore();
   });
-  test('a failed latest build reads Failed with its numbers, never a pass', async () => {
-    const f = api(status({ jenkinsReport: report({ state: 'failed', result: 'FAILURE' }) }));
+  test('a workflow GitHub could not answer for is unavailable and does not hide the others', async () => {
+    const base = actions();
+    const f = api(status({ actions: { ...base, unavailable: ['codeql'], workflows: { ...base.workflows, codeql: null } } }));
     mount();
     await ready();
-    const card = dom.screen.getByRole('heading', { name: 'Automated testing' }).closest('li') as HTMLElement;
-    assert.match(card.textContent ?? '', /Failed/);
-    assert.doesNotMatch(card.textContent ?? '', /Passed(?!\d)\s*·/);
+    const card = dom.screen.getByRole('heading', { name: 'CodeQL' }).closest('li') as HTMLElement;
+    assert.match(card.textContent ?? '', /did not return this workflow/);
+    assert.match((dom.screen.getByRole('heading', { name: 'CI' }).closest('li') as HTMLElement).textContent ?? '', /Passed/);
     f.restore();
   });
   test('the pipeline tab shows every real stage, and says so when stages were not published', async () => {
@@ -204,6 +314,7 @@ describe('EngineeringSection', () => {
     await dom.waitFor(() => assert.equal(calls, 2));
     await dom.waitFor(() => assert.ok(!(dom.screen.getByRole('button', { name: /Refresh/ }) as HTMLButtonElement).textContent?.includes('Refreshing')), { timeout: 3000 });
     assert.match(text(), /Last verified/);
+    assert.match(text(), /last refresh failed/);
     assert.ok(!text().includes('unavailable right now. Nothing'));
     f.restore();
   });

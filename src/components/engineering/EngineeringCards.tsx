@@ -2,7 +2,7 @@
 
 import { Activity, Clock, ExternalLink, RefreshCw, Workflow } from 'lucide-react';
 import { capabilities, engineeringLinks, repoUrl } from '@/data/engineering';
-import { checkFor, formatWhen, isStale, publicStatus, showActionsCard } from '@/lib/engineering/format';
+import { checkFor, formatWhen, isStale, publicStatus } from '@/lib/engineering/format';
 import { useEngineeringStatus } from './use-engineering-status';
 import BrandMark from './BrandMark';
 import EngineeringIcon from './EngineeringIcon';
@@ -14,11 +14,11 @@ import { reveal } from '@/components/animations/Reveal';
 const NEW_TAB = <span className="sr-only"> (opens in a new tab)</span>;
 
 export default function EngineeringCards({ origin = '' }: { origin?: string }) {
-  const { state, refreshing, canRefresh, refresh } = useEngineeringStatus(origin);
-  // Public view: Jenkins is the reporting source, so GitHub Actions data is removed unless developer diagnostics are on.
+  const { state, refreshing, canRefresh, refresh, refreshFailed } = useEngineeringStatus(origin);
+  // GitHub Actions evidence is public; publicStatus only removes the restricted account text GitHub attaches to blocked runs.
   const status = publicStatus(state.phase === 'ready' ? state.data : null);
   const stale = status ? isStale(status) : false;
-  const visible = capabilities.filter((c) => !c.diagnosticsOnly || showActionsCard(status));
+  const visible = capabilities;
 
   return (
     <>
@@ -57,18 +57,21 @@ export default function EngineeringCards({ origin = '' }: { origin?: string }) {
             {refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
         </div>
-        <p className="eng-live__source">Reporting source: <strong>Jenkins CI/CD</strong>. Every result below is published by the Jenkins pipeline to GitHub commit statuses for the commit it tested.</p>
+        <p className="eng-live__source">Reporting sources: <strong>GitHub Actions</strong>, <strong>Jenkins CI/CD</strong> and <strong>Vercel</strong>. Engineering results are independently verified and associated with the commit, workflow or deployment that produced them.</p>
         <LiveStatusGrid status={status} loading={state.phase === 'loading'} stale={stale} />
         {status && (
-          <section className="eng-live__jenkins" aria-labelledby="eng-jenkins-heading">
-            <h3 id="eng-jenkins-heading" className="eng-live__title eng-live__title--sub"><BrandMark name="jenkins" fallback={Workflow} size={15} />Jenkins CI/CD</h3>
-            <JenkinsPanel status={status} />
-          </section>
+          <details className="eng-jenkins-details">
+            <summary><BrandMark name="jenkins" fallback={Workflow} size={15} />Jenkins CI/CD · independent evidence</summary>
+            <div className="eng-jenkins-details__body">
+              <JenkinsPanel status={status} />
+            </div>
+          </details>
         )}
         <p id="eng-live-note" className="eng-live__note" role="status">
           <Clock size={13} strokeWidth={1.7} aria-hidden="true" />
           {state.phase === 'loading' && 'Checking live status…'}
           {state.phase === 'error' && 'Live status is unavailable right now. Nothing on this page is guessed.'}
+          {refreshFailed && status && ' The last refresh failed, so the previous answer is shown.'}
           {status && (stale ? `Showing stale data. Last verified ${formatWhen(status.fetchedAt)}.` : `Last verified ${formatWhen(status.fetchedAt)}.`)}
           {status && !canRefresh && !refreshing && ' Results are cached; refresh is available again shortly.'}
         </p>
@@ -76,7 +79,7 @@ export default function EngineeringCards({ origin = '' }: { origin?: string }) {
 
       <nav className="eng-actions" aria-label="Engineering links">
         <ul>
-          {engineeringLinks.filter((l) => !l.diagnosticsOnly || showActionsCard(status)).map((l) => (
+          {engineeringLinks.map((l) => (
             <li key={l.label}>
               <a className="eng-cta" href={l.href ?? repoUrl(l)} target="_blank" rel="noopener noreferrer">
                 {l.label}<ExternalLink size={15} strokeWidth={1.5} aria-hidden="true" />{NEW_TAB}

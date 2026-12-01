@@ -223,6 +223,32 @@ Verified against the controller on 2026-12-01:
 - **Build #39 failed** at `npm ci` on `70772c1` (lockfile `minimatch@11.0.9` against `11.0.10`), so no tests ran. Builds #23 and #24 on `6cbcbd6` are the last successful records.
 - No Jenkins build exists for `master` (`726021c`) or the release commit `d850e53`.
 
+<a id="live-engineering-status"></a>
+
+## Live engineering status — reporting architecture
+
+The Engineering section of the site (and the Expo app) reads one server-side endpoint, `GET /api/engineering/status`, and renders three independently attributed sources. **GitHub Actions is the primary public reporting source**; Jenkins CI/CD is a separate, secondary integration and Vercel reports the deployment.
+
+| Source | What it supplies | How it is read |
+|---|---|---|
+| GitHub Actions | Latest `master` run of each workflow (`ci.yml`, `accessibility.yml`, `security.yml`, `codeql.yml`, `deployment-verification.yml`), their jobs and steps, and the `engineering/test-report` commit status (tests and coverage) | GitHub REST API, server-side (`src/lib/engineering/status.server.ts`) |
+| Jenkins CI/CD | Its own build, tests, coverage and stages, published to GitHub as `engineering/jenkins*` statuses (or read live from a local controller in development) | Same route, separate fields (`jenkins`, `jenkinsReport`); shown in a collapsible "Jenkins CI/CD · independent evidence" section |
+| Vercel | The production deployment and the commit it runs | GitHub Deployments API (`deployment`, `provenance.deployed`) |
+
+How the numbers are kept honest:
+
+- **Attribution.** Master's HEAD is read from the branch itself (`/commits/master`), never from a workflow run. A passing run for any other commit is shown as **Stale** with both commits named; it is evidence, but not verification of the latest commit. Deployment verification is compared with the commit production runs, and the accessibility audit (which tests a live URL, not a commit) is compared with nothing and goes stale only when the weekly schedule is overdue.
+- **Real jobs, not guesses.** CI rows (lint, type checking, unit/component/integration tests, browser tests, Next.js build, Expo tests and bundles, design-token build) are matched to the run's real jobs and steps by name. A step GitHub did not report is *Unavailable*, never *Passed*. The unit, component and integration suites run as one CI step, so they are reported together.
+- **Tests.** Parsed and validated from the `engineering/test-report` status description. Pass rate = passed ÷ (passed + failed); skipped tests are never counted as passed, and a run that executed nothing shows *Unavailable*, not 100%. No per-suite breakdown is drawn for GitHub Actions because CI publishes none.
+- **Coverage.** Lines, branches, functions and statements (statements only when CI published them: `scripts/report-summary.mjs` now includes `statements=`; older reports show *Not published*). Thresholds are read from `.c8rc.json`. Coverage is never substituted by the pass rate.
+- **Jenkins is never merged.** Jenkins counts are not added to or substituted for GitHub Actions counts. With no Jenkins build for a commit the section says "Jenkins results have not been published for this commit."; a missing Jenkins report never hides GitHub Actions results and is not a global "Not configured".
+- **CodeQL.** A successful analysis run is shown as such; it is not proof that zero vulnerabilities exist.
+- **Public vs restricted.** Verified GitHub Actions results are public. Only the account or billing text GitHub attaches to a run that never started is withheld from the public page (`publicStatus` in `src/lib/engineering/format.ts`); it appears only with developer diagnostics (`NEXT_PUBLIC_ENGINEERING_DIAGNOSTICS=1` or a non-production build).
+- **Credentials.** `GITHUB_TOKEN` (read-only, optional but recommended: unauthenticated GitHub calls allow 60 requests an hour) and the Jenkins credentials are read on the server only and never appear in a response, the HTML or the Expo bundle.
+- **Caching and refresh.** Each GitHub call is cached for 5 minutes (`REVALIDATE_SECONDS`), the route sends `s-maxage=300, stale-while-revalidate=600` and is rate limited, and a GitHub rate limit or outage serves the last good answer flagged *stale*. The client revalidates every 5 minutes and when the tab becomes visible again; the Refresh button has a 30-second cooldown and a failed refresh keeps the previous answer on screen.
+
+The same shared modules drive the website and the Expo app (native iOS, native Android and Expo Web): `src/lib/engineering/{types,actions,parse,format,dashboard}.ts` hold the response types, workflow parsing, pass-rate and coverage logic; `apps/mobile/components/engineering/ActionsEvidence.tsx` renders them with React Native primitives and Reanimated (honouring the system reduce-motion setting).
+
 <a id="github-actions"></a>
 
 ## GitHub Actions — CI/CD and Quality Gates

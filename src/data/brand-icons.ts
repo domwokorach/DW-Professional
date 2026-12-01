@@ -8,6 +8,7 @@
  * runtime. Used nominatively, to identify the actual services in the pipeline.
  */
 export const brandIcons = {
+  github: 'simple-icons:github',
   githubActions: 'simple-icons:githubactions',
   jenkins: 'simple-icons:jenkins',
   vercel: 'simple-icons:vercel',

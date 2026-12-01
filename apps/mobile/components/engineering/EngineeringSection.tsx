@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useEngineeringStatus } from '@/components/engineering/use-engineering-status';
 import { capabilities, engineeringLinks, repoUrl, type EngineeringIcon } from '@/data/engineering';
-import { checkFor, formatWhen, isStale, publicStatus, showActionsDiagnostics, testingStatus } from '@/lib/engineering/format';
+import { checkFor, formatWhen, isStale, publicStatus } from '@/lib/engineering/format';
 import { STATUS_LABELS, type CheckState } from '@/lib/engineering/types';
 import { Body, H2, SectionTag } from '~/components/ui';
+import ActionsEvidence from './ActionsEvidence';
 import JenkinsEvidence from './JenkinsEvidence';
 import { openUrl } from '~/lib/links';
 import { maxScale, mono, useTheme } from '~/theme';
@@ -21,14 +23,12 @@ const ICONS: Record<EngineeringIcon, IconName> = {
 
 export function EngineeringSection() {
   const t = useTheme();
-  const { state } = useEngineeringStatus(ORIGIN);
-  // Jenkins is the reporting source: GitHub Actions data is removed from the public view (developer builds can show it).
+  const { state, refresh, canRefresh, refreshing, refreshFailed } = useEngineeringStatus(ORIGIN);
+  // GitHub Actions evidence is public; publicStatus only removes the restricted account text of a blocked run.
   const status = publicStatus(state.phase === 'ready' ? state.data : null);
   const stale = status ? isStale(status) : false;
-  const diagnostics = showActionsDiagnostics();
-  const visible = capabilities.filter((c) => diagnostics || !c.diagnosticsOnly);
-  const testing = testingStatus(status);
-  const jk = status?.jenkinsLastSuccessful ?? null;
+  const visible = capabilities;
+  const [jenkinsOpen, setJenkinsOpen] = useState(false);
   const dot = (s: CheckState | 'checking') => (s === 'passed' ? t.live : s === 'failed' ? (t.dark ? '#ff9a9a' : '#a3262a') : s === 'running' ? t.accent : t.text2);
 
   return (
@@ -78,30 +78,27 @@ export function EngineeringSection() {
       <View style={{ marginTop: 22, padding: 18, borderRadius: 18, borderWidth: 1, borderColor: t.line, backgroundColor: t.cream2 }} accessibilityLiveRegion="polite">
         <Text accessibilityRole="header" style={{ fontFamily: mono, fontSize: 12, letterSpacing: 2.4, textTransform: 'uppercase', color: t.text2 }}>Live status</Text>
         {state.phase === 'loading' ? <ActivityIndicator color={t.accent} style={{ marginVertical: 16 }} accessibilityLabel="Checking live status" /> : null}
+        {status ? <ActionsEvidence status={status} stale={stale} thresholds={status.actions?.thresholds ?? null} /> : null}
         {status ? (
-          <View style={{ marginTop: 8 }}>
-            {[
-              ...(diagnostics ? [['Latest GitHub Actions run (developer diagnostics)', `${STATUS_LABELS[status.ci.state]}${status.ci.detail ? ` · ${status.ci.detail}` : ''}`]] : []),
-              ['Last successful Jenkins build', jk ? `#${jk.build}${jk.sha ? ` · ${jk.sha.slice(0, 7)}` : ''}${jk.finishedAt ? ` · ${formatWhen(jk.finishedAt)}` : ''}` : 'Not available'],
-              ['Latest commit', status.commit ? `${status.commit.shortSha} ${status.commit.message}` : 'Not available'],
-              ['Production deployment', STATUS_LABELS[status.deployment.state]],
-              ['Jenkins', STATUS_LABELS[status.jenkins.state]],
-              ['Automated testing', `${testing.label} · ${testing.detail}`],
-            ].map(([term, value]) => (
-              <View key={term} style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }} accessible accessibilityLabel={`${term}: ${value}`}>
-                <Text style={{ fontSize: 13, color: t.text2 }}>{term}</Text>
-                <Text maxFontSizeMultiplier={maxScale.body} style={{ marginTop: 2, fontSize: 14, lineHeight: 20, color: t.ink }}>{value}</Text>
-              </View>
-            ))}
+          <View style={{ marginTop: 18, borderTopWidth: 1, borderTopColor: t.line }}>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: jenkinsOpen }} accessibilityLabel={`Jenkins CI/CD, independent evidence. ${jenkinsOpen ? 'Collapse' : 'Expand'}`} onPress={() => setJenkinsOpen((v) => !v)} style={{ minHeight: 48, justifyContent: 'center' }}>
+              <Text style={{ fontFamily: mono, fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', color: t.ink }}>{jenkinsOpen ? '▾' : '▸'} Jenkins CI/CD · independent evidence</Text>
+            </Pressable>
+            {jenkinsOpen ? <JenkinsEvidence status={status} /> : null}
           </View>
         ) : null}
-        {status ? <JenkinsEvidence status={status} /> : null}
         {state.phase === 'error' ? <Text style={{ marginTop: 10, fontSize: 14, lineHeight: 21, color: t.ink }}>Live status is unavailable right now. Nothing on this page is guessed.</Text> : null}
+        {refreshFailed && status ? <Text style={{ marginTop: 10, fontSize: 13, color: t.text2 }}>The last refresh failed, so the previous answer is shown.</Text> : null}
+        {status ? (
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: !canRefresh }} accessibilityLabel={refreshing ? 'Refreshing engineering status' : 'Refresh engineering status'} disabled={!canRefresh} onPress={refresh} style={{ minHeight: 44, justifyContent: 'center', opacity: canRefresh ? 1 : 0.5 }}>
+            <Text style={{ fontFamily: mono, fontSize: 12, color: t.ink, textDecorationLine: 'underline' }}>{refreshing ? 'Refreshing…' : 'Refresh'}</Text>
+          </Pressable>
+        ) : null}
         {status ? <Text style={{ marginTop: 10, fontFamily: mono, fontSize: 12, color: t.text2 }}>{stale ? `Showing stale data. Last verified ${formatWhen(status.fetchedAt)}.` : `Last verified ${formatWhen(status.fetchedAt)}.`}</Text> : null}
       </View>
 
       <View style={{ gap: 10, marginTop: 20 }}>
-        {engineeringLinks.filter((l) => diagnostics || !l.diagnosticsOnly).map((l) => (
+        {engineeringLinks.map((l) => (
           <Pressable
             key={l.label}
             accessibilityRole="link"

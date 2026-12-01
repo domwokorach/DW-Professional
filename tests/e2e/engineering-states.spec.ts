@@ -15,6 +15,8 @@ const BASE = {
   deployment: { state: 'passed', detail: 'success', updatedAt: '2026-11-28T16:24:00Z' },
   provenance: { reportBranch: 'feat/jenkins-ci-cd', masterHead: null, branchHead: null, deployed: null },
   report: null,
+  actions: null,
+  sources: { githubActions: true, jenkins: true, vercel: true },
 };
 
 const build = (over: Record<string, unknown>) => ({
@@ -51,10 +53,12 @@ async function serve(page: Page, jenkins: Record<string, unknown>, report: Recor
   const live = page.locator('#engineering .eng-live');
   await live.scrollIntoViewIfNeeded();
   await expect(page.locator('#engineering .eng-live__note')).not.toHaveText(/Checking live status/);
+  // Jenkins evidence sits in its own collapsible section; open it so the build views can be exercised.
+  await page.locator('#engineering .eng-jenkins-details > summary').click();
   return live;
 }
 
-const jenkinsCard = (page: Page) => page.locator('#engineering .eng-stat').filter({ hasText: 'Jenkins CI/CD' });
+const jenkinsCard = (page: Page) => page.locator('#engineering .eng-jenkins__build');
 
 test('a failed build is reported as failed, with the real failure counts', async ({ page }) => {
   const live = await serve(page, { state: 'failed', detail: 'Build #24' }, build({
@@ -83,7 +87,9 @@ test('missing reports say "Not published" and never show zeros', async ({ page }
   const live = await serve(page, { state: 'passed', detail: 'Build #24' }, build({ tests: null, coverage: null, stages: null }));
   await live.getByRole('tab', { name: 'Tests and coverage' }).click();
   await expect(live.getByText('Test results were not published for this build.')).toBeVisible();
-  await expect(live.getByText('Coverage was not published for this build.')).toBeVisible();
+  // Every coverage metric is listed and says Not published instead of showing a zero.
+  await expect(live.locator('.eng-jenkins-details .eng-bars')).toContainText('Not published');
+  await expect(live.locator('.eng-jenkins-details .eng-bars')).not.toContainText('0%');
   await expect(live.locator('.eng-kpi')).toHaveCount(0);
   await live.getByRole('tab', { name: 'Pipeline stages' }).click();
   await expect(live.getByText('Stage results were not published for this build.')).toBeVisible();
@@ -97,15 +103,23 @@ test('an empty test suite does not show a 100% pass rate', async ({ page }) => {
   await expect(live.locator('.eng-donut__value')).not.toHaveText('100%');
 });
 
-test('the public page hides the blocked GitHub Actions run and names Jenkins as its source', async ({ page }) => {
+test('the public page shows GitHub Actions, redacts the billing text of a blocked run and names all three sources', async ({ page }) => {
   const live = await serve(page, { state: 'passed', detail: 'Build #24' }, build({}));
-  // The API still returns the blocked run (developer diagnostics), but nothing about it reaches the public page.
-  await expect(live.locator('.eng-stat').filter({ hasText: 'GitHub Actions' })).toHaveCount(0);
-  await expect(page.locator('#engineering')).not.toContainText(/billing|account is locked|Blocked|Full diagnostic|actions\/runs/i);
-  await expect(page.locator('#engineering .eng-live__source')).toContainText('Reporting source: Jenkins CI/CD');
-  // No empty cell is left in the live grid: the last card fills the row.
-  const cards = live.locator('.eng-stat');
-  expect(await cards.count()).toBe(5);
+  // The blocked CI verdict stays visible; GitHub's account/billing wording does not reach the public page.
+  await expect(live.locator('.eng-stat').filter({ hasText: 'GitHub Actions' }).first()).toBeVisible();
+  await expect(page.locator('#engineering')).not.toContainText(/billing|account is locked/i);
+  await expect(page.locator('#engineering .eng-live__source')).toContainText('Reporting sources: GitHub Actions, Jenkins CI/CD and Vercel');
+  await expect(page.locator('#engineering .eng-live__source')).not.toContainText('Reporting source: Jenkins CI/CD');
+  for (const name of ['CI', 'Accessibility', 'Security', 'CodeQL', 'Deployment verification', 'Automated testing', 'Tests and coverage']) {
+    await expect(live.getByRole('heading', { name, exact: true })).toBeVisible();
+  }
+});
+
+test('missing Jenkins evidence says so and does not hide the GitHub Actions cards', async ({ page }) => {
+  const live = await serve(page, { state: 'unavailable', detail: 'Jenkins results have not been published for this commit.' }, null);
+  await expect(page.locator('#engineering .eng-jenkins-details')).toContainText('Jenkins results have not been published for this commit.');
+  await expect(live.getByRole('heading', { name: 'CodeQL', exact: true })).toBeVisible();
+  await expect(page.locator('#engineering')).not.toContainText('Not configured');
 });
 
 test('per-suite percentages are passed ÷ executed, skipped tests are not counted as passed, and unavailable is not 100%', async ({ page }) => {
@@ -127,7 +141,7 @@ test('per-suite percentages are passed ÷ executed, skipped tests are not counte
   await live.locator('.eng-suites .eng-tip').focus();
   await expect(live.getByRole('tooltip')).toBeVisible();
   await expect(live.getByRole('tooltip')).toContainText('never counted as passed');
-  await expect(live.getByRole('list', { name: 'Coverage percentages' })).toContainText('Statements');
+  await expect(live.locator('.eng-jenkins-details').getByRole('list', { name: 'Coverage percentages and thresholds' })).toContainText('Statements');
 });
 
 test('an incomplete report is never shown as passed', async ({ page }) => {
@@ -192,3 +206,49 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 }
+
+/** GitHub Actions evidence shaped like the live API response, used to check layout and states. */
+const SHA = 'a'.repeat(40);
+const wf = (key: string, name: string, over: Record<string, unknown> = {}) => ({
+  key, name, workflowUrl: `https://github.com/domwokorach/DW-Professional/actions/workflows/${key}.yml`, check: { state: 'passed', detail: 'success' }, sha: SHA, shortSha: 'aaaaaaa', branch: 'master', event: 'push',
+  runUrl: `https://github.com/domwokorach/DW-Professional/actions/runs/${key.length}`, startedAt: '2026-11-29T11:00:00Z', updatedAt: '2026-11-29T11:10:00Z',
+  checks: [{ id: 'a', label: 'A very long job or step name that must wrap instead of overflowing the card on a narrow screen', state: 'passed' }],
+  target: 'https://www.dominicwokorach.me', relation: { to: 'master', reference: { sha: SHA, shortSha: 'aaaaaaa', url: 'u' }, matches: true }, ...over,
+});
+const ACTIONS = {
+  head: { sha: SHA, shortSha: 'aaaaaaa', url: 'u' }, unavailable: [], thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 }, reportContext: 'engineering/test-report',
+  workflows: { ci: wf('ci', 'CI'), accessibility: wf('accessibility', 'Accessibility'), security: wf('security', 'Security', { check: { state: 'failed', detail: 'failure' } }), codeql: wf('codeql', 'CodeQL'), deployment: wf('deployment', 'Deployment verification') },
+};
+const REPORT = { tests: { total: 577, passed: 577, failed: 0, skipped: 0 }, coverage: { lines: 80.55, branches: 84.89, functions: 84.29 }, sha: SHA, verifiedAt: '2026-11-29T11:00:00Z', runUrl: 'https://github.com/domwokorach/DW-Professional/actions/runs/1', published: 'success' };
+
+for (const width of [320, 375, 768, 1024, 1440]) {
+  test(`the live status has no horizontal overflow at ${width}px, with workflows expanded`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route('**/api/engineering/status', (route) => route.fulfill({ json: { ...BASE, ci: { state: 'passed', detail: 'success' }, jenkins: { state: 'unavailable', detail: 'Jenkins results have not been published for this commit.' }, jenkinsReport: null, jenkinsLastSuccessful: null, report: REPORT, actions: ACTIONS } }));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/en-gb');
+    const live = page.locator('#engineering .eng-live');
+    await live.scrollIntoViewIfNeeded();
+    await expect(page.locator('#engineering .eng-live__note')).not.toHaveText(/Checking live status/);
+    for (const toggle of await live.locator('button.eng-testing__toggle').all()) await toggle.click();
+    const box = await live.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth, doc: document.documentElement.scrollWidth, view: document.documentElement.clientWidth }));
+    expect(box.scroll).toBeLessThanOrEqual(box.client);
+    expect(box.doc).toBeLessThanOrEqual(box.view);
+    // A failed workflow stays visible and the overall count does not include it.
+    await expect(live.locator('.eng-stat').filter({ hasText: 'Security' }).first()).toContainText('Failed');
+    await expect(live.locator('.eng-stat').filter({ hasText: '4 of 5' })).toBeVisible();
+  });
+}
+
+test('the Refresh button re-reads the status once and keeps the page usable', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/api/engineering/status', (route) => { calls += 1; return route.fulfill({ json: { ...BASE, jenkins: { state: 'unavailable', detail: 'Jenkins results have not been published for this commit.' }, jenkinsReport: null, jenkinsLastSuccessful: null, report: REPORT, actions: ACTIONS } }); });
+  await page.goto('/en-gb');
+  const live = page.locator('#engineering .eng-live');
+  await live.scrollIntoViewIfNeeded();
+  await expect(page.locator('#engineering .eng-live__note')).toContainText('Last verified');
+  const before = calls;
+  await live.getByRole('button', { name: 'Refresh' }).click();
+  await expect.poll(() => calls).toBe(before + 1);
+  await expect(live.getByRole('button', { name: /Refresh/ })).toBeDisabled();
+});

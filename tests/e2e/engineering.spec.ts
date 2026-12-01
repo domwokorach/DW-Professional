@@ -1,17 +1,18 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('engineering section', () => {
-  test('shows the heading and nine contiguously numbered cards, with GitHub Actions hidden', async ({ page }) => {
+  test('shows the heading and ten contiguously numbered cards, including GitHub Actions', async ({ page }) => {
     await page.goto('/en-gb');
     const section = page.locator('#engineering');
     await section.scrollIntoViewIfNeeded();
     await expect(section.getByRole('heading', { level: 2 })).toContainText('Built. Tested. Delivered.');
     const cards = section.locator('.eng-card');
-    await expect(cards).toHaveCount(9);
+    await expect(cards).toHaveCount(10);
     const numbers = await cards.locator('.eng-card__num').allTextContents();
-    // Hiding the Actions card renumbers the rest, so there is no gap in the sequence.
-    expect(numbers).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09']);
-    await expect(section.locator('.eng-card__title').filter({ hasText: 'GitHub Actions' })).toHaveCount(0);
+    expect(numbers).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']);
+    // GitHub Actions is the primary public reporting source, so its card is part of the public evidence.
+    await expect(section.locator('.eng-card__title').filter({ hasText: 'GitHub Actions' })).toHaveCount(1);
+    await expect(section.locator('.eng-live__source')).toContainText('Reporting sources: GitHub Actions, Jenkins CI/CD and Vercel');
     await expect(section.getByText(/billing|account is locked|Blocked/i)).toHaveCount(0);
   });
 
@@ -30,8 +31,7 @@ test.describe('engineering section', () => {
     for (const label of ['View GitHub Source Code', 'Explore Automated Tests', 'View Jenkins Pipeline', 'View Engineering Documentation']) {
       await expect(page.locator('#engineering').getByRole('link', { name: new RegExp(label) })).toBeVisible();
     }
-    // The public GitHub Actions page is a developer link, not part of the public Engineering Evidence.
-    await expect(page.locator('#engineering').getByRole('link', { name: /View CI\/CD Pipelines/ })).toHaveCount(0);
+    await expect(page.locator('#engineering').getByRole('link', { name: /View CI\/CD Pipelines/ })).toBeVisible();
   });
 
   test('live status resolves to real data or an explicit unavailable state, never stays "checking"', async ({ page }) => {
@@ -48,11 +48,14 @@ test.describe('engineering section', () => {
     expect(res.status()).toBe(200);
     expect(res.headers()['cache-control']).toMatch(/s-maxage/);
     const body = await res.json();
-    for (const key of ['fetchedAt', 'stale', 'ci', 'deployment', 'jenkins', 'commit', 'report', 'lastSuccessfulBuild', 'jenkinsReport']) expect(body).toHaveProperty(key);
+    for (const key of ['fetchedAt', 'stale', 'ci', 'deployment', 'jenkins', 'commit', 'report', 'lastSuccessfulBuild', 'jenkinsReport', 'actions', 'sources']) expect(body).toHaveProperty(key);
+    // GitHub Actions, Jenkins and Vercel evidence are attributed independently.
+    if (body.actions) expect(Object.keys(body.actions.workflows).sort()).toEqual(['accessibility', 'ci', 'codeql', 'deployment', 'security']);
     expect(JSON.stringify(body)).not.toMatch(/localhost|127\.0\.0\.1/);
     expect(['passed', 'failed', 'running', 'pending', 'blocked', 'unstable', 'cancelled', 'stale', 'not_configured', 'unavailable']).toContain(body.ci.state);
     const text = JSON.stringify(body).toLowerCase();
-    expect(text).not.toMatch(/token|secret|authorization|password/);
+    // Credential-shaped content only: a label such as "Design-token build" is legitimate.
+    expect(text).not.toMatch(/ghp_|github_pat_|bearer\s|authorization|password|secret|api[_-]?token/);
   });
 });
 

@@ -1,7 +1,7 @@
 // Prints the one-line summary CI publishes as the `engineering/test-report` commit status, computed only from
 // the real files: reports/junit/all.xml (test counts) and reports/coverage/coverage-summary.json (coverage).
 // Exits non-zero, printing nothing, if either file is missing or unreadable, so a number is never invented.
-//   tests=97 passed=97 failed=0 skipped=0 lines=14.62 branches=64.05 functions=33.64
+//   tests=97 passed=97 failed=0 skipped=0 lines=14.62 branches=64.05 functions=33.64 statements=14.1
 import { readFileSync } from 'node:fs';
 
 function fail(message) {
@@ -27,4 +27,4 @@ const pct = (k) => {
   if (typeof v !== 'number') fail(`coverage summary has no ${k} percentage`);
   return v;
 };
-console.log(`tests=${tests} passed=${passed} failed=${failed} skipped=${skipped} lines=${pct('lines')} branches=${pct('branches')} functions=${pct('functions')}`);
+console.log(`tests=${tests} passed=${passed} failed=${failed} skipped=${skipped} lines=${pct('lines')} branches=${pct('branches')} functions=${pct('functions')} statements=${pct('statements')}`);

@@ -15,6 +15,16 @@ is listed separately under "Not yet on master".
 
 ### Added
 
+- Live engineering status now reports GitHub Actions as the primary public source:
+  CI, Accessibility, Security, CodeQL and Deployment verification cards built from
+  each workflow's real jobs and steps, master's HEAD read independently of any run
+  (older passing runs are shown as Stale), the `engineering/test-report` tests with an
+  animated donut and a pass rate of passed ÷ executed, and a coverage dashboard
+  (lines, branches, functions, statements) with thresholds read from `.c8rc.json`.
+  `/api/engineering/status` gains independently attributed `actions` and `sources`
+  fields; Jenkins moves to its own collapsible section and is never merged with
+  GitHub Actions counts. The Expo app (native and web) uses the same shared model,
+  and `scripts/report-summary.mjs` now also publishes statements coverage.
 - Report-only `Content-Security-Policy-Report-Only` header with a `/api/csp-report`
   endpoint (reports are scrubbed of query strings) and a
   `/.well-known/security.txt` endpoint (both verified live on 2026-12-01).
@@ -23,7 +33,9 @@ is listed separately under "Not yet on master".
   verification, with evidence provenance and stale-result detection.
 - Jenkins results published as GitHub commit statuses
   (`engineering/jenkins*` contexts), JUnit reporting (#31) and a
-  `scripts/ci` toolchain; the public site hides blocked GitHub Actions runs.
+  `scripts/ci` toolchain. (The public site no longer hides GitHub Actions: see the
+  live engineering status entry above. Only the account/billing text of a blocked
+  run is withheld.)
 - Centred career timeline with direction-aware slide-in and slide-out (#29).
 - Jenkins build #23 evidence in the README (#27), CV-exact Employer History and
   rotating icon cards.

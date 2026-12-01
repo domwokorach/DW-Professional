@@ -53,7 +53,10 @@ export default function StatusCard({ icon: Icon, brand, title, state, stale, lab
         <h4 className="eng-stat__title">{title}</h4>
         {state && <StatusPill state={state} stale={stale} label={label} />}
       </div>
-      <div className="eng-stat__body">{children}</div>
+      <div className="eng-stat__body">
+        {children}
+        {state === 'checking' && <><span className="eng-skeleton" aria-hidden="true" /><span className="eng-skeleton" aria-hidden="true" style={{ width: '60%', marginTop: 8 }} /></>}
+      </div>
       {(when || evidence) && (
         <div className="eng-stat__foot">
           {when ? (

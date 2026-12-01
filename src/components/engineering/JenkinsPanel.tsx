@@ -7,7 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { formatDuration } from '@/lib/engineering/dashboard';
 import { REPO_URL } from '@/lib/engineering/types';
-import { ageLabel, describeScope, formatWhen } from '@/lib/engineering/format';
+import { ageLabel, describeScope, formatWhen, jenkinsNotPublished } from '@/lib/engineering/format';
 import type { EngineeringStatus, JenkinsReport } from '@/lib/engineering/types';
 import CommitVerification from './CommitVerification';
 import CoverageChart from './CoverageChart';
@@ -35,7 +35,7 @@ export default function JenkinsPanel({ status }: { status: EngineeringStatus }) 
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   if (!report) {
-    return <p className="eng-muted">{status.jenkins.state === 'not_configured' ? 'No Jenkins build has been published to GitHub yet.' : 'Jenkins results are unavailable right now.'}</p>;
+    return <p className="eng-muted">{status.jenkins.state === 'unavailable' && !jenkinsNotPublished(status.jenkins) ? 'Jenkins results are unavailable right now. GitHub Actions results above are unaffected.' : 'Jenkins results have not been published for this commit.'}</p>;
   }
 
   const source = report.source === 'jenkins-api' ? 'Jenkins API (local)' : 'Jenkins statuses published to GitHub';

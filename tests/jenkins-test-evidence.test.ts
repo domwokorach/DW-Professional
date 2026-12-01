@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { branchFromRevision, localLinks, parseBuildDescription, reportFromStatuses, testsFromTestResult } from '../src/lib/engineering/jenkins';
-import { testingStatus } from '../src/lib/engineering/format';
+import { jenkinsTestingStatus as testingStatus } from '../src/lib/engineering/format';
 import type { EngineeringStatus, JenkinsReport } from '../src/lib/engineering/types';
 
 // Shapes copied from DW-Professional-CI build #24 (SUCCESS, 102/102, 6cbcbd6): `testReport/api/json` carries passCount,

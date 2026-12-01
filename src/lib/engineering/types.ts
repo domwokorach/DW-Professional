@@ -25,10 +25,14 @@ export interface Check {
 export interface TestReport {
   tests: { total: number; passed: number; failed: number; skipped: number };
   /** Percentages from the real coverage-summary.json (c8). */
-  coverage: { lines: number; branches: number; functions: number };
+  coverage: { lines: number; branches: number; functions: number; /** Absent when CI did not publish statements. */ statements?: number };
   /** Commit the report was produced for, and when CI published it. */
   sha: string;
   verifiedAt: string;
+  /** Workflow run that published the report (the status target_url), when it is a run of this repository. */
+  runUrl?: string | null;
+  /** state of the `engineering/test-report` commit status: success only when the CI test job passed. */
+  published?: 'success' | 'failure' | 'other';
 }
 
 /** Suites shown with their own percentage. Each counts only tests that really ran in that report. */
@@ -90,6 +94,59 @@ export interface Provenance {
   deployed: CommitRef | null;
 }
 
+/** The GitHub Actions workflows the dashboard reports on, each independently. */
+export type WorkflowKey = 'ci' | 'accessibility' | 'security' | 'codeql' | 'deployment';
+
+/** One job or step of a workflow run, as GitHub reports it. */
+export interface WorkflowCheck {
+  id: string;
+  label: string;
+  state: CheckState;
+  /** Why a row is unavailable (for example the step is not reported separately). */
+  note?: string;
+}
+
+/** The latest run of one workflow on master, attributed to the commit it actually tested. */
+export interface WorkflowEvidence {
+  key: WorkflowKey;
+  name: string;
+  /** Workflow page on GitHub. */
+  workflowUrl: string;
+  check: Check;
+  sha: string | null;
+  shortSha: string | null;
+  branch: string | null;
+  event: string | null;
+  runUrl: string | null;
+  /** Run start and last update (ISO). */
+  startedAt: string | null;
+  updatedAt: string | null;
+  /** Individual results derived from the run's real jobs and steps. */
+  checks: WorkflowCheck[];
+  /** URL the run tested (accessibility, deployment verification), read from the job or step name. */
+  target: string | null;
+  /**
+   * What the tested commit is compared with. Commit workflows (CI, Security, CodeQL) are compared with master's HEAD,
+   * deployment verification with the commit production runs, and the accessibility audit (which tests a live URL, not a
+   * commit) with nothing. `matches` is null when the reference could not be read.
+   */
+  relation: { to: 'master' | 'production' | 'none'; reference: CommitRef | null; matches: boolean | null };
+}
+
+/** Thresholds read from the repository's .c8rc.json. */
+export interface CoverageThresholds { lines: number; branches: number; functions: number; statements: number }
+
+/** GitHub Actions evidence, kept independent of Jenkins. `head` is read from the repository, never from a run. */
+export interface ActionsEvidence {
+  head: CommitRef | null;
+  workflows: Record<WorkflowKey, WorkflowEvidence | null>;
+  /** Workflows GitHub could not answer for (as opposed to having no runs). */
+  unavailable: WorkflowKey[];
+  thresholds: CoverageThresholds;
+  /** Commit-status context the test numbers come from. */
+  reportContext: string;
+}
+
 export interface EngineeringStatus {
   /** When this server last got a fresh answer from upstream. */
   fetchedAt: string;
@@ -105,6 +162,10 @@ export interface EngineeringStatus {
   jenkinsLastSuccessful?: JenkinsReport | null;
   provenance?: Provenance | null;
   report: TestReport | null;
+  /** Independently attributed GitHub Actions evidence (absent in answers served by older instances). */
+  actions?: ActionsEvidence | null;
+  /** Which systems contributed to this answer. */
+  sources?: { githubActions: boolean; jenkins: boolean; vercel: boolean };
 }
 
 export const STATUS_LABELS: Record<CheckState, string> = {

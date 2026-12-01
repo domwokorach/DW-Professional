@@ -125,9 +125,20 @@ the callback. Résumé access uses emailed PINs and links with keyed hashes and 
 
 `GET /api/engineering/status` (`src/lib/engineering/status.server.ts`) reads GitHub's REST API server-side with a 5s
 timeout and a 5-minute cache, and backs off after a rate limit while serving the last good answer flagged `stale`.
-Jenkins is contacted only when `JENKINS_URL` and `JENKINS_JOB` are set; otherwise it is `not_configured`, and an unreachable
-Jenkins is `unavailable`. Test and coverage numbers come from a commit status (`engineering/test-report`) that CI
-writes from the real JUnit and coverage files. If it is absent, the site shows no numbers. No credential reaches the client.
+It returns three independently attributed sources (see the README section "Live engineering status"):
+
+- **GitHub Actions** (`actions`, `ci`, `report`, `lastSuccessfulBuild`): the latest `master` run of each of the five reported
+  workflows with its real jobs and steps (`src/lib/engineering/actions.ts`), plus master's HEAD read from the branch itself.
+  A run for any other commit is `stale`, never current. Test and coverage numbers come from the `engineering/test-report`
+  commit status that CI writes from the real JUnit and coverage files; if it is absent, the site shows no numbers.
+  Coverage thresholds come from `.c8rc.json`.
+- **Vercel** (`deployment`, `provenance.deployed`): the production deployment from the GitHub Deployments API.
+- **Jenkins** (`jenkins`, `jenkinsReport`, `jenkinsLastSuccessful`): contacted only when `JENKINS_URL` and `JENKINS_JOB` are
+  set, otherwise read from the `engineering/jenkins*` statuses; no build for the commit is reported as such, not as a global
+  `not_configured`. Jenkins counts are never merged with GitHub Actions counts.
+
+Each source settles on its own, so one failing never hides another. Verified GitHub Actions results are public; only the
+account or billing text of a blocked run is withheld (`publicStatus`). No credential reaches the client.
 
 ## Delivery
 

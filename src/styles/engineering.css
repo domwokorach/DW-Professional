@@ -323,3 +323,34 @@
 .eng-testing__panel{overflow:hidden;display:grid;gap:14px}
 .eng-testing__links{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px}
 @media(max-width:420px){.eng-testing__counters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* GitHub Actions dashboard (replaces the Jenkins-only Live status) */
+.eng-bar{grid-template-areas:"label bar value" ". rule rule"}
+.eng-bar__label{grid-area:label}.eng-bar__track{grid-area:bar}.eng-bar__value{grid-area:value}.eng-bar__rule{grid-area:rule}
+.eng-bar__threshold{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink);opacity:.75}
+.eng-bar__rule{font-size:11.5px;color:var(--eng-muted)}
+.eng-bar__rule.is-below{color:var(--ink);font-weight:600}
+.eng-bar__value{white-space:nowrap}
+.eng-bar{grid-template-columns:84px minmax(0,1fr) auto}
+@media(max-width:560px){.eng-bar{grid-template-columns:72px minmax(0,1fr) auto}}
+.eng-live__groups{display:grid;gap:clamp(18px,2.4vw,28px)}
+.eng-group-block .eng-sub{margin-top:0}
+.eng-stats.eng-stats--4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.eng-stats.eng-stats--2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.eng-stats--4>li:last-child:nth-child(3n+2),.eng-stats--2>li:last-child:nth-child(3n+2){grid-column:auto}
+@media(max-width:1180px){.eng-stats.eng-stats--4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1050px){.eng-stats.eng-stats--2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.eng-stats.eng-stats--4{grid-template-columns:minmax(0,1fr)}}
+.eng-checks{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.eng-check{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.eng-check:first-child{border-top:0}
+.eng-check__label{flex:1 1 160px;min-width:0;color:var(--ink);overflow-wrap:anywhere}
+.eng-check__note{flex-basis:100%;font-size:12px;color:var(--eng-muted)}
+.eng-live__refreshed{display:inline-flex;align-items:center;gap:6px}
+.eng-jenkins-details{margin-top:clamp(24px,3.4vw,40px);padding-top:clamp(16px,2vw,22px);border-top:1px solid var(--line)}
+.eng-jenkins-details>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-family:var(--font-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.eng-jenkins-details>summary:focus-visible{outline:var(--focus-ring);outline-offset:4px;border-radius:6px}
+.eng-jenkins-details__body{padding-top:16px}
+.eng-skeleton{display:block;height:12px;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+@media(prefers-reduced-motion:no-preference){.eng-skeleton{animation:eng-pulse 1.4s ease-in-out infinite}@keyframes eng-pulse{50%{opacity:.45}}}
+.eng-stat__note .eng-pill{margin:2px 4px;vertical-align:middle}

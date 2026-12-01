@@ -122,6 +122,7 @@ describe('server fetcher', () => {
       if (url.includes('/actions/workflows/ci.yml/runs') && url.includes('status=success')) return json({ workflow_runs: [run('success')] });
       if (url.includes('/actions/workflows/ci.yml/runs')) return json({ workflow_runs: [run(null, 'in_progress')] });
       if (url.includes('/commits?sha=')) return json([]);
+      if (url.endsWith('/commits/master')) return json({ sha: 'd'.repeat(40), commit: { message: 'feat: x\n\nbody', committer: { date: '2026-01-02T00:00:00Z' } } });
       if (url.endsWith('/deployments?environment=Production&per_page=10')) return json([{ id: 7, sha: 'c'.repeat(40), environment: 'Production', creator: { login: 'vercel[bot]' } }]);
       if (url.includes('/deployments/7/statuses')) return json([{ state: 'success', environment: 'Production', target_url: 'https://dw-professional-abc123xyz-domwokorachs-projects.vercel.app', environment_url: 'https://dw-professional-abc123xyz-domwokorachs-projects.vercel.app', created_at: '2026-01-02T00:00:00Z' }]);
       if (url.includes('/statuses?per_page=30')) return json([{ context: 'engineering/test-report', description: 'tests=3 passed=3 failed=0 skipped=0 lines=50.5 branches=60 functions=70', created_at: '2026-01-02T00:01:00Z' }]);
@@ -134,9 +135,14 @@ describe('server fetcher', () => {
     assert.equal(fresh.lastSuccessfulBuild?.sha.length, 40);
     assert.equal(fresh.deployment.state, 'passed');
     assert.equal(fresh.provenance?.deployed?.sha, 'c'.repeat(40));
-    assert.equal(fresh.jenkins.state, 'not_configured');
+    assert.equal(fresh.jenkins.state, 'unavailable');
+    assert.match(fresh.jenkins.detail ?? '', /have not been published for this commit/);
     assert.equal(fresh.report?.coverage.lines, 50.5);
     assert.equal(fresh.commit?.message, 'feat: x');
+    assert.equal(fresh.commit?.sha, 'd'.repeat(40), 'latest commit is master HEAD, not a workflow run commit');
+    assert.equal(fresh.actions?.head?.sha, 'd'.repeat(40));
+    assert.equal(fresh.actions?.workflows.ci?.check.state, 'running');
+    assert.equal(fresh.actions?.workflows.ci?.relation.matches, false, 'the CI run is for a different commit than HEAD');
     assert.equal(fresh.stale, false);
     assert.ok(!calls.some((u) => u.includes('jenkins')), 'Jenkins must not be contacted when it is not configured');
 

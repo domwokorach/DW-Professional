@@ -89,6 +89,6 @@ catchError(buildResult: null, stageResult: 'UNSTABLE') {
 ```
 
    Set `RESULT` from `currentBuild.currentResult` (for example `withEnv(["RESULT=${currentBuild.currentResult}"])`). Stage results are only complete once the build has finished; to publish them too, run `node scripts/ci/publish-status.mjs --build <n> --from-home` afterwards (add `--dry-run` to preview).
-4. Set `JENKINS_REPORT_BRANCH` on the site if Jenkins builds a branch other than `master`, and `GITHUB_TOKEN` (read-only) so the status route is not rate-limited.
+4. Set `JENKINS_REPORT_BRANCH` on the site if Jenkins builds a branch other than `master`, and `GITHUB_TOKEN` (read-only) so the status route is not rate-limited. The live status makes about a dozen cached GitHub calls per five minutes (one per workflow, its jobs, the statuses, deployments and master's HEAD), which exceeds the 60 requests an hour GitHub allows unauthenticated, so set the token in production. It stays server-side.
 
 Local development: set `JENKINS_URL`, `JENKINS_JOB` and (the controller returns 403 to anonymous API calls) `JENKINS_USER` and `JENKINS_API_TOKEN`. The route then reads Jenkins directly and adds localhost links outside production only. If the controller does not answer, it falls back to the GitHub statuses.

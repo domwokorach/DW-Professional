@@ -3,7 +3,7 @@ import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { leafStages, formatDuration, stageEvidence, suiteRows, testBreakdown } from '@/lib/engineering/dashboard';
-import { formatWhen } from '@/lib/engineering/format';
+import { formatWhen, jenkinsNotPublished } from '@/lib/engineering/format';
 import { REPO_URL, STATUS_LABELS, type EngineeringStatus, type JenkinsReport } from '@/lib/engineering/types';
 import { openUrl } from '~/lib/links';
 import { maxScale, mono, useTheme } from '~/theme';
@@ -14,7 +14,7 @@ const C = 2 * Math.PI * R;
 const RULE = 'Pass rate = passed ÷ executed tests. Skipped tests did not run and are never counted as passed.';
 
 /** Counts up once on mount; shows the final value straight away when the system asks for reduced motion. */
-function useCount(value: number) {
+export function useCount(value: number) {
   const [shown, setShown] = useState(value);
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -36,7 +36,7 @@ function useCount(value: number) {
 
 const timing = (to: number) => withTiming(to, { duration: 700, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System });
 
-function Ring({ value, label }: { value: number | null; label: string }) {
+export function Ring({ value, label }: { value: number | null; label: string }) {
   const t = useTheme();
   const offset = useSharedValue(C);
   useEffect(() => { offset.value = timing(value === null ? C : C * (1 - value / 100)); }, [value, offset]);
@@ -53,7 +53,7 @@ function Ring({ value, label }: { value: number | null; label: string }) {
   );
 }
 
-function Bar({ value }: { value: number | null }) {
+export function Bar({ value }: { value: number | null }) {
   const t = useTheme();
   const w = useSharedValue(0);
   useEffect(() => { w.value = timing(value ?? 0); }, [value, w]);
@@ -65,7 +65,7 @@ function Bar({ value }: { value: number | null }) {
   );
 }
 
-function Counter({ label, value }: { label: string; value: number }) {
+export function Counter({ label, value }: { label: string; value: number }) {
   const t = useTheme();
   const shown = useCount(value);
   return (
@@ -109,7 +109,7 @@ export default function JenkinsEvidence({ status }: { status: EngineeringStatus 
   const incomplete = report?.testsComplete === false;
   const counts = useCount(overall?.total ?? 0);
   if (!report) {
-    return <Text style={{ marginTop: 10, fontSize: 14, lineHeight: 21, color: t.text2 }}>{status.jenkins.state === 'not_configured' ? 'No Jenkins build has been published to GitHub yet.' : 'Jenkins results are unavailable right now.'}</Text>;
+    return <Text style={{ marginTop: 10, fontSize: 14, lineHeight: 21, color: t.text2 }}>{status.jenkins.state === 'unavailable' && !jenkinsNotPublished(status.jenkins) ? 'Jenkins results are unavailable right now. GitHub Actions results are unaffected.' : 'Jenkins results have not been published for this commit.'}</Text>;
   }
   const rows = suiteRows(report.suites);
   const cov = report.coverage;
@@ -125,7 +125,7 @@ export default function JenkinsEvidence({ status }: { status: EngineeringStatus 
 
   return (
     <View style={{ marginTop: 14 }}>
-      <Text maxFontSizeMultiplier={maxScale.body} style={{ fontSize: 13.5, lineHeight: 20, color: t.text3 }}>Reporting source: <Text style={{ color: t.ink, fontWeight: '600' }}>Jenkins CI/CD</Text>. Results are published by the Jenkins pipeline to GitHub commit statuses for the commit it tested.</Text>
+      <Text maxFontSizeMultiplier={maxScale.body} style={{ fontSize: 13.5, lineHeight: 20, color: t.text3 }}>Published by the Jenkins pipeline to GitHub commit statuses for the commit it tested. Kept separate from GitHub Actions: the counts are never added together.</Text>
       <Text accessibilityRole="header" style={{ marginTop: 14, fontFamily: 'Georgia', fontSize: 19, color: t.ink }}>{`Build #${report.build} · ${STATUS_LABELS[report.state]}`}</Text>
       <Text style={{ marginTop: 4, fontFamily: mono, fontSize: 12, lineHeight: 18, color: t.text2 }}>
         {report.sha ? `${report.sha.slice(0, 7)} · ` : ''}{report.finishedAt ? `Completed ${formatWhen(report.finishedAt)}` : 'Not completed'}{formatDuration(report.durationMs) ? ` · ${formatDuration(report.durationMs)}` : ''}

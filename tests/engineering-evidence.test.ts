@@ -110,26 +110,39 @@ describe('suite percentages', () => {
   });
 });
 
-describe('public view hides GitHub Actions', () => {
+describe('public view shows verified GitHub Actions evidence', () => {
+  const run = { id: 1, head_sha: SHA, status: 'completed', conclusion: 'success', html_url: 'https://github.com/x/actions/runs/1', updated_at: '2026-11-30T00:00:00Z' };
   const status = {
     fetchedAt: new Date().toISOString(), stale: false, commit: null,
-    ci: { state: 'blocked', detail: 'account is locked due to a billing issue', url: 'https://github.com/x/actions/runs/1', updatedAt: '2026-11-30T00:00:00Z' },
+    ci: { state: 'passed', detail: 'success', url: 'https://github.com/x/actions/runs/1', updatedAt: '2026-11-30T00:00:00Z' },
     lastSuccessfulBuild: { at: '2026-11-01T00:00:00Z', url: 'https://github.com/x/actions/runs/0', sha: SHA },
-    deployment: { state: 'passed' }, jenkins: { state: 'passed' },
+    deployment: { state: 'passed' }, jenkins: { state: 'unavailable' },
     report: { tests: { total: 1, passed: 1, failed: 0, skipped: 0 }, coverage: { lines: 1, branches: 1, functions: 1 }, sha: SHA, verifiedAt: '2026-11-01T00:00:00Z' },
   } as EngineeringStatus;
-  test('production removes the Actions check, run link, last Actions success and Actions test report', () => {
+  test('production keeps the CI check, run link, last success and test report', () => {
     const p = publicStatus(status, false);
-    assert.equal(p?.ci.state, 'not_configured');
-    assert.equal(p?.ci.detail, undefined);
-    assert.equal(p?.ci.url, undefined);
-    assert.equal(p?.lastSuccessfulBuild, null);
-    assert.equal(p?.report, null);
-    assert.equal(p?.deployment.state, 'passed', 'unrelated checks are untouched');
+    assert.equal(p?.ci.state, 'passed');
+    assert.equal(p?.ci.url, 'https://github.com/x/actions/runs/1');
+    assert.equal(p?.lastSuccessfulBuild?.sha, SHA);
+    assert.equal(p?.report?.tests.total, 1);
   });
-  test('developer diagnostics keep the data, and the verdict is never rewritten', () => {
-    assert.equal(publicStatus(status, true)?.ci.state, 'blocked');
+  test('only the restricted account/billing text of a blocked run is removed; the blocked verdict stays visible', () => {
+    const blocked = { ...status, ci: { state: 'blocked', detail: 'account is locked due to a billing issue', url: 'https://github.com/x/actions/runs/1' } } as EngineeringStatus;
+    const p = publicStatus(blocked, false);
+    assert.equal(p?.ci.state, 'blocked');
+    assert.doesNotMatch(p?.ci.detail ?? '', /billing|locked/i);
+    assert.equal(p?.ci.url, 'https://github.com/x/actions/runs/1');
+    assert.equal(publicStatus(blocked, true)?.ci.detail, 'account is locked due to a billing issue', 'developer diagnostics keep the raw text');
     assert.equal(publicStatus(null, false), null);
+  });
+  test('workflow cards are redacted the same way and failed workflows remain visible', () => {
+    const wf = (state: 'failed' | 'blocked', detail: string) => ({ key: 'ci', name: 'CI', workflowUrl: 'u', check: { state, detail }, sha: SHA, shortSha: 'aaaaaaa', branch: 'master', event: 'push', runUrl: run.html_url, startedAt: null, updatedAt: run.updated_at, checks: [], target: null, relation: { to: 'master', reference: null, matches: null } });
+    const s = { ...status, actions: { head: null, unavailable: [], thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 }, reportContext: 'engineering/test-report', workflows: { ci: wf('blocked', 'billing issue'), security: wf('failed', 'failure'), accessibility: null, codeql: null, deployment: null } } } as unknown as EngineeringStatus;
+    const p = publicStatus(s, false);
+    assert.equal(p?.actions?.workflows.ci?.check.state, 'blocked');
+    assert.doesNotMatch(p?.actions?.workflows.ci?.check.detail ?? '', /billing/);
+    assert.equal(p?.actions?.workflows.security?.check.state, 'failed');
+    assert.equal(p?.actions?.workflows.security?.check.detail, 'failure');
   });
 });
 
