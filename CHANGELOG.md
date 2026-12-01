@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Phones: a sideways scroll-reveal no longer widens the page by about 4px at load (`main{overflow-x:clip}`); found by the Deployment verification smoke test against the protected Production deployment.
+- Experience previews: the Play/Pause button has a fixed minimum width, so the control row no longer re-wraps at 768px (layout shift 0.14 to under 0.1).
 - Dependencies: `cross-spawn` 7.0.6 to 7.1.2, clearing a critical advisory (GHSA-ghv9-86vm-4v8m) that failed the Security workflow.
 - CI: test fixtures no longer use an AWS-key-shaped placeholder, so the repository hygiene scan passes without being weakened.
 - Deployment verification: the Vercel automation bypass header is sent only to this project's own deployment hosts, with traces and video off, and the reports are scanned for the secret before upload.
