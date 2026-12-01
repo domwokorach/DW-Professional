@@ -1,0 +1,183 @@
+# Sanitised excerpt of CI run 46693480501 (Playwright job): failures and summary lines only. Timestamps and runner prefixes removed.
+Received 268435456 of 489502756 (54.8%), 249.0 MBs/sec
+Received 489502756 of 489502756 (100.0%), 271.3 MBs/sec
+  ✘    1 [chromium] › tests/e2e/education.spec.ts:4:3 › education › professional journey is gone; education keeps its numbered slot (12.4s)
+  ✘   12 [chromium] › tests/e2e/education.spec.ts:4:3 › education › professional journey is gone; education keeps its numbered slot (retry #1) (12.3s)
+  ✘   21 [chromium] › tests/e2e/health.spec.ts:35:3 › /en-gb: no console errors, failed requests, 4xx/5xx or CSP violations (1.7s)
+  ✘   24 [chromium] › tests/e2e/health.spec.ts:35:3 › /en-gb: no console errors, failed requests, 4xx/5xx or CSP violations (retry #1) (2.5s)
+  ✘   48 [chromium] › tests/e2e/reveal.spec.ts:51:3 › slide in / out timeline › is direction aware: content re-enters from the side it left towards (2.3s)
+  ✘   49 [chromium] › tests/e2e/reveal.spec.ts:51:3 › slide in / out timeline › is direction aware: content re-enters from the side it left towards (retry #1) (2.9s)
+  ✘   47 [chromium] › tests/e2e/reveal.spec.ts:29:3 › slide in / out timeline › arms before the first paint and reveals the page as it is scrolled (46.2s)
+  ✘   50 [chromium] › tests/e2e/reveal.spec.ts:67:3 › slide in / out timeline › survives rapid scrolling and reversal with everything on screen fully visible (46.9s)
+  ✘   51 [chromium] › tests/e2e/reveal.spec.ts:29:3 › slide in / out timeline › arms before the first paint and reveals the page as it is scrolled (retry #1) (46.8s)
+  ✘   54 [chromium] › tests/e2e/reveal.spec.ts:92:3 › slide in / out timeline › reduced motion leaves the page exactly as it was served (1.2s)
+  ✘   55 [chromium] › tests/e2e/reveal.spec.ts:92:3 › slide in / out timeline › reduced motion leaves the page exactly as it was served (retry #1) (1.7s)
+  ✘   52 [chromium] › tests/e2e/reveal.spec.ts:67:3 › slide in / out timeline › survives rapid scrolling and reversal with everything on screen fully visible (retry #1) (47.2s)
+  ✘   61 [chromium] › tests/e2e/reveal.spec.ts:115:5 › slide in / out timeline › no horizontal overflow or layout shift at 768px (12.3s)
+  ✘   64 [chromium] › tests/e2e/reveal.spec.ts:115:5 › slide in / out timeline › no horizontal overflow or layout shift at 768px (retry #1) (12.5s)
+  ✘   82 [mobile] › tests/e2e/education.spec.ts:4:3 › education › professional journey is gone; education keeps its numbered slot (12.1s)
+  ✘   92 [mobile] › tests/e2e/education.spec.ts:4:3 › education › professional journey is gone; education keeps its numbered slot (retry #1) (12.7s)
+  ✘  102 [mobile] › tests/e2e/health.spec.ts:35:3 › /en-gb: no console errors, failed requests, 4xx/5xx or CSP violations (2.1s)
+  ✘  105 [mobile] › tests/e2e/health.spec.ts:35:3 › /en-gb: no console errors, failed requests, 4xx/5xx or CSP violations (retry #1) (2.6s)
+  ✘  129 [mobile] › tests/e2e/reveal.spec.ts:51:3 › slide in / out timeline › is direction aware: content re-enters from the side it left towards (3.8s)
+  ✘  130 [mobile] › tests/e2e/reveal.spec.ts:51:3 › slide in / out timeline › is direction aware: content re-enters from the side it left towards (retry #1) (4.7s)
+  ✘  128 [mobile] › tests/e2e/reveal.spec.ts:29:3 › slide in / out timeline › arms before the first paint and reveals the page as it is scrolled (46.4s)
+  ✘  131 [mobile] › tests/e2e/reveal.spec.ts:67:3 › slide in / out timeline › survives rapid scrolling and reversal with everything on screen fully visible (47.1s)
+  ✘  132 [mobile] › tests/e2e/reveal.spec.ts:29:3 › slide in / out timeline › arms before the first paint and reveals the page as it is scrolled (retry #1) (46.7s)
+  ✘  135 [mobile] › tests/e2e/reveal.spec.ts:92:3 › slide in / out timeline › reduced motion leaves the page exactly as it was served (1.3s)
+  ✘  136 [mobile] › tests/e2e/reveal.spec.ts:92:3 › slide in / out timeline › reduced motion leaves the page exactly as it was served (retry #1) (1.4s)
+  ✘  133 [mobile] › tests/e2e/reveal.spec.ts:67:3 › slide in / out timeline › survives rapid scrolling and reversal with everything on screen fully visible (retry #1) (47.3s)
+  ✘  142 [mobile] › tests/e2e/reveal.spec.ts:115:5 › slide in / out timeline › no horizontal overflow or layout shift at 768px (13.4s)
+  ✘  144 [mobile] › tests/e2e/reveal.spec.ts:115:5 › slide in / out timeline › no horizontal overflow or layout shift at 768px (retry #1) (13.4s)
+    Error: expect(locator).toHaveCount(expected) failed
+    Expected: 0
+    Received: 1
+       6 |     await expect(page.getByRole('heading', { name: 'My professional journey.' })).toHaveCount(0);
+    >  7 |     await expect(page.locator('#experience')).toHaveCount(0);
+       8 |     await expect(page.getByRole('navigation', { name: 'Career timeline' })).toHaveCount(0);
+      10 |     await expect(section.locator('.section-tag')).toContainText('06');
+    Error: expect(locator).toHaveCount(expected) failed
+    Expected: 0
+    Received: 1
+       6 |     await expect(page.getByRole('heading', { name: 'My professional journey.' })).toHaveCount(0);
+    >  7 |     await expect(page.locator('#experience')).toHaveCount(0);
+       8 |     await expect(page.getByRole('navigation', { name: 'Career timeline' })).toHaveCount(0);
+      10 |     await expect(section.locator('.section-tag')).toContainText('06');
+    Error: console errors
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 3
+    > 50 |     expect(seen.consoleErrors, 'console errors').toEqual([]);
+      51 |     expect(seen.failedRequests, 'failed network requests').toEqual([]);
+      52 |     expect(seen.badResponses, 'HTTP 4xx/5xx responses').toEqual([]);
+      53 |     expect(csp, 'Content-Security-Policy violations').toEqual([]);
+    Error: console errors
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 3
+    > 50 |     expect(seen.consoleErrors, 'console errors').toEqual([]);
+      51 |     expect(seen.failedRequests, 'failed network requests').toEqual([]);
+      52 |     expect(seen.badResponses, 'HTTP 4xx/5xx responses').toEqual([]);
+      53 |     expect(csp, 'Content-Security-Policy violations').toEqual([]);
+    Error: page.evaluate: Test timeout of 45000ms exceeded.
+    Error: page.evaluate: Test timeout of 45000ms exceeded.
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "below"
+    Received: "above"
+    > 56 |     expect(await heading.evaluate((el) => el.dataset.revealFrom)).toBe('below');
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "below"
+    Received: "above"
+    > 56 |     expect(await heading.evaluate((el) => el.dataset.revealFrom)).toBe('below');
+    Error: page.evaluate: Test timeout of 45000ms exceeded.
+    Error: page.evaluate: Test timeout of 45000ms exceeded.
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+       95 |     await expect(page.locator('html')).not.toHaveAttribute('data-reveal', 'armed');
+    >  97 |     expect(opacities.every((value) => value === 1)).toBe(true);
+       99 |     expect(transforms.every((value) => value === 'none')).toBe(true);
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+       95 |     await expect(page.locator('html')).not.toHaveAttribute('data-reveal', 'armed');
+    >  97 |     expect(opacities.every((value) => value === 1)).toBe(true);
+       99 |     expect(transforms.every((value) => value === 'none')).toBe(true);
+    Error: cumulative layout shift at 768px
+    expect(received).toBeLessThan(expected)
+    Expected: < 0.1
+    Received:   0.1366535300925926
+    > 137 |       expect(shift, `cumulative layout shift at ${width}px`).toBeLessThan(0.1);
+    Error: cumulative layout shift at 768px
+    expect(received).toBeLessThan(expected)
+    Expected: < 0.1
+    Received:   0.13983702658822017
+    > 137 |       expect(shift, `cumulative layout shift at ${width}px`).toBeLessThan(0.1);
+    Error: expect(locator).toHaveCount(expected) failed
+    Expected: 0
+    Received: 1
+       6 |     await expect(page.getByRole('heading', { name: 'My professional journey.' })).toHaveCount(0);
+    >  7 |     await expect(page.locator('#experience')).toHaveCount(0);
+       8 |     await expect(page.getByRole('navigation', { name: 'Career timeline' })).toHaveCount(0);
+      10 |     await expect(section.locator('.section-tag')).toContainText('06');
+    Error: expect(locator).toHaveCount(expected) failed
+    Expected: 0
+    Received: 1
+       6 |     await expect(page.getByRole('heading', { name: 'My professional journey.' })).toHaveCount(0);
+    >  7 |     await expect(page.locator('#experience')).toHaveCount(0);
+       8 |     await expect(page.getByRole('navigation', { name: 'Career timeline' })).toHaveCount(0);
+      10 |     await expect(section.locator('.section-tag')).toContainText('06');
+    Error: console errors
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 3
+    > 50 |     expect(seen.consoleErrors, 'console errors').toEqual([]);
+      51 |     expect(seen.failedRequests, 'failed network requests').toEqual([]);
+      52 |     expect(seen.badResponses, 'HTTP 4xx/5xx responses').toEqual([]);
+      53 |     expect(csp, 'Content-Security-Policy violations').toEqual([]);
+    Error: console errors
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 3
+    > 50 |     expect(seen.consoleErrors, 'console errors').toEqual([]);
+      51 |     expect(seen.failedRequests, 'failed network requests').toEqual([]);
+      52 |     expect(seen.badResponses, 'HTTP 4xx/5xx responses').toEqual([]);
+      53 |     expect(csp, 'Content-Security-Policy violations').toEqual([]);
+    Error: page.evaluate: Test timeout of 45000ms exceeded.
+    Error: page.evaluate: Test timeout of 45000ms exceeded.
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "above"
+    Received: "below"
+    > 64 |     expect(await heading.evaluate((el) => el.dataset.revealFrom)).toBe('above');
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "above"
+    Received: "below"
+    > 64 |     expect(await heading.evaluate((el) => el.dataset.revealFrom)).toBe('above');
+    Error: page.evaluate: Test timeout of 45000ms exceeded.
+    Error: page.evaluate: Test timeout of 45000ms exceeded.
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+       95 |     await expect(page.locator('html')).not.toHaveAttribute('data-reveal', 'armed');
+    >  97 |     expect(opacities.every((value) => value === 1)).toBe(true);
+       99 |     expect(transforms.every((value) => value === 'none')).toBe(true);
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+       95 |     await expect(page.locator('html')).not.toHaveAttribute('data-reveal', 'armed');
+    >  97 |     expect(opacities.every((value) => value === 1)).toBe(true);
+       99 |     expect(transforms.every((value) => value === 'none')).toBe(true);
+    Error: cumulative layout shift at 768px
+    expect(received).toBeLessThan(expected)
+    Expected: < 0.1
+    Received:   0.13968057002314815
+    > 137 |       expect(shift, `cumulative layout shift at ${width}px`).toBeLessThan(0.1);
+    Error: cumulative layout shift at 768px
+    expect(received).toBeLessThan(expected)
+    Expected: < 0.1
+    Received:   0.13660690827546298
+    > 137 |       expect(shift, `cumulative layout shift at ${width}px`).toBeLessThan(0.1);
+  14 failed
+  3 skipped
+  157 passed (8.9m)
+Received 16777216 of 489502756 (3.4%), 16.0 MBs/sec
+Received 155189248 of 489502756 (31.7%), 74.0 MBs/sec
+Received 318767104 of 489502756 (65.1%), 101.2 MBs/sec
+Received 469762048 of 489502756 (96.0%), 111.9 MBs/sec
+Received 489502756 of 489502756 (100.0%), 107.2 MBs/sec
+ℹ tests 567
+ℹ pass 567
+ℹ fail 0
+ℹ skipped 0
+Statements   : 80.47% ( 17126/21282 )
+Branches     : 84.85% ( 4881/5752 )
+Functions    : 84.19% ( 767/911 )
+Lines        : 80.47% ( 17126/21282 )
+Received 134217728 of 489502756 (27.4%), 128.0 MBs/sec
+Received 377487360 of 489502756 (77.1%), 180.0 MBs/sec
+Received 489502756 of 489502756 (100.0%), 183.4 MBs/sec
+20/20 checks passed. No issues detected!
+Test Suites: 6 passed, 6 total
+Tests:       51 passed, 51 total
+Received 327155712 of 489502756 (66.8%), 312.0 MBs/sec
+Received 489502756 of 489502756 (100.0%), 303.1 MBs/sec

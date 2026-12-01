@@ -1,0 +1,12 @@
+# Sanitised excerpt of Deployment verification run 46696268622 (target https://www.dominicwokorach.me).
+Received 285212672 of 489502756 (58.3%), 270.9 MBs/sec
+Received 489502756 of 489502756 (100.0%), 294.2 MBs/sec
+  ✘  7 [smoke] › tests/e2e/deployment.spec.ts:54:3 › deployed site › responsive: no horizontal overflow on a phone (811ms)
+  ✘  8 [smoke] › tests/e2e/deployment.spec.ts:54:3 › deployed site › responsive: no horizontal overflow on a phone (retry #1) (785ms)
+    Expected: <= 1
+    Received:    5
+    Expected: <= 1
+    Received:    4
+  1 failed
+  6 passed (6.0s)
+##[error]Process completed with exit code 1.

@@ -1,0 +1,288 @@
+{
+  "note": "GitHub Actions evidence for 2026-12-01. \"current\" runs were read from the GitHub API and are linked. \"historical\" runs returned HTTP 404 when re-read; deletion could not be confirmed, so no cause is attributed. Retention is 90 days and no repository code deletes runs.",
+  "current": [
+    {
+      "workflow": "CI",
+      "runNumber": 56,
+      "runId": 46693480501,
+      "attempt": 1,
+      "event": "workflow_dispatch",
+      "branch": "master",
+      "commit": "726021c6093ddce25a0b18bf86bdc44fda9dffe9",
+      "result": "failure",
+      "startedAt": "2026-12-01T16:37:45Z",
+      "completedAt": "2026-12-01T16:48:28Z",
+      "duration": "10m 43s",
+      "url": "https://github.com/domwokorach/DW-Professional/actions/runs/46693480501",
+      "jobs": [
+        {
+          "name": "Build and browser tests (Playwright, axe)",
+          "result": "failure",
+          "startedAt": "2026-12-01T16:37:50Z",
+          "completedAt": "2026-12-01T16:48:27Z",
+          "duration": "10m 37s",
+          "failedSteps": [
+            "E2E and accessibility tests"
+          ]
+        },
+        {
+          "name": "Unit, integration and component tests",
+          "result": "success",
+          "startedAt": "2026-12-01T16:37:51Z",
+          "completedAt": "2026-12-01T16:40:53Z",
+          "duration": "3m 02s",
+          "failedSteps": []
+        },
+        {
+          "name": "Build design-token package and Expo bundles",
+          "result": "success",
+          "startedAt": "2026-12-01T16:37:50Z",
+          "completedAt": "2026-12-01T16:40:17Z",
+          "duration": "2m 27s",
+          "failedSteps": []
+        },
+        {
+          "name": "Lint and type-check",
+          "result": "success",
+          "startedAt": "2026-12-01T16:37:50Z",
+          "completedAt": "2026-12-01T16:39:04Z",
+          "duration": "1m 14s",
+          "failedSteps": []
+        }
+      ]
+    },
+    {
+      "workflow": "Security",
+      "runNumber": 47,
+      "runId": 46696253687,
+      "attempt": 1,
+      "event": "workflow_dispatch",
+      "branch": "master",
+      "commit": "726021c6093ddce25a0b18bf86bdc44fda9dffe9",
+      "result": "failure",
+      "startedAt": "2026-12-01T16:51:35Z",
+      "completedAt": "2026-12-01T16:52:46Z",
+      "duration": "1m 11s",
+      "url": "https://github.com/domwokorach/DW-Professional/actions/runs/46696253687",
+      "jobs": [
+        {
+          "name": "Dependency audit",
+          "result": "failure",
+          "startedAt": "2026-12-01T16:51:39Z",
+          "completedAt": "2026-12-01T16:52:46Z",
+          "duration": "1m 07s",
+          "failedSteps": [
+            "Block on high or critical production vulnerabilities"
+          ]
+        },
+        {
+          "name": "Repository hygiene",
+          "result": "failure",
+          "startedAt": "2026-12-01T16:51:40Z",
+          "completedAt": "2026-12-01T16:51:46Z",
+          "duration": "0m 06s",
+          "failedSteps": [
+            "No private keys or cloud credentials in tracked files"
+          ]
+        },
+        {
+          "name": "Dependency review",
+          "result": "skipped",
+          "startedAt": "2026-12-01T16:51:37Z",
+          "completedAt": "2026-12-01T16:51:37Z",
+          "duration": null,
+          "failedSteps": []
+        }
+      ]
+    },
+    {
+      "workflow": "Deployment verification",
+      "runNumber": 74,
+      "runId": 46696268622,
+      "attempt": 1,
+      "event": "workflow_dispatch",
+      "branch": "master",
+      "commit": "726021c6093ddce25a0b18bf86bdc44fda9dffe9",
+      "result": "failure",
+      "startedAt": "2026-12-01T16:51:39Z",
+      "completedAt": "2026-12-01T16:52:45Z",
+      "duration": "1m 06s",
+      "url": "https://github.com/domwokorach/DW-Professional/actions/runs/46696268622",
+      "jobs": [
+        {
+          "name": "Smoke test",
+          "result": "failure",
+          "startedAt": "2026-12-01T16:51:44Z",
+          "completedAt": "2026-12-01T16:52:44Z",
+          "duration": "1m 00s",
+          "failedSteps": [
+            "Smoke tests against https://www.dominicwokorach.me"
+          ]
+        }
+      ]
+    },
+    {
+      "workflow": "CodeQL",
+      "runNumber": 43,
+      "runId": 46679671818,
+      "attempt": 2,
+      "event": "push",
+      "branch": "master",
+      "commit": "726021c6093ddce25a0b18bf86bdc44fda9dffe9",
+      "result": "success",
+      "startedAt": "2026-12-01T16:15:34Z",
+      "completedAt": "2026-12-01T16:17:13Z",
+      "duration": "1m 39s",
+      "url": "https://github.com/domwokorach/DW-Professional/actions/runs/46679671818"
+    },
+    {
+      "workflow": "CodeQL",
+      "runNumber": 35,
+      "runId": 46543228790,
+      "attempt": 2,
+      "event": "push",
+      "branch": "master",
+      "commit": "d850e532e5cbced4fc53e05ba97508c3e768a66e",
+      "result": "success",
+      "startedAt": "2026-12-01T16:18:14Z",
+      "completedAt": "2026-12-01T16:19:39Z",
+      "duration": "1m 25s",
+      "url": "https://github.com/domwokorach/DW-Professional/actions/runs/46543228790"
+    },
+    {
+      "workflow": "Accessibility",
+      "runNumber": 3,
+      "runId": 46689011026,
+      "attempt": 1,
+      "event": "workflow_dispatch",
+      "branch": "master",
+      "commit": "726021c6093ddce25a0b18bf86bdc44fda9dffe9",
+      "result": "success",
+      "startedAt": "2026-12-01T16:15:43Z",
+      "completedAt": "2026-12-01T16:17:37Z",
+      "duration": "1m 54s",
+      "tests": "24 passed, 2 skipped (axe-core against https://www.dominicwokorach.me)",
+      "url": "https://github.com/domwokorach/DW-Professional/actions/runs/46689011026"
+    }
+  ],
+  "historical": [
+    {
+      "workflow": "CI",
+      "runNumber": 54,
+      "runId": 46679671851,
+      "event": "push",
+      "branch": "master",
+      "commit": "726021c6093ddce25a0b18bf86bdc44fda9dffe9",
+      "attempt": 2,
+      "startedAt": "2026-12-01T16:14:59Z",
+      "completedAt": "2026-12-01T16:25:32Z",
+      "recordedResult": "failure",
+      "failureReason": "Playwright job failed: 12 failed, 1 flaky, 3 skipped, 158 passed (8.7m). Lint/type-check, Node tests (567/567, lines 80.47 %) and Expo jobs passed.",
+      "statement": "Original run record is no longer accessible.",
+      "evidenceSource": "gh run list / gh run view / gh run view --log-failed, captured in-session on 2026-12-01 before the record became inaccessible"
+    },
+    {
+      "workflow": "Security",
+      "runNumber": 44,
+      "runId": 46679671887,
+      "event": "push",
+      "branch": "master",
+      "commit": "726021c6093ddce25a0b18bf86bdc44fda9dffe9",
+      "attempt": 2,
+      "startedAt": "2026-12-01T16:15:32Z",
+      "completedAt": "2026-12-01T16:16:57Z",
+      "recordedResult": "failure",
+      "failureReason": "npm audit reported a critical cross-spawn advisory (GHSA-ghv9-86vm-4v8m); the secret scan matched fake AKIA test keys in tests/avatar-and-resume-admin.test.ts and tests/s3-uploads.test.ts.",
+      "statement": "Original run record is no longer accessible.",
+      "evidenceSource": "gh run list / gh run view / gh run view --log-failed, captured in-session on 2026-12-01 before the record became inaccessible"
+    },
+    {
+      "workflow": "Deployment verification",
+      "runNumber": 71,
+      "runId": 46679825358,
+      "event": "deployment_status",
+      "branch": "master",
+      "commit": "726021c6093ddce25a0b18bf86bdc44fda9dffe9",
+      "attempt": 2,
+      "startedAt": "2026-12-01T16:15:36Z",
+      "completedAt": "2026-12-01T16:17:20Z",
+      "recordedResult": "failure",
+      "failureReason": "Smoke tests against the Vercel deployment URL: 2 failed, 5 passed (root redirect, and protected routes returned 302 where [307, 308, 401, 403] was expected).",
+      "statement": "Original run record is no longer accessible.",
+      "evidenceSource": "gh run list / gh run view / gh run view --log-failed, captured in-session on 2026-12-01 before the record became inaccessible"
+    },
+    {
+      "workflow": "CI",
+      "runNumber": 45,
+      "runId": 46543229388,
+      "event": "push",
+      "branch": "master",
+      "commit": "d850e532e5cbced4fc53e05ba97508c3e768a66e",
+      "attempt": 2,
+      "startedAt": "2026-12-01T16:18:12Z",
+      "completedAt": "2026-12-01T16:37:05Z",
+      "recordedResult": "failure",
+      "failureReason": "Playwright job failed: 10 failed, 1 flaky, 3 skipped, 160 passed (9.6m). Lint/type-check, Node tests (567/567, lines 80.47 %) and Expo jobs passed. Attempt 1 (2026-12-01T00:12:17Z) failed without running tests; reason not captured.",
+      "statement": "Original run record is no longer accessible.",
+      "evidenceSource": "gh run list / gh run view / gh run view --log-failed, captured in-session on 2026-12-01 before the record became inaccessible"
+    },
+    {
+      "workflow": "Security",
+      "runNumber": 36,
+      "runId": 46543228621,
+      "event": "push",
+      "branch": "master",
+      "commit": "d850e532e5cbced4fc53e05ba97508c3e768a66e",
+      "attempt": 2,
+      "startedAt": "2026-12-01T16:18:18Z",
+      "completedAt": "2026-12-01T16:19:38Z",
+      "recordedResult": "failure",
+      "failureReason": "Jobs Repository hygiene and Dependency audit failed; failing step names were not captured for this run (same two jobs and steps as run 44 and run 47).",
+      "statement": "Original run record is no longer accessible.",
+      "evidenceSource": "gh run list / gh run view / gh run view --log-failed, captured in-session on 2026-12-01 before the record became inaccessible"
+    },
+    {
+      "workflow": "Deployment verification",
+      "runNumber": 66,
+      "runId": 46669666647,
+      "event": "deployment_status",
+      "branch": "master",
+      "commit": "d850e532e5cbced4fc53e05ba97508c3e768a66e",
+      "attempt": 2,
+      "startedAt": "2026-12-01T16:18:20Z",
+      "completedAt": "2026-12-01T16:19:55Z",
+      "recordedResult": "failure",
+      "failureReason": "Smoke test step failed; failing test names were not captured.",
+      "statement": "Original run record is no longer accessible.",
+      "evidenceSource": "gh run list / gh run view / gh run view --log-failed, captured in-session on 2026-12-01 before the record became inaccessible"
+    },
+    {
+      "workflow": "Publish design-token package",
+      "runNumber": 1,
+      "runId": 46674887413,
+      "event": "release",
+      "branch": "v1.0.1",
+      "commit": "d850e532e5cbced4fc53e05ba97508c3e768a66e",
+      "attempt": 1,
+      "startedAt": "2026-12-01T15:05:16Z",
+      "completedAt": "2026-12-01T15:05:20Z",
+      "recordedResult": "failure",
+      "failureReason": "Completed in 4 s with no steps run, the signature of a job that never started; the reason text was not captured.",
+      "statement": "Original run record is no longer accessible.",
+      "evidenceSource": "gh run list / gh run view / gh run view --log-failed, captured in-session on 2026-12-01 before the record became inaccessible"
+    },
+    {
+      "workflow": "CI, Security, CodeQL (pull requests)",
+      "runNumber": null,
+      "runId": "46682918981, 46682919233, 46682919507 (and earlier PR runs on 25f32b8, 486687a, 61b0eba, 97cabeb, 70772c1, 5d1ea36, 0178ae2)",
+      "event": "pull_request",
+      "branch": "feature/projects-3d-marquee and others",
+      "commit": "a5840b250c32f804b94e1310bf6874e669a0912d (and others)",
+      "startedAt": "2026-12-01T00:14Z to 15:45Z",
+      "recordedResult": "failure",
+      "failureReason": "Each failed within 3 to 12 seconds. The existing changelog and README record the cause as the account billing lock (\"The job was not started because your account is locked due to a billing issue\"); that wording was read from the engineering status endpoint on 2026-12-01.",
+      "statement": "Original run record is no longer accessible.",
+      "evidenceSource": "gh run list / gh run view / gh run view --log-failed, captured in-session on 2026-12-01 before the record became inaccessible"
+    }
+  ]
+}

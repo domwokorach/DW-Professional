@@ -28,6 +28,9 @@ is listed separately under "Not yet on master".
 - Jenkins build #23 evidence in the README (#27), CV-exact Employer History and
   rotating icon cards.
 - Aceternity-style 3D marquee for the Projects gallery (#31).
+- README: live GitHub Actions badges, a GitHub Actions CI/CD section with workflow
+  reference, pipeline diagram, run evidence and release verification, plus archived
+  run summaries under `docs/evidence/github-actions/`.
 - Browser-testing Jenkins stages (Playwright matrix, responsive, axe, visual,
   Lighthouse) and Expo export validation in the `Jenkinsfile`.
 
@@ -68,11 +71,18 @@ Open pull requests #13 (Jenkins CI/CD), #26, #30 (browser-testing pipeline) and
 
 ### Known issues
 
-- **GitHub Actions still does not execute.** On 2026-12-01 CI, Security, CodeQL
-  and Deployment verification fail within seconds on every checked commit
-  (billing lock); no Actions or CodeQL result exists.
+- **GitHub Actions executes again (verified 2026-12-01 ~16:15 UTC)** after the
+  billing lock was removed; earlier runs that failed within seconds were the lock.
+  On `726021c`, CodeQL and Accessibility passed, while CI (Playwright failures),
+  Security (critical `cross-spawn` advisory, secret-scan false positives on test
+  fixtures) and Deployment verification (phone-width overflow) fail for real
+  reasons. Several failed run records became inaccessible on GitHub; sanitised
+  evidence is kept in `docs/evidence/github-actions/2026-12-01/`. The `v1.0.1`
+  package publish was not rerun (registry state unverifiable).
 - **Jenkins has only built `feat/jenkins-ci-cd`.** Builds #23 and #24 both
-  succeeded on `6cbcbd6`; no Jenkins build has run on `master` or on the commits
+  succeeded on `6cbcbd6`; build #39 (2026-12-01, `70772c1`) failed at `npm ci`
+  (lockfile `minimatch` mismatch) with no tests run, and its GitHub statuses were
+  rejected with HTTP 401 (expired Jenkins token); no Jenkins build has run on `master` or on the commits
   above, and no `engineering/*` status exists on `d850e53` or `25f32b8`.
 - **`npm run lint` fails on this branch** with one error (unused import in
   `tests/jenkins-test-evidence.test.ts`) plus 39 warnings.

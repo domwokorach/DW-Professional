@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="mobile" tests="51" failures="0" errors="0" time="6.666">
+  <testsuite name="ScrollReveal" errors="0" failures="0" skipped="0" timestamp="2026-12-01T16:38:35" time="5.434" tests="6">
+    <testcase classname="__tests__/scroll-reveal.test.tsx › ScrollReveal" name="always renders its children, inside a scrolling page and on a standalone screen" time="0.022">
+    </testcase>
+    <testcase classname="__tests__/scroll-reveal.test.tsx › ScrollReveal" name="shows the content when the position cannot be measured, rather than leaving it hidden" time="0.002">
+    </testcase>
+    <testcase classname="__tests__/scroll-reveal.test.tsx › ScrollReveal" name="renders a plain view with no animation when Reduce Motion is on" time="0.003">
+    </testcase>
+    <testcase classname="__tests__/scroll-reveal.test.tsx › ScrollReveal" name="keeps the approved employment content intact while animating it" time="0.045">
+    </testcase>
+    <testcase classname="__tests__/scroll-reveal.test.tsx › native motion tokens" name="come from the shared tokens, so web and native move the same way" time="0.001">
+    </testcase>
+    <testcase classname="__tests__/scroll-reveal.test.tsx › native motion tokens" name="shares one viewport rule with the website" time="0.004">
+    </testcase>
+  </testsuite>
+  <testsuite name="shared portfolio data" errors="0" failures="0" skipped="0" timestamp="2026-12-01T16:38:41" time="0.09" tests="6">
+    <testcase classname="__tests__/data-parity.test.ts › shared portfolio data" name="lists all eight projects, identical to the website" time="0.002">
+    </testcase>
+    <testcase classname="__tests__/data-parity.test.ts › shared portfolio data" name="has no duplicate project titles" time="0">
+    </testcase>
+    <testcase classname="__tests__/data-parity.test.ts › shared portfolio data" name="only links to https project URLs" time="0.001">
+    </testcase>
+    <testcase classname="__tests__/data-parity.test.ts › shared portfolio data" name="bundles a local image for every project image the website references" time="0">
+    </testcase>
+    <testcase classname="__tests__/data-parity.test.ts › shared portfolio data" name="keeps education, achievements and social data populated" time="0.001">
+    </testcase>
+    <testcase classname="__tests__/data-parity.test.ts › shared portfolio data" name="uses safe external URLs for social links" time="0">
+    </testcase>
+  </testsuite>
+  <testsuite name="light theme contrast (WCAG AA)" errors="0" failures="0" skipped="0" timestamp="2026-12-01T16:38:41" time="0.062" tests="12">
+    <testcase classname="__tests__/theme-contrast.test.ts › light theme contrast (WCAG AA)" name="ink on cream" time="0.001">
+    </testcase>
+    <testcase classname="__tests__/theme-contrast.test.ts › light theme contrast (WCAG AA)" name="text2 on cream" time="0">
+    </testcase>
+    <testcase classname="__tests__/theme-contrast.test.ts › light theme contrast (WCAG AA)" name="text3 on cream" time="0.001">
+    </testcase>
+    <testcase classname="__tests__/theme-contrast.test.ts › light theme contrast (WCAG AA)" name="ink2 on cream" time="0">
+    </testcase>
+    <testcase classname="__tests__/theme-contrast.test.ts › light theme contrast (WCAG AA)" name="ink on card" time="0">
+    </testcase>
+    <testcase classname="__tests__/theme-contrast.test.ts › light theme contrast (WCAG AA)" name="text2 on card" time="0">
+    </testcase>
+    <testcase classname="__tests__/theme-contrast.test.ts › dark theme contrast (WCAG AA)" name="ink on cream" time="0">
+    </testcase>
+    <testcase classname="__tests__/theme-contrast.test.ts › dark theme contrast (WCAG AA)" name="text2 on cream" time="0">
+    </testcase>
+    <testcase classname="__tests__/theme-contrast.test.ts › dark theme contrast (WCAG AA)" name="text3 on cream" time="0">
+    </testcase>
+    <testcase classname="__tests__/theme-contrast.test.ts › dark theme contrast (WCAG AA)" name="ink2 on cream" time="0">
+    </testcase>
+    <testcase classname="__tests__/theme-contrast.test.ts › dark theme contrast (WCAG AA)" name="ink on card" time="0">
+    </testcase>
+    <testcase classname="__tests__/theme-contrast.test.ts › dark theme contrast (WCAG AA)" name="text2 on card" time="0.001">
+    </testcase>
+  </testsuite>
+  <testsuite name="openUrl" errors="0" failures="0" skipped="0" timestamp="2026-12-01T16:38:41" time="0.041" tests="11">
+    <testcase classname="__tests__/links.test.ts › openUrl" name="opens https://www.dominicwokorach.me" time="0.002">
+    </testcase>
+    <testcase classname="__tests__/links.test.ts › openUrl" name="opens http://example.com/a?b=1" time="0">
+    </testcase>
+    <testcase classname="__tests__/links.test.ts › openUrl" name="opens mailto:hello@example.com" time="0.001">
+    </testcase>
+    <testcase classname="__tests__/links.test.ts › openUrl" name="opens tel:+441234567890" time="0">
+    </testcase>
+    <testcase classname="__tests__/links.test.ts › openUrl" name="refuses &quot;javascript:alert(1)&quot;" time="0">
+    </testcase>
+    <testcase classname="__tests__/links.test.ts › openUrl" name="refuses &quot;data:text/html,&lt;script&gt;1&lt;/script&gt;&quot;" time="0.001">
+    </testcase>
+    <testcase classname="__tests__/links.test.ts › openUrl" name="refuses &quot;file:///etc/passwd&quot;" time="0">
+    </testcase>
+    <testcase classname="__tests__/links.test.ts › openUrl" name="refuses &quot;intent://x#Intent;end&quot;" time="0">
+    </testcase>
+    <testcase classname="__tests__/links.test.ts › openUrl" name="refuses &quot;&quot;" time="0">
+    </testcase>
+    <testcase classname="__tests__/links.test.ts › openUrl" name="refuses &quot;not a url&quot;" time="0.001">
+    </testcase>
+    <testcase classname="__tests__/links.test.ts › openUrl" name="never throws when the system cannot open the link" time="0">
+    </testcase>
+  </testsuite>
+  <testsuite name="next/image web shim: resolveSrc" errors="0" failures="0" skipped="0" timestamp="2026-12-01T16:38:41" time="0.042" tests="5">
+    <testcase classname="__tests__/next-image-shim.test.ts › next/image web shim: resolveSrc" name="requests the original instead of the f_auto,q_auto derivative" time="0">
+    </testcase>
+    <testcase classname="__tests__/next-image-shim.test.ts › next/image web shim: resolveSrc" name="leaves https://res.cloudinary.com/dkkuwmr42/image/upload/f_jpg,q_auto/v1/a.heic unchanged" time="0">
+    </testcase>
+    <testcase classname="__tests__/next-image-shim.test.ts › next/image web shim: resolveSrc" name="leaves https://res.cloudinary.com/dkkuwmr42/image/upload/v1/a.jpg unchanged" time="0">
+    </testcase>
+    <testcase classname="__tests__/next-image-shim.test.ts › next/image web shim: resolveSrc" name="leaves /projects/piggy-bank.webp unchanged" time="0">
+    </testcase>
+    <testcase classname="__tests__/next-image-shim.test.ts › next/image web shim: resolveSrc" name="leaves https://example.com/image/upload/f_auto,q_auto/a.jpg unchanged" time="0">
+    </testcase>
+  </testsuite>
+  <testsuite name="ProjectCard" errors="0" failures="0" skipped="0" timestamp="2026-12-01T16:38:35" time="6.378" tests="11">
+    <testcase classname="__tests__/ProjectCard.test.tsx › ProjectCard" name="renders a button labelled with the title and category, collapsed by default" time="0.935">
+    </testcase>
+    <testcase classname="__tests__/ProjectCard.test.tsx › ProjectCard" name="marks live projects and omits the badge for projects without a URL" time="0.007">
+    </testcase>
+    <testcase classname="__tests__/ProjectCard.test.tsx › ProjectCard" name="opens the details modal when pressed and reports the expanded state" time="0.013">
+    </testcase>
+    <testcase classname="__tests__/ProjectCard.test.tsx › ProjectCard" name="closes the modal from the close button and from the backdrop" time="0.018">
+    </testcase>
+    <testcase classname="__tests__/ProjectCard.test.tsx › ProjectCard" name="opens a project without a URL with no link actions" time="0.005">
+    </testcase>
+    <testcase classname="__tests__/ProjectCard.test.tsx › ProjectCard" name="opens the supplied https URL from the primary action" time="0.008">
+    </testcase>
+    <testcase classname="__tests__/ProjectCard.test.tsx › ProjectCard" name="never opens the unsafe URL javascript:alert(1)" time="0.009">
+    </testcase>
+    <testcase classname="__tests__/ProjectCard.test.tsx › ProjectCard" name="never opens the unsafe URL data:text/html,&lt;script&gt;1&lt;/script&gt;" time="0.007">
+    </testcase>
+    <testcase classname="__tests__/ProjectCard.test.tsx › ProjectCard" name="never opens the unsafe URL file:///etc/passwd" time="0.007">
+    </testcase>
+    <testcase classname="__tests__/ProjectCard.test.tsx › ProjectCard" name="never opens the unsafe URL intent://x#Intent;end" time="0.007">
+    </testcase>
+    <testcase classname="__tests__/ProjectCard.test.tsx › ProjectCard" name="unmounts with the modal open without errors (animation lifecycle)" time="0.007">
+    </testcase>
+  </testsuite>
+</testsuites>
