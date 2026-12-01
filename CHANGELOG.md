@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Jenkins status publisher: at build start it now says missing reports are expected while the build runs, and keeps the plain "no complete ... data" warning for finished builds; the token documentation now says "Commit statuses: Read and write" (the publisher reads existing statuses on the commit).
 - Phones: a sideways scroll-reveal no longer widens the page by about 4px at load (`main{overflow-x:clip}`); found by the Deployment verification smoke test against the protected Production deployment.
 - Experience previews: the Play/Pause button has a fixed minimum width, so the control row no longer re-wraps at 768px (layout shift 0.14 to under 0.1).
 - Dependencies: `cross-spawn` 7.0.6 to 7.1.2, clearing a critical advisory (GHSA-ghv9-86vm-4v8m) that failed the Security workflow.

@@ -385,7 +385,7 @@ pipeline {
         }
 
         // Publish sanitised results to GitHub commit statuses (engineering/jenkins*). Uses the Jenkins credential
-        // "github-status-token" (secret text, fine-grained token with only "Commit statuses: write"). A missing
+        // "github-status-token" (secret text, fine-grained token with only "Commit statuses: Read and write"). A missing
         // credential or a failed publish is reported in the log but never changes the build result, and the
         // published result is always this build's own, never an older success.
         catchError(buildResult: null, stageResult: null, message: 'Publishing Jenkins status to GitHub failed; the build result is unchanged') {
