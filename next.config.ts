@@ -1,6 +1,24 @@
 import type { NextConfig } from 'next';
+import { cspReportOnlyHeaders } from './src/lib/security-headers';
+
+const securityHeaders = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' },
+  // Keeps window.opener isolated from other sites while still allowing OAuth-style popups.
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+  // Report-only for now: reports go to /api/csp-report; enforce once real traffic shows no legitimate violations (SECURITY.md).
+  ...cspReportOnlyHeaders(),
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Don't advertise the framework in an X-Powered-By header.
+  poweredByHeader: false,
+  // Opt-in: lets CI and local test runs build into a separate folder without touching a running `next dev`.
+  // Unset (Vercel, normal development) it is the default `.next`.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   // The portfolio lives at /en-gb. Temporary (307) for now; switch to permanent once the domain
   // setup is final, since browsers cache permanent redirects indefinitely.
   async redirects() {
@@ -24,7 +42,13 @@ const nextConfig: NextConfig = {
   // reaches visitors within a day without the browser re-downloading unchanged files on every visit.
   async headers() {
     const cache = [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }];
-    return ['/images/:path*', '/hero-poses/:path*', '/draco/:path*', '/certifications/:path*'].map((source) => ({ source, headers: cache }));
+    return [
+      // Baseline hardening for every response. The camera is used by the portfolio-access attachment capture, so it
+      // stays available to this origin only. The Content-Security-Policy is report-only (see
+      // src/lib/security-headers.ts and SECURITY.md).
+      { source: '/((?!admin|api/admin).*)', headers: securityHeaders }, // admin routes get their own (stricter) headers in src/proxy.ts
+      ...['/images/:path*', '/hero-poses/:path*', '/draco/:path*', '/certifications/:path*'].map((source) => ({ source, headers: cache })),
+    ];
   },
   images: {
     // AVIF where supported (usually smaller than WebP), WebP otherwise.

@@ -1,37 +1,59 @@
 # Accessibility
 
-## Reduced motion
+Target: **WCAG 2.2 AA**. Automated tests catch a subset of issues and do **not** establish conformance. This
+document records what is tested, what was found and fixed, what is still open, and the manual checks that
+complement the automation.
 
-`prefers-reduced-motion` is read centrally in `src/config/media.ts` and respected throughout the
-site's CSS (`src/styles/*.css`) and animated components, so anyone who has turned down motion at
-the OS level sees transitions and the hero interaction scaled back or removed rather than played
-in full.
+## Automated checks
 
-## Semantic structure and labelling
+`tests/e2e/a11y.spec.ts` (Playwright + `@axe-core/playwright`, rule tags `wcag2a`, `wcag2aa`, `wcag21a`,
+`wcag21aa`, `wcag22aa`):
 
-Sections use landmark elements with `aria-labelledby` pointing at their own heading (see
-`EngineeringSection` and similarly structured sections), so assistive technology can jump straight
-to a section by name instead of reading the page linearly.
+- axe on `/en-gb`, `/privacy`, `/terms`, `/cookies`, `/accessibility`, in **light and dark** themes, on desktop
+  and a phone viewport, with `prefers-reduced-motion: reduce`.
+- Keyboard: the first Tab stop is visible and has a focus indicator.
+- External links with `target="_blank"` carry `rel="noopener"`.
+- Mobile target size (SC 2.5.8): every control is at least 24×24 CSS px, or meets the spacing exception (a 24px
+  circle centred on it touches no other target). Inline text links are exempt, as in the criterion.
+- Contrast: the design-token contrast tests in `tests/design-tokens-contrast.test.ts`.
 
-Links that open in a new tab carry an explicit `(opens in a new tab)` suffix in their accessible
-name (`aria-label`), and use `target="_blank"` with `rel="noopener"` so the accessible name, the
-visible behaviour, and the security posture of the link all agree.
+Run: `npm run build && npx playwright test --project=a11y --project=a11y-mobile` (CI mode uses `next start`).
+The same suite runs weekly against production (`accessibility.yml`).
 
-## Keyboard navigation
+## Found and fixed by these tests (2026-11-28)
 
-Interactive elements are native `<a>` and `<button>` elements wherever possible, so focus order,
-`:focus-visible` styling, and activation via keyboard come from the browser rather than from
-custom JavaScript. Focus indicators are preserved rather than suppressed with `outline: none`.
+| Finding | Fix |
+|---|---|
+| React hydration error #418 for visitors with reduced motion; React then discarded `<html data-theme>`, resetting the theme | `useReducedMotionSafe` (`src/hooks/use-reduced-motion-safe.ts`): the first client render matches the server HTML |
+| Contrast: legal eyebrow, section tag "08", Live badge | Raised opacity / darkened `--live` |
+| Label in Name (SC 2.5.3): brand button, project links, platform CTA, achievement panels, Developer ID card | Accessible names now contain the visible text |
+| `<ul>` with `role="group"` children (testimonial carousel) | Group semantics moved to the inner article |
+| Undersized carousel pagination dots (7px) | 24px hit area, same visual dot |
+| Internal link opened in a new tab without `rel` | `rel="noopener noreferrer"` |
 
-## Theming
+## Known gaps
 
-Every themed surface is implemented with the same token set in both the light and dark palettes,
-so accessibility properties such as contrast are not something that only the default theme has to
-satisfy.
+- GitHub contribution grid cells (`.gh-cell`, 17×17px) are below 24px; the test lists this one selector as a
+  documented exception. Fix: enlarge the hit area or provide an alternative control.
+- 64 ESLint warnings remain (breakdown in docs/TESTING.md); none is a jsx-a11y error.
+- Not yet covered by automation: screen-reader announcement quality, 200% zoom / 400% reflow (SC 1.4.4, 1.4.10),
+  text-spacing overrides (SC 1.4.12), the admin area and the Expo app.
 
-## Verifying changes
+## Manual testing (VoiceOver, TalkBack)
 
-There is no automated accessibility test suite in this repository yet; accessibility is checked
-manually — keyboard-only navigation, a screen reader pass, and OS-level reduced-motion and
-dark-mode toggles — before a change ships. If that changes, this document should name the tool and
-the `npm` script that runs it.
+Do this for each release that changes UI, and record results in the pull request.
+
+**VoiceOver (macOS Safari)** — `Cmd+F5` to start.
+1. Landmarks: `VO+U` → Landmarks. Expect banner, primary navigation, main, and a footer.
+2. Headings: `VO+U` → Headings. One `h1`; section headings in order.
+3. Navigate the Engineering cards with `VO+Right`: each reads number, title, description, status text and link.
+4. Press the theme toggle; confirm the label states the current theme.
+5. Open and close a dialog (résumé request); focus must move in and return to the trigger.
+
+**VoiceOver (iOS)** — Settings → Accessibility → VoiceOver. Swipe through the page; check touch targets and rotor headings.
+
+**TalkBack (Android)** — Settings → Accessibility → TalkBack. Swipe right through the page; use Reading controls →
+Headings; confirm external links announce "opens in a new tab".
+
+**Other manual checks**: keyboard only (Tab, Shift+Tab, Enter, Space, Esc); 200% browser zoom and 400% reflow at
+320px width; Windows High Contrast / forced colours; OS "Reduce motion" on and off.

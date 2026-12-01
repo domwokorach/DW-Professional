@@ -13,4 +13,4 @@ export const radius = { card: 18, pill: 999 };
 export const space = { page: 20, section: 56 };
 
 export { typography, maxScale } from './typography';
-export { spring, timing, pressScale } from './motion';
+export { spring, timing, pressScale, revealMotion } from './motion';

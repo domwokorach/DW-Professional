@@ -10,6 +10,8 @@ export default function AdminLogoutButton({ csrfToken }: { csrfToken: string }) 
     setLoggingOut(true);
     try {
       await fetch('/api/admin/logout', { method: 'POST', headers: { 'x-csrf-token': csrfToken }, credentials: 'same-origin' });
+    } catch {
+      // Offline or server error: leave the admin area anyway; the session expires on its own.
     } finally {
       window.location.assign('/admin/login');
     }

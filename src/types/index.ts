@@ -18,95 +18,34 @@ export type Period = {
   iso: string;
 };
 
-export type ExperienceImage = {
-  src: string;
-  fallbackSrc: string;
-  originalSrc: string;
-  alt: string;
-  width: number;
-  height: number;
-};
-
-export type ExperienceProject = {
-  name: string;
-  description: string;
-  /** Non-interactive public-facing notice for work that cannot be linked or demonstrated. */
-  visibility?: 'confidential' | 'professional-development';
-  /** External project or demonstration, opened in a new tab. */
-  url?: string;
-  /** Optional explicit accessible name for the external action. */
-  actionLabel?: string;
-  /** Optional visible text for the external action; defaults to "View Project". */
-  linkLabel?: string;
-  /** Optional inline demonstration. MP4 is primary; a fallback asset may also be supplied. */
-  video?: {
-    src: string;
-    fallbackSrc?: string;
-    poster?: string;
-    width: number;
-    height: number;
-  };
-  /** Optional card image with an enlarged, accessible preview. */
-  image?: ExperienceImage;
-};
-
-export type Experience = {
-  role: string;
-  company?: string;
-  /** Secondary line for entries without an employer, e.g. a career break. */
-  description?: string;
-  location?: string;
-  start: Period;
-  /** Omitted for the current role. */
-  end?: Period;
-  bullets: string[];
-  /** Heading for `projects`, e.g. "Freelance projects"; the count is added automatically. */
-  projectsLabel?: string;
-  projects?: ExperienceProject[];
-  /** Optional image gallery displayed with this role's project group. */
-  projectGallery?: ExperienceImage[];
-  /** e.g. "Full-time", "Freelance". */
-  employmentType?: string;
-  /** e.g. "Remote", "Hybrid". */
-  workplaceType?: string;
-  /** Skills shown as badges; only list skills that are genuinely part of the role. */
-  skills?: string[];
-  /** Employer/organisation website, opened in a new tab. */
-  website?: string;
-  /** Verified logo asset; used instead of `mark` when supplied. */
-  logo?: { src: string; alt: string };
-  /** Text monogram shown where no authentic logo is available, e.g. "LBG". */
-  mark?: string;
-  /** Calendar or globe icon in the circle instead of the text monogram, for periods without an employer. */
-  markIcon?: 'calendar' | 'globe';
-  /** Hides the computed duration, e.g. when the end month is not known. */
-  hideDuration?: boolean;
-  /** Short label for the timeline jump links; defaults to `role`. */
-  navLabel?: string;
-  /** Education and career breaks get their own labels instead of "Responsibilities". */
-  kind?: 'education' | 'career-break';
-  /** Overrides the heading for `bullets`, e.g. "Experience" for a career break. */
-  bulletsLabel?: string;
-  /** Overrides the aria-label for `skills`, e.g. "Transferable skills". */
-  skillsLabel?: string;
-};
-
-/** One employer holding several consecutive roles, rendered as a single expandable card. */
-export type ExperienceGroup = {
-  employer: string;
-  logo?: { src: string; alt: string };
-  mark?: string;
-  employmentType: string;
-  /** e.g. "Remote", "Hybrid". */
-  workplaceType?: string;
+/** One position. A role with no `end` is current. */
+export type CareerRole = {
+  title: string;
+  /** Omitted for entries without an employer, e.g. a career break. */
+  organisation?: string;
   location: string;
   start: Period;
   end?: Period;
-  /** Newest first. */
-  roles: Experience[];
+  bullets: string[];
+  /** A single achievements statement, shown under its own label. */
+  achievements?: string;
 };
 
-export type ExperienceItem = Experience | ExperienceGroup;
+/** One employer holding several consecutive positions, newest first. */
+export type CareerEmployer = {
+  employer: string;
+  start: Period;
+  end?: Period;
+  roles: CareerRole[];
+};
+
+export type EducationEntry = {
+  institution: string;
+  /** Years only; the approved record has no months. */
+  start: Period;
+  end: Period;
+  qualifications: string[];
+};
 
 export type Project = {
   id: string;
@@ -118,6 +57,8 @@ export type Project = {
   category: string;
   focus: string[];
   tech: string[];
+  /** Optional key features, listed in the expanded project view. */
+  features?: string[];
   /** Hides the number and category label above the title (the Live badge, if any, stays). */
   hideLabel?: boolean;
   /** Marks an entry whose details, screenshot and link are not yet available. */

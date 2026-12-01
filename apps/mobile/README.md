@@ -32,6 +32,25 @@ npm run typecheck
 | `web/` | Web-only shims and overrides that let the website's components run in the browser. |
 | `scripts/` | `sync-web-public.mjs` (copy `public/` for web) and `bake-hero-heads.mjs` (see below). |
 
+## Testing
+
+```bash
+npm run test:mobile            # from the repo root: jest-expo + React Native Testing Library, writes reports/junit/mobile.xml
+npm run check:mobile-imports   # missing imports (incl. CSS), filename casing, platform routes without a default
+npm run doctor:mobile          # expo-doctor
+```
+
+Tests live in `apps/mobile/__tests__`. Reanimated and Worklets need a native runtime that does not exist under jest, so
+`jest.setup.js` swaps them for test doubles (`test-support/reanimated-mock.js`): component behaviour, accessibility
+and data are covered, **animation timing is not**. Native end-to-end (Maestro) and device tests are not automated yet.
+
+## Expo Go and production builds
+
+Everything in `package.json` is part of Expo Go's SDK 58 runtime, so `npx expo start` works with the Expo Go app from the
+store. Expo Go passing is not the same as a standalone build passing: validate release builds separately with
+`npx expo run:ios` / `npx expo run:android` (a development build) or EAS Build. Features that would need custom native code
+(not used today) cannot run in Expo Go and would require such a build.
+
 ## Troubleshooting a launch crash
 
 `EXPO_PUBLIC_BISECT` (read in `lib/bisect.ts`) narrows down what crashes the app at launch by rendering less of it. Restart Metro with `-c` after changing it:

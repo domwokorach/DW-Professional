@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { describe, test } from 'node:test';
+import { projects } from '../src/data/projects';
+import { buildMarqueeColumns, marqueeConfig } from '../src/components/projects/marquee-config';
+
+describe('projects data', () => {
+  test('eight projects in the approved order', () => {
+    assert.deepEqual(projects.map((p) => p.title), [
+      'Telecom Customer Portal',
+      'PayFlow Acceptance Solution Platform',
+      'Detection Monitor Platform',
+      'HR Connect Dashboard',
+      'Meridian Digital Banking',
+      'The Daily Wire News',
+      'Azure DevOps Dashboard',
+      'British Streaming — Web App, iOS & Android',
+    ]);
+    assert.equal(new Set(projects.map((p) => p.id)).size, 8);
+  });
+});
+
+describe('3D marquee columns', () => {
+  const columns = buildMarqueeColumns(projects);
+  const tiles = columns.flat();
+  test('fills every column using only real screenshots of existing projects', () => {
+    assert.equal(columns.length, marqueeConfig.columns);
+    for (const t of tiles) {
+      const p = projects.find((x) => x.id === t.projectId);
+      assert.ok(p?.image, `${t.projectId} has a screenshot`);
+      assert.equal(t.src, p.image.src);
+      assert.ok(existsSync(`public${t.src}`), `${t.src} exists`);
+    }
+  });
+  test('repeated screenshots do not count as extra projects', () => {
+    const primary = tiles.filter((t) => t.primary);
+    assert.equal(primary.length, new Set(tiles.map((t) => t.projectId)).size);
+    assert.equal(primary.length, projects.filter((p) => p.image).length);
+  });
+  test('no screenshots yields no marquee', () => {
+    assert.deepEqual(buildMarqueeColumns(projects.map(({ image: _i, ...p }) => p)), []);
+  });
+});

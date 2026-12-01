@@ -15,12 +15,15 @@ DOMINIC is a production-oriented developer portfolio for Dominic Wokorach Olanya
 - Companies House-backed company suggestions using a separate imported company database.
 - Server-rendered legal, privacy, cookie and accessibility pages.
 - Hero character whose head follows the cursor (mouse) or a finger (touch), with a static forward pose under `prefers-reduced-motion`.
+- Projects shown as a centre-focused, five-card stacked carousel (circular navigation, drag/swipe, keyboard and pagination) with an accessible details dialog.
+- Employer History with expandable roles, responsibilities, challenges and achievements, plus clearly labelled **illustrative** interactive previews: a developer terminal, animated GIF/video previews, an organisational graph, four internal HTML email templates (Internal Communications, Events, News, Welcome) with desktop/mobile, source and copy views, and the Trainee departmental rotation cards.
+- GitHub contribution calendar with historical year filters.
+- Engineering section with live build, test, deployment and CI status read from trusted sources (see [Testing, CI/CD and verification](#testing-cicd-and-verification)).
 - Companion Expo app for iOS, Android and web in [apps/mobile](apps/mobile/README.md), sharing this site's content data.
-- Engineering section (`src/components/engineering`) linking to the source, CI/CD pipelines, automated tests and documentation, with its own styles in `src/styles/engineering.css`.
 
 ## Technology stack
 
-- Next.js 15 App Router, React 19 and TypeScript.
+- Next.js 16 App Router, React 19 and TypeScript.
 - Plain CSS organised by section; no Tailwind runtime.
 - Motion, React Spring and React Three Fiber for focused interaction and visual effects.
 - Prisma ORM 7 with PostgreSQL.
@@ -30,9 +33,113 @@ DOMINIC is a production-oriented developer portfolio for Dominic Wokorach Olanya
 - Argon2id password hashing and server-managed administrator sessions.
 - Expo and React Native (npm workspace in `apps/mobile`) for the companion app.
 
+<a id="jenkins-evidence"></a>
+
+## Jenkins CI/CD — engineering evidence
+
+DW-Professional is validated by a declarative Jenkins pipeline (`DW-Professional-CI`) that runs type-checking, production builds, a security audit, a containerised PostgreSQL instance, database migrations and the automated test suites as parallel quality gates, then archives the resulting artefacts.
+
+The figures below are a **point-in-time record of build #23**, not a live status badge. Jenkins runs on a private controller, so these results are published as archived evidence rather than as a live endpoint. For current status see [Testing, CI/CD and verification](#testing-cicd-and-verification) and the [live engineering status](https://www.dominicwokorach.me/api/engineering/status).
+
+![Build 23 passed](https://img.shields.io/badge/Jenkins%20build%20%2323-passed-2f9e44?style=flat-square&logo=jenkins&logoColor=white)
+![Tests 102 of 102](https://img.shields.io/badge/tests-102%2F102-2f9e44?style=flat-square)
+![Failed 0](https://img.shields.io/badge/failed-0-2f9e44?style=flat-square)
+![Skipped 0](https://img.shields.io/badge/skipped-0-2f9e44?style=flat-square)
+![Pass rate 100 percent](https://img.shields.io/badge/pass%20rate-100%25-2f9e44?style=flat-square)
+![Line coverage 83.09 percent](https://img.shields.io/badge/line%20coverage-83.09%25-1f6feb?style=flat-square)
+![Branch coverage 82.98 percent](https://img.shields.io/badge/branch%20coverage-82.98%25-1f6feb?style=flat-square)
+![Function coverage 84.54 percent](https://img.shields.io/badge/function%20coverage-84.54%25-1f6feb?style=flat-square)
+![Pipeline duration 11m 03s](https://img.shields.io/badge/pipeline-11m%2003s-57606a?style=flat-square)
+
+*Static badges recording build #23 only. They are not live CI status, and Jenkins, GitHub Actions and Vercel results are tracked independently.*
+
+### Build verification
+
+| Engineering metric | Result |
+|---|---|
+| Jenkins build | #23 |
+| Build status | Passed (`SUCCESS`) |
+| Pipeline duration | 11m 03s |
+| JUnit test duration | 1m 47s |
+| Automated tests | 102 / 102 passed |
+| Failed tests | 0 |
+| Skipped tests | 0 |
+| Test pass rate | 100% |
+| Line coverage | 83.09% (7,694 / 9,260) |
+| Branch coverage | 82.98% (1,053 / 1,269) |
+| Function coverage | 84.54% (492 / 582) |
+| Tested branch | `feat/jenkins-ci-cd` |
+| Tested commit | [`6cbcbd6`](https://github.com/domwokorach/DW-Professional/commit/6cbcbd676060259985892eac10916b3e03c5da95) |
+| Build completed | 28 November 2026, 20:07 UTC |
+
+Coverage is measured over the pipeline's own scope, which differs from the local `npm run test:coverage` scope reported in [Verified status snapshot](#verified-status-snapshot-28-november-2026). The two numbers are not comparable.
+
+### Jenkins Pipeline Graph View
+
+![Jenkins Pipeline Graph View for DW-Professional-CI build 23: sequential Tool Install, Checkout, Validate environment and Install stages, followed by two parallel quality-gate branches for web and mobile validation and for data and security validation, then Archive, a skipped Release manifest stage and successful Post Actions](docs/evidence/jenkins/pipeline-graph-view.webp)
+
+*Build #23 ran eight quality gates across two parallel branches. **Web and mobile:** web type-checking, Next.js production build, Expo type-checking and Expo web export. **Data and security:** dependency security audit, PostgreSQL container provisioning, database migrations and the automated test suites. Artefacts were archived and post-build actions completed with workspace cleanup. The conditional Release manifest stage was correctly skipped for this branch.*
+
+<details>
+<summary><strong>Per-stage timings for build #23</strong></summary>
+
+| Stage | Duration | Result |
+|---|---:|---|
+| Tool Install | 0.29s | Passed |
+| Checkout | 44s | Passed |
+| Validate environment | 17s | Passed |
+| Install | 3m 45s | Passed |
+| **Quality gates** (parallel) | **5m 17s** | **Passed** |
+| → Web typecheck | 2m 59s | Passed |
+| → Next.js build | 1m 54s | Passed |
+| → Mobile typecheck | 13s | Passed |
+| → Expo web export | 8s | Passed |
+| → Security audit | 26s | Passed |
+| → PostgreSQL container | 38s | Passed |
+| → Database migrations | 32s | Passed |
+| → Automated tests | 3m 13s | Passed |
+| Archive | 4s | Passed |
+| Release manifest | 0.29s | **Skipped** (conditional) |
+| Post Actions | 2s | Passed |
+
+Total wall-clock duration 662,963 ms (11m 03s). Running the quality gates in parallel completed 10m 13s of stage work in 5m 17s.
+
+</details>
+
+### Automated testing and test history
+
+![Jenkins test history for DW-Professional-CI: trend charts for test counts and duration across builds 18 to 23, a duration distribution chart, and a results table listing build 18 with 1 test and 1 failure in 0 ms and build 23 with 102 tests, 0 failures and 0 skips in 1 minute 47 seconds](docs/evidence/jenkins/test-history.webp)
+
+*JUnit test history recorded by Jenkins. Build #23 published 102 test results across 14 suites with no failures and no skipped tests, in 1m 47s.*
+
+#### Test execution history
+
+| Build | Total tests | Passed | Failed | Skipped | Test duration | Build result |
+|---|---:|---:|---:|---:|---|---|
+| #18 | 1 | 0 | 1 | 0 | 0 ms | Aborted |
+| #23 | 102 | 102 | 0 | 0 | 1m 47s | Passed |
+
+The two builds are **not** equivalent test suites and should not be read as a trend. Build #18 was aborted before the suites finished, so no usable JUnit report was written; the single recorded "failure" is the JUnit publisher reporting an unreadable report file, not a failing test or a code regression. Build #23 is the first build in this window to publish a complete report. The pipeline is deliberately configured with `allowEmptyResults: false` so that a missing report is surfaced as a failure rather than silently passing — which is exactly the behaviour visible in build #18.
+
+### Engineering verification
+
+- [Jenkins pipeline configuration](Jenkinsfile)
+- [Automated tests](tests/)
+- [Testing documentation](docs/TESTING.md)
+- [Deployment and status publishing](docs/DEPLOYMENT.md)
+- [Security policy](SECURITY.md)
+- [System architecture](docs/ARCHITECTURE.md)
+- [Tested commit `6cbcbd6`](https://github.com/domwokorach/DW-Professional/commit/6cbcbd676060259985892eac10916b3e03c5da95)
+- [Live engineering status endpoint](https://www.dominicwokorach.me/api/engineering/status)
+- [Professional portfolio](https://www.dominicwokorach.me/)
+
+### Verification scope
+
+These screenshots are historical Jenkins evidence from build #23 of `feat/jenkins-ci-cd` at commit `6cbcbd6`, completed 28 November 2026. A successful result verifies **that commit only** — not the `master` branch and not the code currently deployed to production. Jenkins runs on a private, locally hosted controller that is not publicly reachable; these archived screenshots and artefacts are the published record. Jenkins, GitHub Actions and Vercel results are independent of one another and are never combined into a single status.
+
 ## Prerequisites
 
-- Node.js 20.19 or newer.
+- Node.js 22 or newer (CI uses 24).
 - npm.
 - PostgreSQL only when persistence, comments, admin tools or Portfolio Access records are required.
 - Optional service accounts for Resend, Amazon S3, LinkedIn, Companies House and OpenWeather.
@@ -89,11 +196,12 @@ Open <http://localhost:3000/en-gb>. `/` redirects to the localised home route. O
 | Command | Purpose |
 |---|---|
 | `npm run dev` | Start the Next.js development server. |
-| `npm run build` | Generate icons and Prisma clients, lint/type-check through Next.js, and create the production build. |
+| `npm run build` | Generate icons and Prisma clients and create the production build. |
 | `npm start` | Serve the completed production build. |
-| `npm run typecheck` | Run TypeScript without emitting files. |
-| `npm test` | Run the automated Node/TypeScript test suite. See [TEST.md](TEST.md). |
-| `npm run test:ci` | Run the suite with coverage and write JUnit and LCOV reports to `reports/ci/`. |
+| `npm run lint` | ESLint (flat config, CLI). `npm run lint:fix` applies safe fixes. |
+| `npm run typecheck` | TypeScript for the web app and the Expo app (`typecheck:web`, `typecheck:mobile`). |
+| `npm test` | All Node/TypeScript test suites with JUnit output; `test:unit`, `test:integration`, `test:component`, `test:coverage` run parts. |
+| `npm run test:e2e` / `test:a11y` | Playwright browser and axe accessibility tests. See [docs/TESTING.md](docs/TESTING.md). |
 | `npm run package:build` | Generate the reusable design-token package from the canonical CSS source. |
 | `npm run icons` | Rebuild `src/data/stack-icons.ts` from configured Iconify identifiers. |
 | `npm run db:generate` | Generate the portfolio Prisma client. |
@@ -107,14 +215,7 @@ Open <http://localhost:3000/en-gb>. `/` redirects to the localised home route. O
 | `npm run companies:import` | Import the configured Companies House dataset. |
 | `npm run admin -- <command>` | Manage administrator accounts and sessions from the terminal. |
 
-There is no standalone `lint` script. `next build` performs the repository's configured linting and type validation; `npm run typecheck` is available for a faster TypeScript-only check.
-
-## Continuous integration
-
-- `Jenkinsfile` runs install, Prisma generation, web and mobile typechecks, a high-severity `npm audit`, the test suite with JUnit/LCOV reports, the web build and the mobile web export, then archives artefacts under `reports/ci/`.
-- `.github/workflows/ci.yml` runs install, typecheck and the production build; `publish-package.yml` publishes the design-token package.
-
-See [TEST.md](TEST.md) for test commands, database-backed tests and known issues.
+Linting runs through the ESLint CLI (`npm run lint`); `next build` no longer lints. CI runs lint, both type-checks, the tests and a production build on every pull request.
 
 ## Mobile app
 
@@ -142,6 +243,70 @@ The separate company-search schema is [prisma/company/schema.prisma](prisma/comp
 
 To create an administrator, temporarily set `ADMIN_EMAIL` and `ADMIN_PASSWORD`, apply migrations and run `npm run db:seed`. Remove the plaintext password from the environment after creation. See [docs/COMMENTS.md](docs/COMMENTS.md) for moderation details.
 
+## Testing, CI/CD and verification
+
+### Test suites
+
+| Suite | Command | What it covers | Report |
+|---|---|---|---|
+| Unit | `npm run test:unit` | Pure logic: dates and durations, content data, GitHub contributions, validation, authentication, engineering status, HTML email markup, Expo asset references. | `reports/junit/unit.xml` |
+| Component | `npm run test:component` | React components rendered in jsdom. | `reports/junit/component.xml` |
+| Integration | `npm run test:integration` | Company search, résumé flow and migrations against PostgreSQL. | `reports/junit/integration.xml` |
+| Coverage | `npm run test:coverage` | All Node suites with V8 coverage and the thresholds in `.c8rc.json`. | `reports/coverage/` |
+| Browser | `npm run test:e2e` | Playwright (Chromium and a Pixel 7 profile): navigation, carousel, dialogs, previews, themes, responsive layouts. | `reports/junit/e2e.xml`, `playwright-report/` |
+| Accessibility | `npm run test:a11y` | axe-core (WCAG 2.0–2.2 A/AA rules) in light and dark themes, touch targets, keyboard checks. | `playwright-report/` |
+| Smoke | `PLAYWRIGHT_BASE_URL=<url> npx playwright test --project=smoke` | Read-only checks against a deployed URL. | `playwright-report/` |
+
+Automated accessibility checks find only a subset of issues and are not a WCAG conformance claim; manual screen-reader review is described in [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+
+**Database-backed tests need a throwaway database.** Set `TEST_DATABASE_URL` to a PostgreSQL database that exists only for testing (they delete rows) and apply both migration sets first (see [docs/TESTING.md](docs/TESTING.md)). Without it those tests are reported as **skipped**, never as passed, and the coverage thresholds will not be met. Never point it at a real database.
+
+### Pipelines
+
+- **GitHub Actions** (`.github/workflows`): `ci.yml` (lint, type-checks, tests with coverage against a PostgreSQL service, Playwright and axe), `security.yml` (npm audit, signatures, dependency review, secret and env-file checks), `codeql.yml`, `accessibility.yml` (scheduled), `deployment-verification.yml` (smoke tests after a deployment) and `publish-package.yml`. Actions are pinned to commit SHAs and use least-privilege permissions. Dependabot (`.github/dependabot.yml`) updates npm and GitHub Actions weekly.
+- **Jenkins** (`Jenkinsfile`, job `DW-Professional-CI`): checkout, environment validation, `npm ci`, Prisma clients, parallel ESLint / web type-check / Expo type-check / dependency audit, parallel unit / component / integration suites, coverage gate, production build, parallel Playwright and Expo web export, accessibility tests, and an optional deployment smoke test. JUnit reports in `reports/junit/*.xml` are published even when a stage fails (`allowEmptyResults: false`), and reports, coverage and Playwright output are archived. Pipeline parameters: `TEST_DATABASE_URL` and `DEPLOYMENT_URL`.
+- **Vercel** deploys from Git. Nothing in this repository deploys to production automatically beyond that integration.
+
+### How results are reported
+
+The Engineering section and `/api/engineering/status` read live data (GitHub Actions, deployments, test numbers published by CI, Jenkins when configured) and never hard-code a pass. Each check is one of:
+
+| State | Meaning |
+|---|---|
+| Passed | Executed and succeeded. |
+| Failed | Executed with failures. |
+| Skipped | Not executed because of a declared condition. |
+| Running / Pending | In progress or queued. |
+| Unavailable | No data, unreachable, or the run never started (for example a billing-locked GitHub account). |
+| Stale | The result refers to an older commit or verification period. |
+
+An unavailable, skipped or stale result is never shown as passed.
+
+### Verified status snapshot (28 November 2026)
+
+![Jenkins DW-Professional-CI build 23: all pipeline stages passed and all 102 tests passing in about 11 minutes](docs/images/jenkins-build-23.webp)
+
+*Jenkins `DW-Professional-CI` build #23 (Overview): every stage passed and 102 of 102 tests passed in about 11 minutes. This run built the `feat/jenkins-ci-cd` branch at `6cbcbd6`, not `feat/github-activity`. Full evidence: [Jenkins CI/CD — engineering evidence](#jenkins-evidence).*
+
+![Jenkins DW-Professional-CI job page: build list, last successful artifacts, test result trend from build 18 to 23 and the Stage View with per-stage timings](docs/images/jenkins-dashboard.webp)
+
+*The `DW-Professional-CI` job page: the build list (#23 on 28 November, #18 on 27 November), the last successful build's archived artifacts (build and coverage summaries, `junit.xml`, `lcov.info`, build logs, the Next.js build, the Expo web export, `npm-audit.json` and `test-summary.json`), the Test Result Trend from #18 to #23, and the Stage View with average and per-stage timings for the 18-stage pipeline (about 11 minutes end to end).*
+
+Point-in-time results with their sources. The live Engineering section is the source of truth; treat anything older than the latest commit as stale.
+
+| Check | Result | Source |
+|---|---|---|
+| TypeScript (web and Expo), ESLint | Passed; ESLint 0 errors, 66 warnings | Local run, branch `feat/github-activity` |
+| Node test suites | 149 passed, 0 failed, 0 skipped (with a throwaway PostgreSQL database) | Local `npm run test:coverage` |
+| Coverage (c8, `src/**`) | 16.9% lines, 65.6% branches, 36.4% functions; thresholds met | Local `npm run test:coverage` |
+| `npm audit` / `npm audit --omit=dev` / signatures | 0 vulnerabilities; signatures verified | Local run |
+| Jenkins `DW-Professional-CI` #23 | SUCCESS (about 11 min), 102 of 102 tests passed, 0 skipped, with a PostgreSQL container; line coverage 83.09% on that pipeline's own scope | Jenkins build records; ran `feat/jenkins-ci-cd` at `6cbcbd6`, not this branch |
+| GitHub Actions and CodeQL | **Unavailable**: jobs did not start (GitHub account billing lock), so nothing was tested there | GitHub run annotations |
+| Production smoke tests | 7 of 7 passed | `smoke` project against the live site |
+| Production Web Vitals | One sample: desktop LCP 308 ms, CLS 0.033; mobile LCP 200 ms, CLS 0.029 | Headless Chromium, local network |
+
+Not covered by any result above: iOS and Android device testing, Lighthouse, Firefox and WebKit, and manual screen-reader review.
+
 ## Production build
 
 ```bash
@@ -162,7 +327,7 @@ Never expose Prisma Studio, administrator scripts, database URLs or long-lived A
 
 ```text
 /
-├── .github/workflows/       Release-driven package publishing automation
+├── .github/workflows/       CI, security, CodeQL, accessibility, deployment verification and package publishing
 ├── docs/                    Operational guides for comments, company data and S3
 ├── apps/
 │   └── mobile/              Expo app for iOS, Android and web (see its README)
@@ -185,9 +350,7 @@ Never expose Prisma Studio, administrator scripts, database URLs or long-lived A
 │   ├── styles/              Global tokens and section-scoped CSS
 │   ├── types/               Shared domain types
 │   └── views/               Route-level page compositions
-├── tests/                   Automated tests (see TEST.md)
-├── Jenkinsfile              Jenkins CI pipeline
-├── TEST.md                  Test commands, coverage and CI behaviour
+├── tests/                   Automated tests
 ├── COPYRIGHT.md             Ownership and third-party copyright boundaries
 ├── DESIGN.md                Design-system and component conventions
 ├── LICENSE.md               Repository licence and third-party notice
@@ -224,12 +387,11 @@ Security controls reduce risk but are not a certification. Review dependencies, 
 - Put reusable interaction primitives in `src/components/ui`; keep feature-specific UI beside its section.
 - Put shared hooks in `src/hooks`, static content in `src/data`, operational configuration in `src/config`, and server integrations in `src/lib` with a `.server.ts` suffix.
 - Use existing CSS tokens instead of adding near-duplicate colours, radii or shadows. See [DESIGN.md](DESIGN.md).
-- Run `npm run typecheck` and `npm run build` before submitting changes.
+- Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` before submitting changes. See [CONTRIBUTING.md](CONTRIBUTING.md).
 - Update privacy and setup documentation whenever a change affects data collection, storage, third parties or environment variables.
 
 ## Additional documentation
 
-- [TEST.md](TEST.md) — test commands, test files and CI pipelines.
 - [DESIGN.md](DESIGN.md) — visual language and reusable UI conventions.
 - [COPYRIGHT.md](COPYRIGHT.md) — ownership and third-party copyright boundaries.
 - [PRIVACY.md](PRIVACY.md) — implemented data flows and documentation boundaries.
@@ -237,6 +399,8 @@ Security controls reduce risk but are not a certification. Review dependencies, 
 - [docs/COMMENTS.md](docs/COMMENTS.md) — comments, moderation and administrator setup.
 - [docs/COMPANIES.md](docs/COMPANIES.md) — company dataset and search setup.
 - [docs/S3_SETUP.md](docs/S3_SETUP.md) — private attachment storage.
+- [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) — contribution workflow and vulnerability reporting.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md), [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — engineering documentation.
 
 ## Packages and releases
 

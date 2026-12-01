@@ -35,7 +35,7 @@ export function AboutSection() {
         ))}
         <Text style={[styles.quote, { color: t.ink2 }]}>“From the database to the last pixel.”</Text>
       </Card>
-      <SectionTag num="07" label="TESTIMONIALS" />
+      <SectionTag num="08" label="TESTIMONIALS" />
       <View style={{ gap: 14 }}>
         {testimonials.map((q) => (
           <Card key={q.id}>

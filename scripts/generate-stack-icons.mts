@@ -1,16 +1,18 @@
-// Extracts only the icons used by src/data/core-tech.ts, contact.ts and social.ts into a small offline module of
+// Extracts only the icons used by src/data/core-tech.ts, contact.ts, social.ts and brand-icons.ts into a small offline module of
 // ready-to-render SVG data, so icons are in the server HTML, nothing is fetched from
 // the Iconify API, and whole icon sets never reach the bundle.
 // Fails loudly if any icon id doesn't exist. Run: npm run icons
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
-import { getIconData, iconToSVG } from '@iconify/utils';
+import { getIconData, iconToSVG } from "@iconify/utils";
+import type { IconifyJSON } from "@iconify/types";
 import { coreTechGroups } from '../src/data/core-tech.ts';
 import { contactInfo } from '../src/data/contact.ts';
 import { socialLinks } from '../src/data/social.ts';
+import { brandIcons } from '../src/data/brand-icons.ts';
 
 const require = createRequire(import.meta.url);
-const sets: Record<string, any> = {
+const sets: Record<string, IconifyJSON> = {
   'simple-icons': require('@iconify-json/simple-icons/icons.json'),
   tabler: require('@iconify-json/tabler/icons.json'),
   logos: require('@iconify-json/logos/icons.json'),
@@ -19,7 +21,9 @@ const sets: Record<string, any> = {
 const out: Record<string, { viewBox: string; body: string }> = {};
 const missing: string[] = [];
 const coreTech = coreTechGroups.flatMap((g) => g.items);
-for (const { icon } of [...coreTech, ...contactInfo, ...socialLinks]) {
+// Engineering brand marks are plain ids, so they are wrapped to match the { icon } shape of the data files.
+const brandMarks = Object.values(brandIcons).map((icon) => ({ icon }));
+for (const { icon } of [...coreTech, ...contactInfo, ...socialLinks, ...brandMarks]) {
   if (out[icon]) continue;
   const [prefix, name] = icon.split(':');
   const set = sets[prefix];

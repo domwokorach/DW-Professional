@@ -32,6 +32,12 @@ export function isPrivateAddress(ip: string): boolean {
   const v6 = ip.toLowerCase();
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v6);
   if (mapped) return isPrivateAddress(mapped[1]);
+  // URL parsing and DNS normalise a mapped address to hex groups ("::ffff:7f00:1" for 127.0.0.1); judge the IPv4 inside.
+  const hex = /^::(?:ffff:)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(v6);
+  if (hex) {
+    const [hi, lo] = [parseInt(hex[1], 16), parseInt(hex[2], 16)];
+    return isPrivateAddress(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+  }
   return (
     v6 === '::' || v6 === '::1' || v6.startsWith('fc') || v6.startsWith('fd') || /^fe[89ab]/.test(v6) ||
     v6.startsWith('ff') || v6.startsWith('64:ff9b:') || v6.startsWith('2001:db8')

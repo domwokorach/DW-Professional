@@ -1,0 +1,33 @@
+{
+  "all": true,
+  "src": [
+    "src"
+  ],
+  "include": [
+    "src/**/*.{ts,tsx}"
+  ],
+  "exclude": [
+    "src/**/*.d.ts",
+    "src/**/*.css",
+    "src/data/*.generated.*",
+    "src/components/animate-ui/**",
+    "src/components/ui/**"
+  ],
+  "extension": [
+    ".ts",
+    ".tsx"
+  ],
+  "reportsDir": "reports/coverage",
+  "reporter": [
+    "text-summary",
+    "html",
+    "lcov",
+    "json-summary"
+  ],
+  "excludeAfterRemap": true,
+  "check-coverage": true,
+  "lines": 80,
+  "statements": 80,
+  "functions": 80,
+  "branches": 80
+}

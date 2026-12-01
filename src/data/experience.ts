@@ -1,4 +1,4 @@
-import type { Experience, ExperienceItem, Period } from '@/types';
+import type { CareerEmployer, CareerRole, EducationEntry, Period } from '@/types';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -8,281 +8,151 @@ const p = (mmYyyy: string): Period => {
   return { label: `${MONTHS[Number(mm) - 1]} ${yyyy}`, iso: `${yyyy}-${mm}` };
 };
 
-// Newest first.
-export const experiences: ExperienceItem[] = [
+/**
+ * Approved professional experience, in the approved reading order. Dates overlap where the real periods overlap
+ * (Freelance, Professional Development, Sky and the career break); they are never adjusted to hide that.
+ * A role with no `end` is current. A `roles` entry is one employer holding several positions, newest first.
+ */
+export const experience: (CareerRole | CareerEmployer)[] = [
   {
-    role: 'Freelance Software Engineer',
-    navLabel: 'Freelance',
-    mark: 'FR',
-    company: 'Freelance',
-    employmentType: 'Self-employed',
-    workplaceType: 'Remote',
-    location: 'London Area, United Kingdom',
+    title: 'Freelance Software Developer',
+    organisation: 'Freelance',
+    location: 'London',
     start: p('01/2024'),
     bullets: [
-      'Built modern, responsive web applications using React, TypeScript, Next.js and JavaScript, focusing on accessibility, performance and intuitive user experiences.',
-      'Developed an AI-powered job tracking application designed to simplify job application management and improve workflow organisation.',
-      'Worked on booking systems, weather dashboards, property platforms and project management applications, translating practical requirements into functional, user-friendly interfaces.',
-      'Created reusable React components and maintainable front-end architectures to support scalable application development.',
-      'Applied responsive design, accessibility best practices and performance optimisation techniques across different web projects.',
+      'Build accessible, responsive frontend applications focused on performance and usability.',
+      'Developed project management and news applications to improve workflow visibility and content navigation.',
     ],
-    skills: ['React', 'TypeScript', 'JavaScript', 'Next.js', 'Frontend Development', 'Responsive Web Design', 'Accessibility', 'UI/UX Design', 'Component Architecture', 'AI Integration', 'Performance Optimisation', 'Software Engineering'],
-    projectsLabel: 'Freelance projects',
-    projects: [
-      { name: 'British Streaming', description: 'Developed a modern, responsive entertainment streaming web application featuring a cinematic interface for discovering films and television series, with trending content, popular titles and organised media collections.', url: 'https://british-streaming.vercel.app/', linkLabel: 'View Project — British Streaming', actionLabel: 'View Project — British Streaming (opens in a new tab)' },
-      { name: 'Neurodivergents Take A Stand (NDS): Accessible Homepage Redesign', description: 'An accessible homepage redesign concept for Neurodivergents Take A Stand, a UK charity supporting neurodivergent people navigating employment tribunals. The project focuses on clear content structure, accessible navigation, readability and responsive user experience.', url: 'https://ndshomepagedemo.wordpress.com/accessible-homepage-mockup/', linkLabel: 'View Live Project' },
-      { name: 'Modern News Web Application', description: 'Built a responsive news interface focused on accessible story presentation and intuitive navigation.', url: 'https://the-daily-wire-two.vercel.app/' },
-      { name: 'Air Quality & Weather Forecasting', description: 'Built a Next.js environmental dashboard using D3.js and OpenWeather APIs for real-time air-quality and weather monitoring.', url: 'https://air-quality-weather-forecasting.vercel.app/en' },
-      { name: 'AI Application Jobs', description: 'Built an AI-assisted Next.js and TypeScript platform that improved organisation and tracking of application activities.', url: 'https://ai-application-jobs-special-27ax.vercel.app/' },
-      { name: 'JIRA Project Management System', description: 'Developed a project management application that enhanced task organisation and workflow visibility.', url: 'https://jiraprojectmanagementsystem.vercel.app/' },
-      { name: 'Coding Assessment', description: 'Completed software engineering coding assessments and technical challenges, demonstrating practical problem-solving, debugging, and development skills.', url: 'https://coding-challenege-assessment.vercel.app/' },
-      { name: 'Software Engineer Workspace', description: 'Built a developer-focused workspace to support software engineering tasks, project organisation, and efficient development workflows.', url: 'https://workspace-teams-seven.vercel.app/login' },
+    achievements: 'Built Detection Monitor for UK transaction monitoring and AML investigations, Workspace Team with GitHub integration, Software Engineer Workspace and HR Connect (HR dashboard).',
+  },
+  {
+    title: 'Professional Development',
+    location: 'London',
+    start: p('09/2024'),
+    end: p('01/2026'),
+    bullets: [
+      'Completed frontend and full-stack development courses covering APIs, databases and software testing.',
+      'Used coding challenges to debug technical issues and improve application maintainability.',
+      'Earned Codecademy certifications in software development.',
     ],
   },
   {
-    role: 'Software Engineer',
-    navLabel: 'Sky',
-    mark: 'Sky',
-    logo: { src: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1794310779/Full%20Stack%20Developer/Sky_50x50_io5fjd.jpg', alt: 'Sky logo' },
-    company: 'Sky',
-    employmentType: 'Full-time',
-    workplaceType: 'Hybrid',
-    location: 'London Area, United Kingdom',
+    title: 'Software Engineer (Placement)',
+    organisation: 'Sky',
+    location: 'Osterley, London',
     start: p('06/2024'),
     end: p('08/2024'),
     bullets: [
-      'Developed Python-based features for catalogue, pricing and billing systems, contributing to backend application functionality.',
-      'Integrated REST APIs with AWS-based microservices, gaining practical experience with distributed systems and service communication.',
-      'Worked with Docker, Kubernetes and CI/CD pipelines, gaining exposure to modern software deployment practices.',
-      'Collaborated within an Agile development environment, gaining hands-on experience with professional software engineering workflows.',
-    ],
-    skills: ['Python', 'AWS', 'REST APIs', 'Microservices', 'Docker', 'Kubernetes', 'Jenkins', 'CI/CD Pipelines', 'Agile Development'],
-    projectsLabel: 'Work Learning',
-    projects: [
-      { name: 'Analysis — Technical Analyst', description: 'Requirements, dependencies, system understanding and impact analysis.' },
-      { name: 'Design', description: 'Technical design, solution planning and implementation preparation.' },
-      { name: 'Testing & Integration', description: 'E2E testing, Jenkins, CI/CD pipelines and cross-service validation.' },
-      { name: 'Deployment', description: 'Build/release workflows, deployment pipelines and environment checks.' },
-      { name: 'Testing', description: 'Regression testing, functional validation and release confidence.' },
-      { name: 'Maintenance', description: 'Feature requests, issue reporting, stakeholder feedback and ongoing support.' },
-    ],
-    projectGallery: [
-      {
-        src: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1783168000/BSL_Dominic_Day_11_6_wp2ekp.jpg',
-        fallbackSrc: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1783168000/BSL_Dominic_Day_11_6_wp2ekp.jpg',
-        originalSrc: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1783168000/BSL_Dominic_Day_11_6_wp2ekp.jpg',
-        alt: 'Two colleagues discussing work at computers in an office.',
-        width: 4190,
-        height: 2775,
-      },
-      {
-        src: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1783168000/BSL_Dominic_Day_16_95_rmoy4j.jpg',
-        fallbackSrc: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1783168000/BSL_Dominic_Day_16_95_rmoy4j.jpg',
-        originalSrc: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1783168000/BSL_Dominic_Day_16_95_rmoy4j.jpg',
-        alt: 'A visitor speaking with a colleague in a bright workspace.',
-        width: 3952,
-        height: 2618,
-      },
-      {
-        src: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1783168000/BSL_Dominic_Day_3_94_wt7pck.jpg',
-        fallbackSrc: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1783168000/BSL_Dominic_Day_3_94_wt7pck.jpg',
-        originalSrc: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1783168000/BSL_Dominic_Day_3_94_wt7pck.jpg',
-        alt: 'Two colleagues walking and talking outside an office building.',
-        width: 3214,
-        height: 2129,
-      },
+      'Developed Python, React and TypeScript components for catalogue, pricing and billing; participated in Agile development, code reviews and mock testing.',
+      'Integrated REST APIs with AWS-hosted microservices to improve data exchange between business applications.',
+      'Demonstrated working components and automated workflows; gained Docker, Kubernetes and CI/CD experience.',
     ],
   },
   {
-    kind: 'career-break',
-    role: 'Travel Specialist',
-    navLabel: 'Travel',
-    markIcon: 'globe',
-    description: 'Career Break',
-    employmentType: 'Career Break',
-    workplaceType: 'Remote',
-    location: 'International',
+    title: 'Career Break — Travel and Personal Development',
+    location: 'North America and South Asia',
     start: p('01/2022'),
     end: p('06/2024'),
-    bulletsLabel: 'Experience',
-    skillsLabel: 'Transferable skills',
-    bullets: [
-      'Travelled internationally, experiencing diverse cultures and environments while developing adaptability, independence and cross-cultural communication skills.',
-      'Strengthened problem-solving, organisation and decision-making skills through planning and navigating unfamiliar destinations.',
-      'Developed a broader global perspective and greater confidence working with people from different backgrounds.',
-      'Maintained an interest in software engineering and continued developing technical knowledge and skills throughout the career break.',
-    ],
-    skills: ['Adaptability', 'Communication', 'Problem Solving', 'Organisation', 'Independent Learning', 'Cross-cultural Communication'],
+    bullets: ['Maintained technical knowledge through self-directed learning while travelling internationally.'],
   },
   {
     employer: 'Lloyds Banking Group',
-    mark: 'LBG',
-    logo: { src: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1794310779/Full%20Stack%20Developer/Lloyds_Banking_Group_50x50_sregtq.jpg', alt: 'Lloyds Banking Group logo' },
-    employmentType: 'Full-time',
-    workplaceType: 'Remote',
-    location: 'London Area, United Kingdom',
-    start: p('11/2014'),
+    start: p('10/2014'),
     end: p('01/2020'),
     roles: [
       {
-        role: 'Senior Software Engineer',
-        location: 'London Area, United Kingdom',
+        title: 'Frontend Developer',
+        location: 'London Bridge',
         start: p('09/2018'),
         end: p('01/2020'),
         bullets: [
-          'Developed accessible, responsive web applications and reusable UI components for enterprise banking platforms, supporting consistent user experiences.',
-          'Improved frontend usability and maintainability through component-based development, responsive design and accessibility best practices.',
-          'Collaborated with cross-functional teams in an Agile environment to deliver and maintain digital banking solutions.',
-        ],
-        skills: ['Software Engineering', 'Responsive Web Design', 'Accessibility', 'Frontend Development', 'UI Components', 'Agile Development'],
-        projectsLabel: 'Work projects',
-        projects: [
-          {
-            name: 'Web Accessibility on Banking',
-            description: 'Accessible digital banking interfaces and inclusive frontend experiences.',
-            url: 'https://res.cloudinary.com/dkkuwmr42/video/upload/v1791742187/lbg-dw_1_zmh5gs.mp4',
-            video: {
-              src: 'https://res.cloudinary.com/dkkuwmr42/video/upload/v1791742187/lbg-dw_1_zmh5gs.mp4',
-              poster: 'https://res.cloudinary.com/dkkuwmr42/video/upload/so_0,f_jpg,q_auto/v1791742187/lbg-dw_1_zmh5gs.jpg',
-              width: 1280,
-              height: 676,
-            },
-          },
-          {
-            name: 'Innovation Community',
-            description: 'Conference facilitation, graph-based visual work, web construction and innovation collaboration.',
-            visibility: 'confidential',
-          },
-          { name: 'Innovation X', description: 'Team values, KPIs, internal innovation and search/frontend experience.', visibility: 'confidential' },
-          { name: 'Applied Technology and Strategy Team', description: 'Prototype showcases, emerging technology and applied innovation.', visibility: 'confidential' },
-          {
-            name: 'Banner Design for Early Careers',
-            description: 'LBG campaign/banner design supporting student, apprenticeship and early-career engagement.',
-            image: {
-              src: 'https://res.cloudinary.com/dkkuwmr42/image/upload/f_auto,q_auto/v1790087347/IC_conference_dmmrsr.heic',
-              fallbackSrc: 'https://res.cloudinary.com/dkkuwmr42/image/upload/f_jpg,q_auto/v1790087347/IC_conference_dmmrsr.jpg',
-              originalSrc: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1790087347/IC_conference_dmmrsr.heic',
-              alt: 'Early Careers campaign banner design supporting student, apprenticeship and graduate engagement at LBG.',
-              width: 4032,
-              height: 3024,
-            },
-          },
+          'Developed and maintained the Innovation Community event platform supporting innovation programmes and employee engagement.',
+          'Improved accessibility through WCAG 2.1 AA interfaces and reduced duplicated development effort using reusable design-system components.',
+          'Improved information access for 300+ students and candidates (database records); components adopted across multiple projects reduced duplication and accelerated Agile feature delivery.',
         ],
       },
       {
-        role: 'Architecture, Methodology & Innovation — Applied Technology',
-        location: 'London Area, United Kingdom',
+        title: 'Web Developer, Innovation, Architecture and Strategy',
+        location: 'London Bridge',
         start: p('03/2016'),
         end: p('09/2018'),
         bullets: [
-          'Contributed to technology innovation projects, exploring Python automation, D3, Neo4j graph databases and AI-powered search prototypes.',
-          'Designed and developed digital banking concepts, combining software engineering with UX/UI design to explore new customer experiences.',
-          'Investigated emerging technologies and technical approaches, applying problem-solving and prototyping skills to digital transformation initiatives.',
-        ],
-        skills: ['Python', 'D3.js', 'Neo4j', 'Graph Databases', 'AI Prototyping', 'UI/UX Design', 'Technology Innovation', 'Digital Transformation'],
-        projectsLabel: 'Work projects',
-        projects: [
-          { name: 'Data Analytics, Data Science & Machine Learning', description: 'Python foundations supporting backend, data-analysis, data-science and machine-learning understanding.', visibility: 'confidential' },
-          { name: 'Innovation X Team', description: 'Neo4j-backed internal search, API/JSON workflows, CSS3/Sass interface improvements and toolbar UI icons.', visibility: 'confidential' },
-          { name: 'Programming Languages & Technical Development', description: 'Continuous technical learning supporting progression toward advanced frontend and software-engineering responsibilities.', visibility: 'professional-development' },
-          { name: 'UI/UX — Piggy Bank Web Application', description: "Prototype for parent-managed children's finances, financial education and stakeholder presentation.", visibility: 'confidential' },
-          { name: 'Internal AI Chatbot Prototype', description: 'Conversational interface concept helping colleagues find authorised internal HR, payroll, annual-leave and workplace information more efficiently.', visibility: 'confidential' },
+          'Designed accessible UI components, functional icons, design-system elements and UX prototypes for internal applications and youth-focused banking concepts.',
+          'Created an interactive organisational map to simplify intranet navigation and help colleagues locate departments, teams, HR contacts and line managers.',
+          'Improved internal knowledge discovery and streamlined manual processes through Python automation, Neo4j graph database initiatives and AI-powered search prototypes.',
         ],
       },
       {
-        role: 'UI Transformation',
-        location: 'London Area, United Kingdom',
+        title: 'Software Engineer',
+        location: 'Moorgate, London',
         start: p('03/2015'),
-        end: p('09/2016'),
+        end: p('03/2016'),
         bullets: [
-          'Developed and maintained frontend interfaces for digital banking platforms, supporting reliable and responsive user experiences.',
-          'Built reusable UI components to support consistent interface design and simplify ongoing application maintenance.',
-          'Investigated and resolved frontend technical issues, contributing to improved application performance, usability and responsiveness.',
-        ],
-        skills: ['Responsive Web Design', 'User Interface Design', 'HTML', 'CSS', 'Frontend Development', 'Component Development', 'Performance Optimisation'],
-        projectsLabel: 'Work projects',
-        projects: [
-          { name: 'UI Delivery and Transformation', description: 'Frontend testing, Jenkins/Git workflows, debugging, defect investigation and release validation for digital banking changes.', visibility: 'confidential' },
-          { name: 'HTML Email', description: 'Internal HTML email template development and communication support across Lloyds Banking Group.', visibility: 'confidential' },
+          'Developed reusable, accessible UI components for Lloyds and Halifax across desktop, tablet and mobile; participated in daily stand-ups and sprint planning.',
+          'Resolved defects using command-line Git, browser DevTools, code reviews and testing. Worked with DevOps to validate Jenkins builds and assess release risks.',
+          'Improved application quality and maintainability; supported weekly CI/CD production releases within a group serving 10 million+ online customers and 4.5 million mobile users.',
         ],
       },
       {
-        role: 'Trainee Digital Transformation',
-        location: 'City of London, United Kingdom',
-        start: p('11/2014'),
+        title: 'Trainee Digital Transformation',
+        location: 'Moorgate, London',
+        start: p('10/2014'),
         end: p('03/2015'),
         bullets: [
-          'Began my software engineering career through an apprenticeship, gaining practical experience in software development and enterprise technology environments.',
-          'Explored DevOps practices, mobile application development and digital transformation, developing foundational technical knowledge.',
-          'Strengthened problem-solving, technical troubleshooting and collaborative working skills through hands-on learning and development activities.',
-        ],
-        skills: ['Problem Solving', 'DevTools', 'DevOps', 'Mobile Application Development', 'Technical Troubleshooting', 'Digital Transformation'],
-        projectsLabel: 'Work Trainee',
-        projects: [
-          { name: 'HR', description: 'Shadowing and organisational learning across HR and business operations.' },
-          { name: 'Mobile Engineering', description: 'Exposure to iOS, Android, Touch ID, Apple Pay, authentication and mobile banking workflows.' },
-          { name: 'UI Delivery and Transformation', description: 'The trainee rotation that most closely matched my interests and helped shape my move into UI/frontend work.' },
-          { name: 'DevOps', description: 'Exposure to testing, release workflows, collaboration and software delivery processes.' },
+          'Completed an engineering apprenticeship across HR, DevOps, Mobile Engineering and Software Engineering, gaining practical team experience.',
+          'Explored career pathways through team projects, practical learning and colleague feedback.',
+          'Identified software engineering as the best fit for my skills, progressing into a Software Engineer role.',
         ],
       },
     ],
-  },
-  {
-    role: 'Career Development',
-    navLabel: 'Leonard Cheshire',
-    logo: { src: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1794311012/Full%20Stack%20Developer/Leonard_Cheshire_Disability_50x50_lgtwas.jpg', alt: 'Leonard Cheshire Disability logo' },
-    company: 'Leonard Cheshire Disability',
-    employmentType: 'Indirect Contract',
-    workplaceType: 'Remote',
-    location: 'Greater London, England, United Kingdom',
-    start: p('09/2013'),
-    end: p('05/2014'),
-    bullets: [
-      'Completed a structured career development programme focused on strengthening professional skills and preparing for a career in the technology industry.',
-      'Developed foundational knowledge of technical support, responsive web design and digital technologies.',
-      'Strengthened communication, problem-solving and organisational skills through professional development activities.',
-      'Built confidence, technical awareness and workplace readiness, establishing a foundation for progression into software engineering and digital transformation.',
-    ],
-    skills: ['Technical Support', 'Employee Training', 'Responsive Web Design', 'Communication', 'Problem Solving'],
-  },
-  {
-    role: 'Web Development Training',
-    navLabel: 'Lion Web Vision',
-    mark: 'LWV',
-    company: 'Lion Web Vision',
-    website: 'https://www.lionwebvision.com',
-    employmentType: 'Contract',
-    workplaceType: 'On-site',
-    location: 'West Ham, East London',
-    start: p('08/2013'),
-    end: p('09/2013'),
-    bullets: [
-      'Gained hands-on experience developing, updating and maintaining WordPress websites, building foundational skills in web development and content management.',
-      'Applied HTML and CSS to create and customise web pages, focusing on responsive layouts, usability and consistent presentation across devices.',
-      'Developed practical knowledge of website deployment, maintenance and troubleshooting within a professional web development environment.',
-      'Strengthened technical problem-solving skills and gained practical experience with web development workflows, establishing a foundation for further progression in software engineering.',
-    ],
-    skills: ['WordPress', 'HTML', 'CSS', 'Responsive Web Design', 'Content Management', 'Website Maintenance', 'Technical Troubleshooting'],
   },
 ];
 
-/** Academic qualifications, shown in their own subsection rather than as employment. */
-export const education: Experience[] = [
+/** Volunteer experience before the Lloyds Banking Group apprenticeship. */
+export const earlierExperience: CareerRole[] = [
   {
-    kind: 'education',
-    role: 'Ealing, Hammersmith & West London College',
-    navLabel: 'Education',
-    logo: { src: 'https://res.cloudinary.com/dkkuwmr42/image/upload/v1794311336/Full%20Stack%20Developer/Ealing_Hammersmith_West_London_College_50x50_dqvat2.jpg', alt: 'Ealing, Hammersmith & West London College logo' },
-    description: 'Education',
-    employmentType: 'Full-time',
-    workplaceType: 'On-site',
-    location: 'Hammersmith, London',
-    start: p('09/2005'),
-    end: p('05/2009'),
+    title: 'Career Development (Volunteer)',
+    organisation: 'Leonard Cheshire',
+    location: 'Vauxhall, London (Remote)',
+    start: p('09/2013'),
+    end: p('05/2014'),
     bullets: [
-      'BTEC National Diploma — Level 3 — DMM (104 UCAS points).',
-      'BTEC First Diploma — Merit.',
-      'GNVQ Foundation — Distinction.',
+      'Volunteered while completing IT support and web design training with employment adviser support.',
+      'Improved my CV and practised mock interviews and the STAR technique with Lloyds Banking Group.',
+      'Passed apprenticeship assessments and a face-to-face interview, securing a Lloyds Banking Group apprenticeship.',
     ],
   },
+  {
+    title: 'Web Development Training (Volunteer)',
+    organisation: 'Lion Web Vision',
+    location: 'West Ham, London',
+    start: p('08/2013'),
+    end: p('09/2013'),
+    bullets: [
+      'Developed responsive WordPress layouts for a school in Brazil using HTML, CSS, images and content within a small development team.',
+      'Researched WordPress setup, independently created three design concepts and refined the selected layout with manager feedback.',
+      'Delivered the selected website for live preview, improving usability and gaining practical development experience.',
+    ],
+  },
+];
+
+/** Academic qualifications. The approved record gives years only, so no months are shown. */
+export const education: EducationEntry[] = [
+  {
+    institution: 'Hammersmith & West London College',
+    start: { label: '2005', iso: '2005' },
+    end: { label: '2009', iso: '2009' },
+    qualifications: ['BTEC National Diploma (MMP)', 'BTEC First Diploma (M)', 'GNVQ (M)'],
+  },
+];
+
+/**
+ * Certification titles from the approved profile. The HackerRank certificates are also held, with issue dates and
+ * credential links, in certifications.generated.json (shown by the Certifications section). No credential links
+ * or dates are recorded here for Codecademy or TypeScript, so none are shown.
+ */
+export const certificationGroups: { issuer: string; items: string[] }[] = [
+  { issuer: 'Codecademy', items: ['React', 'Express', 'Python', 'Search Algorithms'] },
+  { issuer: 'HackerRank', items: ['JavaScript', 'SQL', 'Angular', 'React', 'Software Engineer'] },
+  { issuer: 'Additional', items: ['TypeScript Certification'] },
 ];

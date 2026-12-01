@@ -1,10 +1,11 @@
 import { Suspense } from 'react';
+import { reveal } from '@/components/animations/Reveal';
 import { DownloadIcon } from '@/components/animate-ui/icons/download';
 import { LinkIcon } from '@/components/animate-ui/icons/link';
 import { IconLink } from '@/components/ui';
 import RolexClock from '@/components/rolex-clock/RolexClock';
 import { ResumeButton } from '@/components/resume';
-import { quickFacts, socialLinks } from '@/data';
+import { profile, quickFacts, socialLinks } from '@/data';
 import DeveloperIdCard from './DeveloperIdCard';
 import LondonClock from './LondonClock';
 import WeatherQuickFact, { WeatherQuickFactSkeleton } from './WeatherQuickFact';
@@ -12,13 +13,12 @@ import WeatherQuickFact, { WeatherQuickFactSkeleton } from './WeatherQuickFact';
 export default function AboutSection() {
   return (
     <section id="about" className="section about">
-      <div className="section-tag"><span>01</span><i/>ABOUT</div>
+      <div className="section-tag" {...reveal({ order: 0 })}><span>01</span><i/>ABOUT</div>
       <div className="about-grid">
         <article className="about-copy">
-          <h2>Hi, I&apos;m <em>DOMINIC.</em></h2>
-          <p>Software Engineer and Frontend Developer with commercial experience at Sky and Lloyds Banking Group, specialising in React, TypeScript, and accessible digital products.</p>
-          <p>Proven track record of delivering scalable web applications, improving user experiences, and collaborating with Agile teams. Passionate about technology, innovation, and creating inclusive solutions for diverse audiences.</p>
-          <div className="button-row">
+          <h2 {...reveal({ order: 1 })}>Hi, I&apos;m <em>{profile.shortName}.</em></h2>
+          {profile.summary.map((paragraph, i) => <p key={paragraph} {...reveal({ order: 2 + i })}>{paragraph}</p>)}
+          <div className="button-row" {...reveal({ order: 4 })}>
             <ResumeButton className="primary" icon={DownloadIcon}>Resume</ResumeButton>
             {socialLinks.map(({ label, href }) => <IconLink key={label} href={href} target="_blank" rel="noopener noreferrer" icon={LinkIcon}>{label}</IconLink>)}
           </div>
@@ -26,7 +26,7 @@ export default function AboutSection() {
 
         <DeveloperIdCard />
 
-        <aside className="quick-facts">
+        <aside className="quick-facts" {...reveal({ variant: 'left', order: 1 })}>
           <div className="mini-title">QUICK FACTS</div>
           <RolexClock />
           <dl>

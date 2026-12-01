@@ -74,13 +74,13 @@ describe('migrations not applied to the database in use', { skip: TEST_DB ? fals
         headers: { 'content-type': 'application/json', origin: 'https://www.dominicwokorach.me', host: 'www.dominicwokorach.me', 'x-real-ip': '203.0.113.9' },
         body: JSON.stringify({ fullName: 'Repro Test', email: 'repro@example.test', company: 'Acme Ltd' }),
       }));
-      console.log('RESULT', res.status, JSON.stringify(await res.json()));
+      console.log(\`RESULT \${res.status} \${JSON.stringify(await res.json())}\`);
       process.exit(0);
     })();`;
 
   test('the request fails closed with 503, nothing is reported as sent, and the log says how to fix it', async () => {
     const { stdout, stderr } = await run('npx', ['tsx', '--eval', script], {
-      env: { ...process.env, DATABASE_URL: TEST_DB!, DATABASE_SCHEMA: 'no_migrations_applied_here', TRUST_PROXY_HEADERS: 'true', DOTENV_CONFIG_PATH: '/dev/null' },
+      env: { ...process.env, DATABASE_URL: TEST_DB!, DATABASE_SCHEMA: 'no_migrations_applied_here', TRUST_PROXY_HEADERS: 'true', DOTENV_CONFIG_PATH: '/dev/null', FORCE_COLOR: '0', NO_COLOR: '1' },
     });
     assert.match(stdout, /RESULT 503 {"error":"unavailable"}/);
     assert.match(stderr, /P2021/);

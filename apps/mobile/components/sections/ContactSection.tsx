@@ -39,7 +39,7 @@ export function ContactSection() {
 
   return (
       <View>
-        <SectionTag num="08" label="CONTACT" />
+        <SectionTag num="09" label="CONTACT" />
         <H2 em="polished interfaces.">{"Building thoughtful digital experiences from robust systems to "}</H2>
         <Body style={{ marginTop: 16 }}>I create scalable, accessible, and user-focused digital products by combining strong engineering foundations with carefully crafted frontend experiences.</Body>
         <Card style={{ marginTop: 24 }}>
