@@ -3,12 +3,15 @@ import { expect, test, type Page } from '@playwright/test';
 /** Viewport widths the animation has to behave at (the responsive matrix in the brief). */
 const WIDTHS = [320, 375, 390, 430, 768, 834, 1024, 1440, 1920, 2560];
 
+// Only finite animations settle; the endless ambient loops (logo and project marquees, glows) never finish.
 const settle = (page: Page) => page.evaluate(() => Promise.all(
-  document.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+  document.getAnimations()
+    .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+    .map((animation) => animation.finished.catch(() => undefined)),
 ));
 
 const states = (page: Page) => page.evaluate(() => {
-  const all = [...document.querySelectorAll<HTMLElement>('[data-reveal]')];
+  const all = [...document.querySelectorAll<HTMLElement>('body [data-reveal]')];
   return all.map((el) => ({
     id: el.id || el.className || el.tagName,
     state: el.dataset.revealState,
@@ -93,7 +96,8 @@ test.describe('slide in / out timeline', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/en-gb');
     await expect(page.locator('html')).not.toHaveAttribute('data-reveal', 'armed');
-    const opacities = await page.locator('[data-reveal]').evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
+    // .core-tech__label sets its own 0.75 opacity in skills.css; it is not a reveal state.
+    const opacities = await page.locator('[data-reveal]:not(.core-tech__label)').evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
     expect(opacities.every((value) => value === 1)).toBe(true);
     const transforms = await page.locator('[data-reveal]').evaluateAll((els) => els.map((el) => getComputedStyle(el).transform));
     expect(transforms.every((value) => value === 'none')).toBe(true);
