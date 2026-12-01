@@ -56,16 +56,15 @@ test.describe('slide in / out timeline', () => {
     const heading = page.locator('#education-heading');
     // Direction follows where the element crosses the threshold, so place it explicitly (a centred element is ambiguous on a short viewport).
     const place = (fraction: number) => heading.evaluate((el, f) => window.scrollBy(0, el.getBoundingClientRect().top - window.innerHeight * f), fraction);
-    await place(0.85);
-    await expect.poll(() => heading.evaluate((el) => el.dataset.revealState)).toBe('in');
+    // Re-place on each poll: content above may still settle (images, previews) after the first scroll.
+    await expect.poll(async () => { await place(0.85); return heading.evaluate((el) => el.dataset.revealState); }).toBe('in');
     expect(await heading.evaluate((el) => el.dataset.revealFrom)).toBe('below');
 
     // Scroll well past it, then come back up: it has left upwards and returns from above.
     await page.evaluate(() => window.scrollBy(0, window.innerHeight * 3));
     await expect.poll(() => heading.evaluate((el) => el.dataset.revealState)).toBe('out');
     expect(await heading.evaluate((el) => el.dataset.revealFrom)).toBe('above');
-    await place(0.1);
-    await expect.poll(() => heading.evaluate((el) => el.dataset.revealState)).toBe('in');
+    await expect.poll(async () => { await place(0.1); return heading.evaluate((el) => el.dataset.revealState); }).toBe('in');
     expect(await heading.evaluate((el) => el.dataset.revealFrom)).toBe('above');
   });
 
