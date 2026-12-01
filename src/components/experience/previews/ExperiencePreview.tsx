@@ -9,12 +9,14 @@ import { usePreviewPlayer, type Player } from './use-preview-player';
 
 // Each preview is its own chunk: nothing below loads until a card with a preview is rendered, and the
 // body mounts once the preview has been on screen, and on phones only while expanded.
+// The skeleton also stands in while a chunk loads, so the body never collapses and re-grows (layout shift).
+const Skeleton = () => <div className="pv-skeleton" aria-hidden="true" />;
 const bodies: Record<PreviewKind, React.ComponentType<{ player: Player }>> = {
-  pipeline: dynamic(() => import('./DevOpsPipelinePreview')),
-  'design-system': dynamic(() => import('./AccessibleDesignSystemPreview')),
-  terminal: dynamic(() => import('./EngineeringTerminal')),
-  graph: dynamic(() => import('./Neo4jGraphPreview')),
-  wordpress: dynamic(() => import('./WordPressEditorPreview')),
+  pipeline: dynamic(() => import('./DevOpsPipelinePreview'), { loading: Skeleton }),
+  'design-system': dynamic(() => import('./AccessibleDesignSystemPreview'), { loading: Skeleton }),
+  terminal: dynamic(() => import('./EngineeringTerminal'), { loading: Skeleton }),
+  graph: dynamic(() => import('./Neo4jGraphPreview'), { loading: Skeleton }),
+  wordpress: dynamic(() => import('./WordPressEditorPreview'), { loading: Skeleton }),
 };
 
 /** Total ticks and tick length per preview (kept next to the components that read them). */
@@ -48,7 +50,7 @@ export default function ExperiencePreview({ kind }: { kind: PreviewKind }) {
       {showPanel && (
         <div className="pv-panel" id={`${id}-b`}>
           <p className="pv-note">{meta.disclaimer}</p>
-          <div className="pv-body">{player.seen ? <Body player={player} /> : <div className="pv-skeleton" aria-hidden="true" />}</div>
+          <div className="pv-body">{player.seen ? <Body player={player} /> : <Skeleton />}</div>
           <PreviewControls player={player} expanded={expanded} onToggleExpand={() => setExpanded(!expanded)} label={meta.title} />
         </div>
       )}

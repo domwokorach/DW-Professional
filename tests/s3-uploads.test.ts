@@ -27,7 +27,7 @@ describe('S3 uploads', () => {
   const errors = console.error;
 
   before(async () => {
-    Object.assign(process.env, { AWS_REGION: 'eu-west-2', AWS_S3_BUCKET_NAME: 'test-bucket', AWS_ACCESS_KEY_ID: 'AKIAFAKEFAKEFAKEFAKE', AWS_SECRET_ACCESS_KEY: 'fake-secret', TRUST_PROXY_HEADERS: 'true' });
+    Object.assign(process.env, { AWS_REGION: 'eu-west-2', AWS_S3_BUCKET_NAME: 'test-bucket', AWS_ACCESS_KEY_ID: 'test-access-key-id', AWS_SECRET_ACCESS_KEY: 'fake-secret', TRUST_PROXY_HEADERS: 'true' });
     s3 = await import('../src/lib/s3.server');
     avatars = await import('../src/lib/avatar-store.server');
     upload = await import('../src/app/api/upload/route');

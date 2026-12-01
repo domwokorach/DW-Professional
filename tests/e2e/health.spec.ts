@@ -34,6 +34,16 @@ function watch(page: Page) {
 for (const path of PAGES) {
   test(`${path}: no console errors, failed requests, 4xx/5xx or CSP violations`, async ({ page }) => {
     const seen = watch(page);
+    // The GitHub calendar answers 503 `not_configured` without a GITHUB_TOKEN (CI has none). Serve an empty calendar so this
+    // check stays about the page rather than about a live token; the route's own behaviour is covered by its unit tests.
+    await page.route('**/api/github/contributions**', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        login: 'domwokorach', profileUrl: 'https://github.com/domwokorach', period: { kind: 'rolling', year: null },
+        availableYears: [], calendar: { totalContributions: 0, weeks: [] }, fetchedAt: new Date(0).toISOString(), stale: false,
+      }),
+    }));
     // The site's CSP is report-only, so violations only surface as DOM events. Capture them without echoing page content.
     await page.addInitScript(() => {
       (window as unknown as { __csp: string[] }).__csp = [];

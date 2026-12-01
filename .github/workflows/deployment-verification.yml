@@ -1,8 +1,10 @@
 name: Deployment verification
 
 # After Vercel reports a successful PRODUCTION deployment, smoke-test the real deployed URL.
-# Only the repository's own default-branch code runs here; nothing from a pull request, and no secrets.
-# Preview deployments sit behind Vercel Deployment Protection, so they are not probed from here.
+# Only the repository's own default-branch code runs here; nothing from a pull request.
+# Per-deployment URLs sit behind Vercel Deployment Protection. The automation bypass secret is sent as the
+# x-vercel-protection-bypass header only to this project's own deployment hosts (scripts/ci/vercel-bypass.mjs),
+# only to the Playwright step, and the reports are scanned for it before they are uploaded.
 on:
   deployment_status:
   workflow_dispatch:
@@ -41,6 +43,13 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Smoke tests against ${{ env.PLAYWRIGHT_BASE_URL }}
         run: npx playwright test --project=smoke
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      - name: Reports contain no secrets
+        if: always()
+        run: bash scripts/ci/check-secret-leak.sh
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

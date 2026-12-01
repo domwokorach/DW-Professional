@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { bypassHeaders } from './scripts/ci/vercel-bypass.mjs';
 
 // PLAYWRIGHT_BASE_URL set  -> test that deployed/running URL, start nothing (used for post-deploy smoke tests).
 // otherwise                -> start the app: `next dev` locally, `next start` in CI (after `npm run build`).
@@ -9,6 +10,10 @@ const baseURL = remote ?? `http://127.0.0.1:${port}`;
 // PW_GROUP gives each concurrent Playwright process (Jenkins runs several in parallel) its own report, JUnit file and
 // artifact folder; Playwright clears outputDir at start, so sharing one would delete another process's traces.
 const group = process.env.PW_GROUP;
+
+// Deployment Protection bypass (trusted Vercel hosts only). Traces and video record request headers, so they are
+// switched off for the smoke project whenever the header is in use, keeping the secret out of every report.
+const bypass = bypassHeaders(remote, process.env.VERCEL_AUTOMATION_BYPASS_SECRET);
 
 // Specs that belong to a dedicated project and must not run in every functional project.
 const SPECIAL = /a11y|deployment|responsive|visual|expo-web/;
@@ -44,7 +49,11 @@ export default defineConfig({
     { name: 'mobile', testIgnore: SPECIAL, use: { ...devices['Pixel 7'] } },
     { name: 'a11y', testMatch: /a11y\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
     { name: 'a11y-mobile', testMatch: /a11y\.spec\.ts/, use: { ...devices['Pixel 7'] } },
-    { name: 'smoke', testMatch: /deployment\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'smoke',
+      testMatch: /deployment\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], ...(bypass ? { extraHTTPHeaders: bypass, trace: 'off' as const, video: 'off' as const } : {}) },
+    },
 
     // Cross-browser. `chrome` and `msedge` drive the installed branded browsers (channels), not Playwright's Chromium build;
     // they need Google Chrome / Microsoft Edge installed on the agent. `webkit` is the Safari-compatible engine, not Safari itself.
