@@ -66,22 +66,24 @@ npm run test:integration
 
 CI does the same against a `postgres:16` service container that exists only for the job.
 
-## Coverage baseline
+## Coverage
 
-Measured on 2026-11-28 over **all** of `src/**` (including components and routes that have no tests yet, which is why the
-numbers are modest), with the database available:
+**Scope** (`.c8rc.json`): all of `src/**/*.{ts,tsx}`, loaded even when no test imports them (`all: true`), **excluding** `*.d.ts`, CSS, `src/data/*.generated.*`, `src/components/animate-ui/**` and `src/components/ui/**` (adapted third-party primitives). Those exclusions were added after the 2026-11-28 baseline below, so the two are not comparable.
 
-| Metric | Measured | Threshold |
+**Enforced thresholds:** 80 % statements, branches, functions and lines. The 100 % goal is a future target and is not met.
+
+**Latest local result** (2026-12-01, `25f32b8`, throwaway database on :5440, 615 tests passed, 0 skipped; `reports/coverage/coverage-summary.json`):
+
+| Metric | Covered / total | Result |
 |---|---|---|
-| Lines / statements | 15.72% | 14% |
-| Branches | 64.94% | 63% |
-| Functions | 35.22% | 33% |
+| Statements | 17,874 / 22,056 | 81.03 % |
+| Branches | 5,126 / 6,015 | 85.22 % |
+| Functions | 797 / 946 | 84.24 % |
+| Lines | 17,874 / 22,056 | 81.03 % |
 
-109 tests passed (66 unit, 6 component, 37 integration). Before the Engineering work the figures were 14.62% lines,
-64.05% branches and 33.64% functions over 97 tests. Without `TEST_DATABASE_URL` the integration suites are skipped and
-coverage is lower (9.39% lines at the first measurement), so `test:coverage` needs the database. Thresholds are set just
-below the measurements so they catch regressions; raise them as tests are added. Nothing is excluded from the scope to
-inflate the figure.
+Without `TEST_DATABASE_URL` the integration suites are skipped and coverage is lower, so `test:coverage` needs the database. A 100 % pass rate is not 100 % coverage. Jenkins reports a different scope (only files loaded by its run: 83.08 % lines for build #24), so those figures must not be compared with these.
+
+**Historical baseline (2026-11-28, superseded):** 15.72 % lines, 64.94 % branches, 35.22 % functions over `src/**` with no exclusions and 109 tests; thresholds were then 14 / 63 / 33 %.
 
 ## Lint baseline
 

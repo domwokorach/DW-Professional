@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { afterEach, describe, test } from 'node:test';
+import { describe, test } from 'node:test';
 import { branchFromRevision, localLinks, parseBuildDescription, reportFromStatuses, testsFromTestResult } from '../src/lib/engineering/jenkins';
 import { testingStatus } from '../src/lib/engineering/format';
 import type { EngineeringStatus, JenkinsReport } from '../src/lib/engineering/types';

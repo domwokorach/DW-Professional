@@ -10,6 +10,23 @@ This document records the visual and interaction rules already implemented by th
 4. **Inclusive by default.** Keyboard access, readable contrast, semantic markup and reduced-motion behaviour are part of the component definition.
 5. **Responsive composition.** Layouts reflow around content rather than shrinking desktop arrangements beyond readability.
 
+## Source of truth and shared tokens
+
+`src/styles/base.css` is the source of truth. `packages/design-tokens` (`@domwokorach/dw-professional-design-tokens`, built by `npm run package:build` into `dist/tokens.css`) and `apps/mobile/theme` mirror its colour, motion, radius and z-index tokens so that Next.js, Expo Web, iOS and Android share one palette. Styling is **plain CSS per section**; there is no Tailwind.
+
+Mode-independent tokens (all in `base.css`):
+
+| Group | Tokens |
+|---|---|
+| Accent | `--gold` `#C6A667` (fills, rules, borders), `--gold-ink` `#7a5f1e` (gold text, AA on `--cream`), `--on-gold`. Dark mode: `#D8BA80` for both |
+| Radius | `--radius-sm` 8px, `--radius-md` 14px, `--radius-lg` 18px, `--radius-pill` 999px |
+| Motion | `--dur-micro` 140ms, `--dur-control` 200ms, `--dur-base` 280ms, `--dur-reveal` 480ms, `--dur-cinematic` 800ms; `--ease-out` `cubic-bezier(.22,1,.36,1)`, `--ease-in-out` `cubic-bezier(.65,0,.35,1)` |
+| Layers | `--z-nav` 50, `--z-overlay` 100, `--z-modal` 200 |
+| Focus | `--focus-ring: 2px solid var(--ink)` |
+| Other colour | `--muted`, `--band`, `--glass`, `--badge`, `--footer-bg`, `--footer-fg`, `--orb-*` |
+
+Brand: the portfolio is titled **DOMINIC**, with ink-navy and cream surfaces, champagne-gold accents and a monospace metadata voice.
+
 ## Typography
 
 - Primary UI and body text uses the system sans-serif stack: `Arial, Helvetica, sans-serif`.
@@ -50,7 +67,9 @@ Do not add a literal colour when an existing semantic token expresses the same r
 
 ## Border radius
 
-- Feature cards use approximately `18px`.
+Prefer the radius tokens above. Existing features use:
+
+- Feature cards use approximately `18px` (`--radius-lg`).
 - Large form surfaces use `20–24px`.
 - Inputs use `12px`; smaller internal controls use `6–10px`.
 - Pills and circular controls use `999px` or `50%`.
@@ -115,6 +134,10 @@ Add a breakpoint only when content demonstrates a layout failure. Prefer extendi
 
 ## Animation and motion
 
+Verified library use (2026-12-01): **Motion** (`motion` 14, imported in dozens of web components) for entrance, scroll-triggered, slide-in/slide-out and spring transitions; `@react-spring/web` in two files; **Base UI** (`@base-ui/react`) in the combobox and progress primitives; `three` with `@react-three/fiber` for 3D scenes; plain CSS and SVG animation elsewhere. In the Expo app **React Native Reanimated 4.7** drives native animation (23 files). Aceternity UI, Animate UI, Magic UI, shadcn/ui and similar sources are adapted by hand, not installed as packages.
+
+Timing follows the motion tokens: micro 140ms, control 200ms, base 280ms, reveal 480ms, cinematic 800ms. Spring transitions are reserved for interactive elements (cards, toggles, the hero head). Scroll-triggered reveals run once. Career-timeline entries slide in and out in the direction of scroll, with shorter travel at tablet widths. SVG animation (pipeline graph, coverage chart, stage icons) components reference reduced-motion handling (the engineering charts, pipeline graph and status cards each do).
+
 - Prefer opacity and transform because they avoid layout recalculation.
 - Entrance motion should run once, settle completely and never cause layout shift.
 - Continuous animation must have a reason, remain slow and offer a pause mechanism where it moves content.
@@ -159,3 +182,30 @@ An inline script applies the saved theme before React hydrates, preventing a the
 - Review registry output before accepting overwrites. Some registries have previously altered SVG `viewBox` values or code literals.
 - Shadcn Blocks Pro components require the owner's API key. Never commit that key. When access is unavailable, a local equivalent may be implemented only if its source and adaptations are documented accurately.
 - Registry licences and third-party attribution remain independent of this project's licence.
+
+## Implemented component patterns
+
+Status as of 2026-12-01. "Branch only" means present on `feature/projects-3d-marquee` and not yet on `master`.
+
+| Pattern | Location | Status |
+|---|---|---|
+| Hero with head-following character | `src/components/hero`, `apps/mobile/components/hero` | Implemented (mouse on web, touch on mobile) |
+| Developer profile / Developer ID card | `src/components/developer-id` | Implemented; simplified flip card on mobile |
+| Professional Journey and Employer History | `src/components/experience` | Implemented |
+| Education and qualifications | `src/components/education` | Implemented; qualification-progression preview is branch only |
+| Animated course and experience previews | `src/components/experience/previews` | Implemented as **illustrative** animations; they are not live products or recordings. Learning-workspace and qualification previews are branch only |
+| Projects gallery | `src/components/projects` (`ThreeDMarquee`, cards, expandable details) | Implemented |
+| Skills and technologies | `src/components/skills` | Implemented |
+| Engineering dashboard, test charts, Jenkins pipeline graph | `src/components/engineering` | Implemented; testing preview is branch only |
+| GitHub contribution calendar | `src/components/github` | Implemented; needs `GITHUB_TOKEN` |
+| Company autocomplete (combobox) | `src/components/contact/CompanyField.tsx`, `src/components/ui/motion/combobox.tsx` | Implemented; behaviour update branch only |
+| Contact, comment and résumé forms | `src/components/contact`, `comments`, `resume` | Implemented |
+| Mobile navigation | `src/components/layout`, `apps/mobile/components/portfolio` | Implemented |
+| Dialogs and drawers | `ExpandedProjectDialog`, `ResumeDialog`, `ScanConfirmation` | Implemented; no component named or styled as a drawer was found |
+
+## Accessibility and animation evidence
+
+- Automated: Playwright `a11y` project (axe-core) and `responsive` project exist; the Jenkins runs recorded in the README (#23, #24) include them, on the `feat/jenkins-ci-cd` branch. A full local run was **not** repeated for this review.
+- Reduced motion is honoured by `useReducedMotionSafe` (27 files reference reduced-motion handling) and by CSS media queries.
+- No WCAG conformance claim is made. Automated tests find only part of the issues; keyboard, screen-reader and zoom testing remain manual.
+- The visitor-facing accessibility statement is `src/views/legal/AccessibilityView.tsx`.

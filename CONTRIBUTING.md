@@ -1,48 +1,127 @@
 # Contributing
 
-See [RULE.md](RULE.md) for project rules, [DESIGN.md](DESIGN.md) for the design system and
-[docs/TESTING.md](docs/TESTING.md) for tests.
+This is a proprietary, All Rights Reserved project (see [LICENSE.md](LICENSE.md)). Contributions are accepted by invitation or with the owner's permission. By contributing you confirm that you have the right to submit the work.
+
+Related documents: [AGENTS.md](AGENTS.md) (rules for AI agents and the engineering standards both humans and agents follow), [RULE.md](RULE.md), [DESIGN.md](DESIGN.md), [docs/TESTING.md](docs/TESTING.md), [docs/BROWSER_TESTING.md](docs/BROWSER_TESTING.md), [SECURITY.md](SECURITY.md).
+
+## Requirements
+
+- **Node.js 22 or newer** (`engines.node` is `>=22`; the Vercel project uses Node 24.x and local development has used Node 24).
+- **npm 11.19.1**, pinned by `packageManager` in `package.json`. Use npm only; do not use Yarn or pnpm.
+- Workspaces: `packages/*` (design tokens) and `apps/*` (Expo app).
+- Docker, for the throwaway test database.
+- PostgreSQL, only if you run the site with its database features.
 
 ## Setup
 
 ```bash
 git clone https://github.com/domwokorach/DW-Professional.git
 cd DW-Professional
-npm ci                 # npm is the package manager (package-lock.json); Node.js 22 or newer
-cp .env.example .env   # optional; the site renders without it
-npm run dev            # http://localhost:3000 (redirects to /en-gb)
+npm ci                    # installs every workspace; postinstall generates both Prisma clients
+cp .env.example .env      # optional: the site renders without it
+npm run dev               # http://localhost:3000 (redirects to /en-gb)
 ```
 
-Use **npm**, not Yarn or pnpm. `package.json` pins `packageManager: npm@…` and the lockfile is `package-lock.json`.
-Commit lockfile changes with the dependency change that caused them.
+Use `npm ci`, not `npm install`, so the lockfile is not rewritten. Commit lockfile changes only together with an approved dependency change.
 
-## Before you push
+### Environment
+
+`.env.example` lists every variable with placeholders. Never commit `.env` files or real values. The main groups are: `DATABASE_URL`/`PORTFOLIO_DATABASE_URL` and `DATABASE_SCHEMA` (portfolio data); `COMPANY_DATABASE_URL`, `COMPANY_DATABASE_SCHEMA` and `COMPANIES_HOUSE_API_KEY` (company search); `RESEND_API_KEY`, `CONTACT_*`; `AWS_*` (S3 uploads); `LINKEDIN_*`; `RESUME_HASH_SECRET`; `GITHUB_TOKEN`; and `JENKINS_*` for the Engineering section. Features whose variables are missing degrade or switch off rather than failing the whole site.
+
+### PostgreSQL and Prisma
+
+The portfolio and company datasets are **separate schemas, clients and migration histories**.
 
 ```bash
-npm run lint           # ESLint (flat config, CLI; `next lint` is not used)
-npm run typecheck      # web and Expo, both must pass
-npm test               # all test suites
-npm run build          # for substantial changes
+npm run db:generate        # prisma generate (portfolio)
+npm run db:migrate         # prisma migrate dev: local development database only
+npm run companies:generate
+npm run companies:migrate  # prisma migrate deploy for the company schema
 ```
 
-`npm run lint:fix` applies safe fixes. Do not silence rules with `eslint-disable`, `@ts-ignore` or `any`; fix the
-cause. React Compiler rules are warnings (see docs/TESTING.md); do not add new ones.
+Never run `db:deploy`, `companies:migrate`, `db:seed` or an import against production without the owner's approval. Do not use destructive SQL outside the throwaway test database.
 
-## Commits and pull requests
+### Companies House
 
-[Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, for example
-`fix(a11y): give the brand button an accessible name`. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`,
-`test`, `build`, `ci`, `chore`. Branch from `master`, keep changes focused, never force-push shared branches.
+Company search combines the live Companies House REST API (server-side, `COMPANIES_HOUSE_API_KEY`) with a cached PostgreSQL dataset imported by `npm run companies:import` (see [docs/COMPANIES.md](docs/COMPANIES.md)). Without a key, search falls back to the imported records and results are labelled as cached, not live-verified. Use your own key; never commit it.
 
-A pull request should describe the change, list the checks you ran and their results, include screenshots for UI
-changes (light and dark, desktop and mobile), and keep CI green. Do not commit `.env` files or secrets.
+### Expo
 
-Git hooks are intentionally not installed: CI is the enforced gate, and hooks would add a dependency and be easy to
-bypass locally.
+```bash
+cd apps/mobile
+npx expo start        # Expo Go; see apps/mobile/README.md for simulators, web and troubleshooting
+```
+
+## Branches, commits and pull requests
+
+- Branch from `master`: `feat/…`, `fix/…`, `docs/…`, `chore/…`, `ci/…`.
+- [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary` (`feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`).
+- Keep pull requests focused. Never force-push a shared branch.
+- Do not add co-author or "generated by" attribution you cannot stand behind; keep real contributors' attribution.
+
+A pull request must include:
+
+1. What changed and why.
+2. The checks you ran with their **actual results** (counts, exit codes, report or build links). If a check did not run, say so.
+3. Screenshots for UI changes (light and dark, desktop and mobile).
+4. Updates to affected documentation and the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md).
+
+Reviewers check correctness, tests, accessibility, security and privacy impact, consistency between web and mobile, and that no unrelated changes or secrets are included.
+
+## Checks
+
+```bash
+npm run lint                 # ESLint (flat config)
+npm run typecheck            # web and Expo
+npm run test:unit            # node:test through tsx
+npm run test:component       # React Testing Library on jsdom
+npm run test:integration     # needs TEST_DATABASE_URL (see below)
+npm run test:mobile          # jest-expo
+npm run test:coverage        # all suites under c8
+npm run check:mobile-imports
+npm run build                # for substantial changes
+```
+
+Integration tests use a disposable Postgres container on port 5440:
+
+```bash
+npm run test:db:up
+TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5440/portfolio_test npm run test:integration
+npm run test:db:down
+```
+
+Without `TEST_DATABASE_URL` the database-backed tests are skipped, and a run with skips is not a full pass.
+
+### Coverage
+
+c8 measures all of `src/**/*.{ts,tsx}` except type declarations, CSS, generated data, `src/components/animate-ui/**` and `src/components/ui/**` (adapted third-party primitives). The **enforced** thresholds in `.c8rc.json` are 80 % for statements, branches, functions and lines. 100 % is a future target, not a current result. Do not narrow the scope, add exclusions or lower thresholds to pass.
+
+### Browser, accessibility and mobile testing
+
+Playwright projects run against a production build on port 3100 and the Expo web export on 8081: `test:e2e`, `test:e2e:cross` (Chromium, Firefox, WebKit, mobile Chrome and Safari emulation), `test:responsive`, `test:a11y` (axe-core), `test:visual` (screenshot baselines, platform-specific) and `test:expo-web`; `test:lighthouse` records performance. These can take a long time (the Chromium end-to-end suite alone has taken close to an hour locally). Automated accessibility checks do not prove WCAG conformance; test keyboard use and zoom by hand. Native simulator, physical-device and end-to-end flows are **not automated**; see `apps/mobile/README.md`.
+
+Do not update visual baselines to hide a failure.
+
+## Configured checks versus executed checks
+
+A check that is *configured* (a workflow, a Jenkins stage, a script) has not necessarily *run*, and one that ran on a feature branch has not run on `master`. Evidence means a build number, commit SHA and result you can open.
+
+- **Jenkins** (`Jenkinsfile`, job `DW-Professional-CI` on a local controller at `http://localhost:8080`) is not reachable publicly. Run it against your branch and quote the build.
+- **GitHub Actions** (`.github/workflows`: CI, Security, CodeQL, Accessibility, Deployment verification) are defined, but as of 2026-12-01 the runs fail immediately with an account billing lock, so no Actions result exists. See [SECURITY.md](SECURITY.md).
+- **Branch protection** is **not enabled** on `master` (GitHub API, 2026-12-01), so required checks are not enforced by GitHub. Contributors must supply their own evidence before merging.
+
+## Security reporting
+
+Do not open a public issue for a vulnerability. Follow [SECURITY.md](SECURITY.md).
 
 ## Conventions
 
-- Styling is plain CSS per section using tokens from `src/styles/base.css`; no Tailwind.
-- Preserve career entries, project titles and URLs, and existing hero interactions unless asked.
-- Anything animated respects `prefers-reduced-motion`; use `useReducedMotionSafe` when it changes markup.
-- Server-only code lives in `*.server.ts`; browser code must not import it (a test enforces this).
+- Plain CSS per section using tokens from `src/styles/base.css`; no Tailwind.
+- Preserve career entries, project titles and URLs, and hero interactions unless asked.
+- Respect `prefers-reduced-motion`; use `useReducedMotionSafe` when markup changes.
+- Server-only code lives in `*.server.ts`.
+- Git hooks are deliberately not installed.
+
+## Documentation
+
+Update the README, CHANGELOG, SECURITY, PRIVACY (and the visitor pages in `src/views/legal`), DESIGN and licence files whenever your change affects what they state.

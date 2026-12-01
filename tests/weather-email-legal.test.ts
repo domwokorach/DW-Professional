@@ -129,7 +129,9 @@ describe('legal pages', () => {
   test('the cookie page names exactly the two local-storage keys the site really uses', async () => {
     const out = html('CookieView');
     assert.ok(out.includes('portfolio-cookie-consent') && out.includes('portfolio-theme'));
-    assert.match(out, /does not set any cookies/);
+    assert.match(out, /does not use analytics, advertising or tracking cookies/);
+    for (const name of ['resume_grant', 'pa_li_oauth', 'pa_li']) assert.ok(out.includes(name), name);
+    assert.ok(!/does not set any cookies/.test(out));
   });
   test('unconfirmed operational facts are flagged rather than invented', async () => {
     const { ToConfirm } = await import('../src/views/legal/LegalPage');

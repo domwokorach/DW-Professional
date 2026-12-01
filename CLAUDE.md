@@ -1,132 +1,39 @@
+# DW-Professional — Claude Code instructions
 
-# DW-Professional — Claude Code Instructions
+@AGENTS.md
 
-## Project Overview
+[AGENTS.md](AGENTS.md) is the shared source of engineering rules (architecture, conventions, database safety, testing, security, Git, CI/CD, definition of done). This file adds only Claude Code specifics. If the two ever disagree, AGENTS.md wins; fix this file.
 
-Project: DW-Professional
-Owner: Dominic Wokorach Olanya
-Website: https://www.dominicwokorach.me
-Repository: domwokorach/DW-Professional
+## Project
 
-Maintain a professional, responsive and accessible
-software engineering portfolio.
+DW-Professional, the portfolio of Dominic Wokorach Olanya (<https://www.dominicwokorach.me>). Repository `domwokorach/DW-Professional`, production branch `master`, Vercel project `dw-professional`. A Next.js site plus an Expo companion app.
 
-## Technology Stack
+## Styling (corrects earlier guidance)
 
-- Next.js and React
-- TypeScript
-- Tailwind CSS
-- shadcn/ui and Animate UI
-- Prisma and PostgreSQL where already configured
-- GitHub for version control
-- Vercel for deployment
-- Cloudinary for hosted media where applicable
+Earlier versions of this file listed Tailwind CSS. The repository uses **plain CSS per section** over the tokens in `src/styles/base.css`; Tailwind is not installed. Registry components (shadcn/ui, Animate UI, Aceternity UI and others) are adapted to that CSS, not installed with a Tailwind layer. See [DESIGN.md](DESIGN.md).
 
-Follow the project's existing architecture and versions.
-Do not introduce new frameworks unnecessarily.
+## Working style
 
-## Token and Context Efficiency
+- Be concise. Search for the component before opening files, reuse what is already in the session, and avoid repository-wide searches and repeated builds without a reason.
+- Simple tasks: proceed. Complex tasks: give a short plan first.
+- Do not start subagents or MCP tools without a clear need.
+- Preserve the existing design, hero interactions, career entries, project titles and exact project URLs.
+- Keep web and Expo in step: a change to shared data, tokens or a section needs a mobile decision.
 
-- Keep explanations concise and relevant.
-- Inspect only files relevant to the current task.
-- Search for specific components before opening files.
-- Avoid repeated reads of unchanged files.
-- Avoid unnecessary repository-wide searches.
-- Do not invoke agents or MCP tools without a clear need.
-- Reuse information already available in the session.
-- Avoid generating lengthy documentation unless requested.
-- Do not run repeated builds without a reason.
+## Verification
 
-## Development Workflow
+Run the checks listed in AGENTS.md that match the change (lint, typecheck, targeted suites; a production build for substantial work). Report real results, failures and checks you did not run. Do not claim success without verification, and do not describe feature-branch results as master or production results.
 
-1. Identify the relevant files.
-2. Inspect existing implementation patterns.
-3. Make the smallest changes that solve the request.
-4. Preserve unrelated functionality.
-5. Run relevant validation.
-6. Summarise changes and results.
+## Git, deployment and attribution
 
-For simple tasks, proceed directly.
-For complex tasks, provide a short implementation plan.
+- Do not commit, push, merge, tag, release or deploy unless asked. Never force-push or rewrite history.
+- Do not add `Co-Authored-By` or "generated with" lines to commits or pull requests unless the user asks. Keep existing contributor attribution.
+- Never run production migrations or destructive database commands; never expose credentials.
 
-## Frontend Standards
+## Documentation
 
-- Use TypeScript and existing React conventions.
-- Prefer reusable components.
-- Follow the existing Next.js routing structure.
-- Use Tailwind CSS for styling.
-- Reuse installed shadcn/ui components.
-- Avoid duplicate code and unnecessary dependencies.
-- Maintain readable, maintainable code.
+Keep README, CHANGELOG, SECURITY, PRIVACY, DESIGN and the licence files accurate when behaviour changes. Use British English and dated evidence.
 
-## UI/UX Requirements
+## Final report
 
-- Preserve the existing portfolio design.
-- Support desktop, tablet and mobile screens.
-- Maintain light and dark theme compatibility.
-- Ensure accessible keyboard navigation.
-- Use semantic HTML and accessible labels.
-- Provide visible focus indicators.
-- Respect prefers-reduced-motion.
-- Avoid unintended layout shifts.
-- Keep animations smooth and subtle.
-- Preserve existing hero interactions unless requested.
-
-## Portfolio Content
-
-- Preserve existing career timeline entries.
-- Preserve project titles and descriptions.
-- Use exact project URLs supplied by the owner.
-- Do not create duplicate project entries.
-- Maintain existing portfolio access workflows.
-- Do not publish confidential internal projects.
-- Never invent professional experience or credentials.
-
-## Security and Privacy
-
-- Never expose credentials or environment secrets.
-- Never commit .env files containing secrets.
-- Protect private API routes and admin functions.
-- Validate and sanitise user input.
-- Preserve authentication and authorisation checks.
-- Do not expose confidential project assets.
-- Do not weaken security controls for convenience.
-
-## Database and API Changes
-
-- Follow existing Prisma schema conventions.
-- Do not delete or overwrite production data.
-- Never run production migrations without approval.
-- Validate API request data.
-- Handle API errors safely.
-- Avoid logging personal data or credentials.
-
-## Git and Deployment
-
-- Inspect existing changes before editing.
-- Never discard unrelated working-tree changes.
-- Do not force-push or rewrite Git history.
-- Do not commit or push unless requested.
-- Do not deploy without explicit permission.
-- Preserve existing Vercel configuration.
-
-## Testing and Verification
-
-- Use scripts defined in package.json.
-- Run targeted checks for changed functionality.
-- Run TypeScript and lint checks when relevant.
-- Run a production build for substantial changes.
-- Do not repeatedly execute passing checks.
-- Report failed or unavailable tests accurately.
-- Do not claim success without verification.
-
-## Completion Response
-
-Keep the final report concise:
-
-- Changes: What was updated
-- Files: Which files changed
-- Validation: Checks and results
-- Issues: Any outstanding problems
-
-Avoid unnecessary repetition.
+Changes · Files · Validation · Issues — short, without repetition.

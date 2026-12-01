@@ -15,7 +15,7 @@ DOMINIC is a production-oriented developer portfolio for Dominic Wokorach Olanya
 - Companies House-backed company suggestions using a separate imported company database.
 - Server-rendered legal, privacy, cookie and accessibility pages.
 - Hero character whose head follows the cursor (mouse) or a finger (touch), with a static forward pose under `prefers-reduced-motion`.
-- Projects shown as a centre-focused, five-card stacked carousel (circular navigation, drag/swipe, keyboard and pagination) with an accessible details dialog.
+- Projects shown as an Aceternity-style 3D marquee gallery with an accessible expandable details dialog.
 - Employer History with expandable roles, responsibilities, challenges and achievements, plus clearly labelled **illustrative** interactive previews: a developer terminal, animated GIF/video previews, an organisational graph, four internal HTML email templates (Internal Communications, Events, News, Welcome) with desktop/mobile, source and copy views, and the Trainee departmental rotation cards.
 - GitHub contribution calendar with historical year filters.
 - Engineering section with live build, test, deployment and CI status read from trusted sources (see [Testing, CI/CD and verification](#testing-cicd-and-verification)).
@@ -39,7 +39,7 @@ DOMINIC is a production-oriented developer portfolio for Dominic Wokorach Olanya
 
 DW-Professional is validated by a declarative Jenkins pipeline (`DW-Professional-CI`) that runs type-checking, production builds, a security audit, a containerised PostgreSQL instance, database migrations and the automated test suites as parallel quality gates, then archives the resulting artefacts.
 
-The figures below are a **point-in-time record of build #23**, not a live status badge. Jenkins runs on a private controller, so these results are published as archived evidence rather than as a live endpoint. For current status see [Testing, CI/CD and verification](#testing-cicd-and-verification) and the [live engineering status](https://www.dominicwokorach.me/api/engineering/status).
+The figures below are a **point-in-time record of build #23** (build #24 of the same branch and commit, `6cbcbd6`, also succeeded on 29 November 2026 with the same 102/102 tests and 83.08 % line coverage), not a live status badge. Jenkins runs on a private controller, so these results are published as archived evidence rather than as a live endpoint. For current status see [Testing, CI/CD and verification](#testing-cicd-and-verification) and the [live engineering status](https://www.dominicwokorach.me/api/engineering/status).
 
 ![Build 23 passed](https://img.shields.io/badge/Jenkins%20build%20%2323-passed-2f9e44?style=flat-square&logo=jenkins&logoColor=white)
 ![Tests 102 of 102](https://img.shields.io/badge/tests-102%2F102-2f9e44?style=flat-square)
@@ -72,7 +72,7 @@ The figures below are a **point-in-time record of build #23**, not a live status
 | Tested commit | [`6cbcbd6`](https://github.com/domwokorach/DW-Professional/commit/6cbcbd676060259985892eac10916b3e03c5da95) |
 | Build completed | 28 November 2026, 20:07 UTC |
 
-Coverage is measured over the pipeline's own scope, which differs from the local `npm run test:coverage` scope reported in [Verified status snapshot](#verified-status-snapshot-28-november-2026). The two numbers are not comparable.
+Coverage is measured over the pipeline's own scope, which differs from the local `npm run test:coverage` scope reported in [Verified status snapshot](#verified-status-snapshot-1-december-2026). The two numbers are not comparable.
 
 ### Jenkins Pipeline Graph View
 
@@ -282,7 +282,7 @@ The Engineering section and `/api/engineering/status` read live data (GitHub Act
 
 An unavailable, skipped or stale result is never shown as passed.
 
-### Verified status snapshot (28 November 2026)
+### Archived Jenkins screenshots (28 November 2026)
 
 ![Jenkins DW-Professional-CI build 23: all pipeline stages passed and all 102 tests passing in about 11 minutes](docs/images/jenkins-build-23.webp)
 
@@ -292,20 +292,26 @@ An unavailable, skipped or stale result is never shown as passed.
 
 *The `DW-Professional-CI` job page: the build list (#23 on 28 November, #18 on 27 November), the last successful build's archived artifacts (build and coverage summaries, `junit.xml`, `lcov.info`, build logs, the Next.js build, the Expo web export, `npm-audit.json` and `test-summary.json`), the Test Result Trend from #18 to #23, and the Stage View with average and per-stage timings for the 18-stage pipeline (about 11 minutes end to end).*
 
-Point-in-time results with their sources. The live Engineering section is the source of truth; treat anything older than the latest commit as stale.
+### Verified status snapshot (1 December 2026)
+
+Every row was produced or checked on 2026-12-01 for this documentation review, on branch `feature/projects-3d-marquee` at `25f32b8` unless stated. These are point-in-time results; the live Engineering section is the source of truth.
 
 | Check | Result | Source |
 |---|---|---|
-| TypeScript (web and Expo), ESLint | Passed; ESLint 0 errors, 66 warnings | Local run, branch `feat/github-activity` |
-| Node test suites | 149 passed, 0 failed, 0 skipped (with a throwaway PostgreSQL database) | Local `npm run test:coverage` |
-| Coverage (c8, `src/**`) | 16.9% lines, 65.6% branches, 36.4% functions; thresholds met | Local `npm run test:coverage` |
-| `npm audit` / `npm audit --omit=dev` / signatures | 0 vulnerabilities; signatures verified | Local run |
-| Jenkins `DW-Professional-CI` #23 | SUCCESS (about 11 min), 102 of 102 tests passed, 0 skipped, with a PostgreSQL container; line coverage 83.09% on that pipeline's own scope | Jenkins build records; ran `feat/jenkins-ci-cd` at `6cbcbd6`, not this branch |
-| GitHub Actions and CodeQL | **Unavailable**: jobs did not start (GitHub account billing lock), so nothing was tested there | GitHub run annotations |
-| Production smoke tests | 7 of 7 passed | `smoke` project against the live site |
-| Production Web Vitals | One sample: desktop LCP 308 ms, CLS 0.033; mobile LCP 200 ms, CLS 0.029 | Headless Chromium, local network |
+| ESLint | **Failed**: 1 error, 39 warnings (unused import in `tests/jenkins-test-evidence.test.ts`) | `npm run lint`, local |
+| TypeScript (web and Expo) | Passed (exit 0) | `npm run typecheck`, local |
+| Unit / component / mobile suites | 310/310, 207/207 and 56/56 passed, 0 skipped | `test:unit`, `test:component`, `test:mobile`, local |
+| Mobile import check | Passed | `npm run check:mobile-imports` |
+| Node suites with coverage | 615 passed, 0 failed, 0 skipped, with a throwaway PostgreSQL on :5440 | `npm run test:coverage`, local |
+| Coverage (c8, `src/**` less exclusions) | Statements 81.03 % (17,874/22,056), branches 85.22 % (5,126/6,015), functions 84.24 % (797/946), lines 81.03 %. Enforced threshold 80 %; the 100 % target is **not** met | `reports/coverage/coverage-summary.json` |
+| `npm audit`, `npm audit --omit=dev` | 0 vulnerabilities | local, live registry |
+| `npm audit signatures` | 452 packages with verified attestations | local |
+| Jenkins `DW-Professional-CI` #23 and #24 | Both SUCCESS on `feat/jenkins-ci-cd` at `6cbcbd6`; #24 ran 8 min 13 s from 2026-11-29 16:47 UTC with 102/102 tests, line coverage 83.08 % (7,693/9,260) | `~/.jenkins` build records and archived artefacts (local controller, not public) |
+| Jenkins on `master` or this branch | **No build has run**; no `engineering/*` commit status exists on `d850e53` or `25f32b8` | GitHub commit statuses |
+| GitHub Actions and CodeQL | **Failed to start** (billing lock): `CI`, `Security`, `CodeQL` failed on `25f32b8`; no result exists | GitHub API |
+| Production | Latest production deployment `dpl_7zkdNBDf…` is Ready; the engineering endpoint reports commit `d850e53` (`master`). `/.well-known/security.txt` returns 200 and `Content-Security-Policy-Report-Only` is sent | Vercel CLI, live requests |
 
-Not covered by any result above: iOS and Android device testing, Lighthouse, Firefox and WebKit, and manual screen-reader review.
+**Not run for this review:** the Playwright suites (`test:e2e`, `test:e2e:cross`, `test:responsive`, `test:a11y`, `test:visual`, `test:expo-web`), `test:lighthouse`, `npm run build`, `doctor:mobile`, and the native Expo exports. An earlier local run recorded in `reports/junit-summary.txt` (modified 2026-12-01 13:14) lists 801 tests with **10 failed** and 1 skipped in the Chromium end-to-end report; the cause was not investigated here, and that run predates the current commit. The Jenkins figures above came from a different pipeline scope (it measures only the files its run loaded), so they are not comparable with the local coverage figures.
 
 ## Production build
 
@@ -321,7 +327,42 @@ The build regenerates derived icons and both Prisma clients before compiling. Ge
 
 The current production target is Vercel. Configure server-side variables in the deployment environment, set `NEXT_PUBLIC_SITE_URL`, and run `npm run db:deploy` against the intended database before promoting schema-dependent features.
 
+### Deployment state (verified 2026-12-01)
+
+- **Canonical Vercel project:** `dw-professional` (Next.js, Node 24.x), team `domwokorachs-projects`, linked locally through `.vercel/project.json`. Its production domain is <https://www.dominicwokorach.me>. There is no `vercel.json`.
+- **Git integration:** production deployments build from `master`; other branches and pull requests get Preview deployments. At the time of checking, the latest production deployment was Ready and the Engineering endpoint reported commit `d850e53`, the merge of PR #31. A GitHub `Vercel` commit status of `success` exists on that commit.
+- **Environment variables:** configured in Vercel, not in the repository; `.env.example` lists names only. Their scoping was not inspected.
+- **Quality gates:** Jenkins and GitHub Actions are **not** wired as a blocking gate for Vercel deployments. Branch protection is not enabled on `master`, GitHub Actions cannot run, and no Jenkins build exists for the deployed commit.
+- **Smoke tests:** the `smoke` Playwright project and `deployment-verification.yml` exist. Earlier recorded results are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (6 of 7 on 2026-11-28, before the security headers deployed); no smoke run was executed for this review.
+- **Rollback:** use Vercel's instant rollback to a previous production deployment (dashboard, or `vercel rollback`), then fix forward on a branch. This procedure was not exercised for this review.
+- **Obsolete environments:** GitHub's deployment environments are now only `Preview` and `Production` (GitHub API, 2026-12-01), and no deployment named `dw-test-developer-1789332616214-LtPN` appears in the `domwokorachs-projects` Vercel project or deployment lists. This is consistent with the removal described in [docs/releases/v1.0.1.md](docs/releases/v1.0.1.md), but the removal itself was not observed, and Vercel resources outside the CLI's reach were not checked. Nothing was deleted by this review.
+
 Never expose Prisma Studio, administrator scripts, database URLs or long-lived AWS credentials publicly. Prefer Vercel Marketplace integrations or workload identity where supported.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  visitor[Visitor browser] --> web[Next.js on Vercel]
+  phone[Expo app: iOS, Android, web] -->|reads production API| web
+  phone -. shares .-> data[src/data and design tokens]
+  web --> data
+  web --> pg[(PostgreSQL: portfolio schema)]
+  web --> cdb[(PostgreSQL: company schema)]
+  web --> ch[Companies House live API]
+  web --> resend[Resend email]
+  web --> s3[Amazon S3 private storage]
+  web --> li[LinkedIn OpenID Connect]
+  web --> gh[GitHub API: contributions, commit]
+  web --> ow[OpenWeather, server-side]
+  web --> cld[Cloudinary media]
+  jenkins[Jenkins, local controller] -->|commit statuses| gh
+  jenkins -->|archived reports| eng[Engineering section]
+  web --> eng
+  git[GitHub master] -->|integration| web
+```
+
+Diagram checked against the route handlers, Prisma schemas, `Jenkinsfile` and Vercel link on 2026-12-01. Jenkins is reachable only on the owner's machine, and its statuses reach GitHub only for builds that were run with the status credential. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for sequence diagrams.
 
 ## Project structure
 
@@ -390,6 +431,20 @@ Security controls reduce risk but are not a certification. Review dependencies, 
 - Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` before submitting changes. See [CONTRIBUTING.md](CONTRIBUTING.md).
 - Update privacy and setup documentation whenever a change affects data collection, storage, third parties or environment variables.
 
+## Documentation map
+
+| Document | Purpose |
+|---|---|
+| [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), [RULE.md](RULE.md) | Rules for AI agents and contributors |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, workflow, checks, evidence expectations |
+| [CHANGELOG.md](CHANGELOG.md) | Release and unreleased history |
+| [SECURITY.md](SECURITY.md), [PRIVACY.md](PRIVACY.md) | Security posture and data flows |
+| [LICENSE.md](LICENSE.md), [COPYRIGHT.md](COPYRIGHT.md) | Licence and ownership |
+| [DESIGN.md](DESIGN.md) | Design system |
+| [apps/mobile/README.md](apps/mobile/README.md) | Expo app |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md), [docs/BROWSER_TESTING.md](docs/BROWSER_TESTING.md), [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Engineering guides |
+| [docs/COMMENTS.md](docs/COMMENTS.md), [docs/COMPANIES.md](docs/COMPANIES.md), [docs/RESUME.md](docs/RESUME.md), [docs/S3_SETUP.md](docs/S3_SETUP.md) | Feature guides |
+
 ## Additional documentation
 
 - [DESIGN.md](DESIGN.md) — visual language and reusable UI conventions.
@@ -404,9 +459,9 @@ Security controls reduce risk but are not a certification. Review dependencies, 
 
 ## Packages and releases
 
-The current application and release version is **1.0.1**. The deployable Next.js application remains private in npm metadata and is not published as a package.
+Version state, verified 2026-12-01: `package.json` and the design-tokens package declare **1.0.1**; the only Git tag and published release is **`v1.0.0`** (2026-09-02); **`v1.1.0-rc.1`** exists as an untagged *draft* pre-release targeting `cd054cb`. There is no `v1.0.1` tag. The deployable Next.js application is private in npm metadata and is not published as a package. No version has been changed, tagged or released by this review; see [CHANGELOG.md](CHANGELOG.md).
 
-The repository publishes the focused, reusable `@domwokorach/dw-professional-design-tokens` package to [GitHub Packages](https://github.com/users/domwokorach/packages). It contains the canonical light and dark CSS custom properties generated from `src/styles/base.css`.
+The repository is configured (`.github/workflows/publish-package.yml`) to publish the focused, reusable `@domwokorach/dw-professional-design-tokens` package to [GitHub Packages](https://github.com/users/domwokorach/packages). It contains the canonical light and dark CSS custom properties generated from `src/styles/base.css`.
 
 Configure npm for the GitHub registry with a token that has `read:packages`; keep the token in your environment and never commit it:
 
@@ -419,7 +474,7 @@ Configure npm for the GitHub registry with a token that has `read:packages`; kee
 npm install @domwokorach/dw-professional-design-tokens@1.0.1
 ```
 
-Published versions follow [Semantic Versioning](https://semver.org/): patch releases contain compatible maintenance work, minor releases add compatible functionality, and major releases may contain breaking changes. Git tags, GitHub Releases, the root application version and the design-token package version are kept aligned. Releases and detailed notes are available from the [DW-Professional repository](https://github.com/domwokorach/DW-Professional/releases).
+Whether any version has actually been published to GitHub Packages could **not be verified** (the GitHub token used lacks the `read:packages` scope). Versions follow [Semantic Versioning](https://semver.org/): patch releases contain compatible maintenance work, minor releases add compatible functionality, and major releases may contain breaking changes. Git tags, GitHub Releases, the root application version and the design-token package version are kept aligned. Releases and detailed notes are available from the [DW-Professional repository](https://github.com/domwokorach/DW-Professional/releases).
 
 ## Third-party UI components
 

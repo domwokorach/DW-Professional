@@ -32,6 +32,20 @@ Third-party libraries, packages, components, fonts, icons, images, media, APIs, 
 
 External services and APIs—including Vercel, Resend, Prisma, Amazon Web Services, Cloudinary, LinkedIn, Companies House and OpenWeather—remain owned and operated by their respective providers.
 
+## Verification notes (2026-12-01)
+
+Checked against the source tree. Items marked "owner to confirm" could not be settled from the repository.
+
+- **Referenced in code:** Aceternity UI, shadcn/ui, Animate UI and Lucide Animated icons, Magic UI, React Bits (`LogoLoop`), Vue Bits / Inspira UI patterns, Evervault card, COBE globe and Meteocons weather icons. Their own licences apply to the adapted portions.
+- **Loading UI:** a `src/components/loading-ui` directory exists, which is consistent with the list above; the source of each component in it should be recorded in file comments.
+- **Licence texts not vendored:** the repository does not ship each adapted component's licence text. The owner should confirm that each source's licence permits adaptation in a proprietary repository and add the required notices where a licence demands them.
+- **Fonts:** the site uses system font stacks; no font files are bundled.
+- **Images and video:** `public/` holds portfolio photographs, project imagery, hero poses, certifications and email assets. Their provenance and any third-party rights (including client or employer logos, certificates and screenshots of other organisations' products) are not recorded in the repository. Owner to confirm.
+- **AI-assisted code:** the commit history includes one commit authored by a code-generation tool account (`v0`, Vercel) alongside the owner's commits. The owner should confirm that they are content with how that contribution is treated.
+- **Contributors:** Git history shows the owner (two author names, one email address), Dependabot and that single `v0` commit; no `Co-Authored-By` trailers.
+- **Historical licence:** see "Licensing history" in [LICENSE.md](LICENSE.md).
+- **User-submitted content:** comments, testimonials and uploaded avatars or attachments belong to their submitters; the site displays approved comments with the submitter's permission (see [PRIVACY.md](PRIVACY.md)).
+
 ## Restrictions
 
 Except where a third-party licence independently permits use of its material, no permission is granted to copy, redistribute, republish, resell, sublicense or commercially reuse the original project or a substantial portion of it without prior written permission from Dominic Wokorach Olanya.

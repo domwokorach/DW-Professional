@@ -7,12 +7,81 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Work in progress on feature branches is not listed here until it is merged into
-`master`. At the time of writing, an Engineering dashboard redesign (status cards,
-a tabbed Jenkins panel, SVG coverage and pipeline-duration charts, a pipeline graph
-and commit verification), a report-only Content-Security-Policy and a
-`security.txt` responsible-disclosure endpoint are in development and are **not**
-part of `v1.1.0-rc.1`.
+Verified against Git, GitHub and Vercel on 2026-12-01. Entries below are merged
+into `master` after the `v1.1.0-rc.1` target commit (`cd054cb`) and are **not**
+part of that draft release. The deployed production build is `d850e53`
+(`master`, merge of #31). Work that exists only on a branch or open pull request
+is listed separately under "Not yet on master".
+
+### Added
+
+- Report-only `Content-Security-Policy-Report-Only` header with a `/api/csp-report`
+  endpoint (reports are scrubbed of query strings) and a
+  `/.well-known/security.txt` endpoint (both verified live on 2026-12-01).
+- Engineering dashboard redesign: status cards, a tabbed Jenkins panel, SVG
+  coverage and pipeline-duration charts, a pipeline graph and commit
+  verification, with evidence provenance and stale-result detection.
+- Jenkins results published as GitHub commit statuses
+  (`engineering/jenkins*` contexts), JUnit reporting (#31) and a
+  `scripts/ci` toolchain; the public site hides blocked GitHub Actions runs.
+- Centred career timeline with direction-aware slide-in and slide-out (#29).
+- Jenkins build #23 evidence in the README (#27), CV-exact Employer History and
+  rotating icon cards.
+- Aceternity-style 3D marquee for the Projects gallery (#31).
+- Browser-testing Jenkins stages (Playwright matrix, responsive, axe, visual,
+  Lighthouse) and Expo export validation in the `Jenkinsfile`.
+
+### Changed
+
+- Prisma CLI kept on 7.x to match `@prisma/client`; ESLint plugin dependency kept
+  on `minimatch` 3.
+- Documentation overhaul: `AGENTS.md` is now the shared agent rulebook,
+  `CLAUDE.md` defers to it and no longer lists Tailwind, and `CONTRIBUTING.md`,
+  `SECURITY.md`, `PRIVACY.md`, `DESIGN.md` and the licence files were
+  re-verified against the code.
+
+### Fixed
+
+- Expo Go on iOS no longer crashes on launch: web-only modules are kept out of
+  native bundles (`761b742`).
+- HSTS override removed so Vercel's `Strict-Transport-Security` applies (#22).
+- Engineering status accuracy, an Expo asset path and accessibility and test
+  stability findings from an internal audit (`6d19bae`).
+
+### Security
+
+- Report-only CSP, a SHA-pinned publishing workflow, a high-severity audit gate
+  and `security.txt` (`be21e62`). The CSP is **not enforced**.
+- Fresh `npm audit` and `npm audit --omit=dev` on 2026-12-01: 0 vulnerabilities;
+  `npm audit signatures` verified 452 packages. This supersedes the six findings
+  recorded under rc.1 below.
+
+### Not yet on master
+
+On `feature/projects-3d-marquee` (4 commits ahead of `origin/master`, open PR
+#33): learning-workspace and qualification-progression previews for web and
+Expo, a testing preview in the Engineering section, a company-field component
+and style update, Jenkins evidence parsing changes and Jenkinsfile updates.
+Open pull requests #13 (Jenkins CI/CD), #26, #30 (browser-testing pipeline) and
+#34 (npm pin in Jenkins) are likewise unmerged, as are Dependabot updates
+#20–#25 and #28.
+
+### Known issues
+
+- **GitHub Actions still does not execute.** On 2026-12-01 CI, Security, CodeQL
+  and Deployment verification fail within seconds on every checked commit
+  (billing lock); no Actions or CodeQL result exists.
+- **Jenkins has only built `feat/jenkins-ci-cd`.** Builds #23 and #24 both
+  succeeded on `6cbcbd6`; no Jenkins build has run on `master` or on the commits
+  above, and no `engineering/*` status exists on `d850e53` or `25f32b8`.
+- **`npm run lint` fails on this branch** with one error (unused import in
+  `tests/jenkins-test-evidence.test.ts`) plus 39 warnings.
+- **Version metadata reads 1.0.1** in `package.json` and
+  `packages/design-tokens/package.json`; no `v1.0.1` tag exists, and
+  `v1.1.0-rc.1` exists only as an untagged draft pre-release.
+- **Coverage is below the 100 % target.** Local run 2026-12-01 on `25f32b8`:
+  statements 81.03 % (17,874/22,056), branches 85.22 % (5,126/6,015), functions
+  84.24 % (797/946), lines 81.03 %. The enforced threshold is 80 %.
 
 ## [1.1.0-rc.1] — 2026-11-29
 
@@ -22,6 +91,14 @@ design-token package, an Engineering status section, automated test and CI/CD
 infrastructure, and a substantially rebuilt portfolio front end.
 
 Target commit: [`cd054cb`](https://github.com/domwokorach/DW-Professional/commit/cd054cb1b8ad0550a2f01d2c313ca40f6aff2c85) on `master`.
+
+> **Correction (2026-12-01).** The commit and file counts above were re-checked
+> (`v1.0.0..cd054cb`: 306 commits, 699 files). Several entries below describe work
+> merged *after* `cd054cb`: the HSTS fix (#22), the Jenkins evidence README (#27),
+> the CV-exact Employer History rework and the Jenkins documentation. They are
+> now listed under "Unreleased". The original text is kept for the record.
+> The Next.js entry is also incomplete: 15.5.27 was an interim security upgrade,
+> and `cd054cb` already declares `next@^16.4.5`.
 
 ### Added
 
@@ -135,7 +212,9 @@ portfolio.
 - Career gallery slider with lightbox and video support.
 - Accessible navigation and interface components.
 - Contact section.
-- MIT licence.
+- MIT licence (`LICENSE`, added 2026-09-02 in `e780c59`, the commit the `v1.0.0`
+  tag points to). The file was removed in `57bc56e` (2026-10-04) and replaced by
+  the proprietary `LICENSE.md` in `b01b6ed` (2026-10-07). See [LICENSE.md](LICENSE.md).
 
 [Unreleased]: https://github.com/domwokorach/DW-Professional/compare/v1.1.0-rc.1...HEAD
 [1.1.0-rc.1]: https://github.com/domwokorach/DW-Professional/compare/v1.0.0...v1.1.0-rc.1
