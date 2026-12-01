@@ -214,7 +214,7 @@ Runs against **`726021c`** (latest `master`, 2026-12-01 15:29 UTC; what producti
 | CodeQL | [#43](https://github.com/domwokorach/DW-Professional/actions/runs/46679671818) | `master` | `726021c` | **Passed** | 1 min 39 s | 2026-12-01 |
 | Accessibility | [#3](https://github.com/domwokorach/DW-Professional/actions/runs/46689011026) | `master` | `726021c` | **Passed** (24 passed, 2 skipped, against the production URL) | 1 min 54 s | 2026-12-01 |
 | Deployment verification | [#74](https://github.com/domwokorach/DW-Professional/actions/runs/46696268622) | `master` | `726021c` | **Failed** (6 of 7 smoke tests passed; phone-width horizontal overflow of 5 px, limit 1 px) | 1 min 06 s | 2026-12-01 |
-| Publish design-token package | none | `v1.0.1` | `d850e53` | **Unavailable**: the only run record is no longer accessible; not rerun (see below) | n/a | 2026-12-01 |
+| Publish design-token package | none | `v1.0.1` | `d850e53` | **Unavailable**: the only run record is no longer accessible; package confirmed not published (see below) | n/a | 2026-12-01 |
 | CodeQL | [#35](https://github.com/domwokorach/DW-Professional/actions/runs/46543228790) | `master` | `d850e53` | **Passed** (attempt 2) | 1 min 25 s | 2026-12-01 |
 | CI | none | `master` | `d850e53` | **Unavailable**: run record no longer accessible (recorded: Failed, Playwright 10 failed, 160 passed) | 18 min 53 s (recorded) | 2026-12-01 |
 | Security | none | `master` | `d850e53` | **Unavailable**: run record no longer accessible (recorded: Failed, same two jobs as above) | 1 min 20 s (recorded) | 2026-12-01 |
@@ -258,7 +258,7 @@ GitHub run records can become inaccessible, so sanitised summaries are kept in t
 - **After:** the outstanding balance was paid. Reruns started at 16:14 UTC on 2026-12-01 executed real steps for the first time (CodeQL #43 passed; CI ran lint, tests and builds), so the restriction is confirmed removed by execution, not assumed.
 - **Historical failures are preserved** in [`runs.json`](docs/evidence/github-actions/2026-12-01/runs.json) as `historical` records and are not overwritten by newer results.
 - **Removed run records.** Several failed run records were no longer retrievable by the time they were re-read (the API and the run pages returned 404), including CI #45 and #54, Security #36 and #44, Deployment verification #66 and #71, and Publish design-token package #1. Retention is 90 days, so retention does not explain it, no repository code deletes runs, and the cause could not be determined. For each of these: **Original run record is no longer accessible.** Historical metadata retained from previously captured evidence is in `runs.json`.
-- **Package publication was not rerun.** `v1.0.1`'s only publish run failed in 4 seconds and its record is gone. Whether `@domwokorach/dw-professional-design-tokens@1.0.1` already exists in GitHub Packages could not be checked (the token used lacks `read:packages`), and a rerun would execute `npm publish`, so it has not been rerun. Package publication state: **Unverified**.
+- **Package publication: not published (verified 2026-12-01).** After the `read:packages` scope was added, the GitHub Packages API listed no npm packages for `domwokorach` and returned 404 for `dw-professional-design-tokens`, so `@domwokorach/dw-professional-design-tokens@1.0.1` is **not** in the registry. The only `v1.0.1` publish run failed in 4 seconds and its record is no longer accessible, so there is no run to rerun; the workflow only triggers on `release: published`.
 
 ### Release verification (`v1.0.1`)
 
@@ -610,7 +610,7 @@ Configure npm for the GitHub registry with a token that has `read:packages`; kee
 npm install @domwokorach/dw-professional-design-tokens@1.0.1
 ```
 
-Whether any version has actually been published to GitHub Packages could **not be verified** (the GitHub token used lacks the `read:packages` scope), and the only `v1.0.1` publish run failed and its record is no longer accessible. Versions follow [Semantic Versioning](https://semver.org/): patch releases contain compatible maintenance work, minor releases add compatible functionality, and major releases may contain breaking changes. Git tags, GitHub Releases, the root application version and the design-token package version are kept aligned. Releases and detailed notes are available from the [DW-Professional repository](https://github.com/domwokorach/DW-Professional/releases).
+No version has been published to GitHub Packages: on 2026-12-01 the Packages API listed no npm packages for `domwokorach`, and the only `v1.0.1` publish run failed (its record is no longer accessible), so the `npm install` command above will not resolve until a publish succeeds. Versions follow [Semantic Versioning](https://semver.org/): patch releases contain compatible maintenance work, minor releases add compatible functionality, and major releases may contain breaking changes. Git tags, GitHub Releases, the root application version and the design-token package version are kept aligned. Releases and detailed notes are available from the [DW-Professional repository](https://github.com/domwokorach/DW-Professional/releases).
 
 ## Third-party UI components
 
