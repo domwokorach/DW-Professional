@@ -4,7 +4,7 @@ import type { CareerRole } from '@/types';
 import Range from './Range';
 import TimelineAxis from './TimelineAxis';
 import { reveal, type RevealVariant } from '@/components/animations/Reveal';
-import { previewForRole } from '@/data/experience-previews';
+import { previewForRole, roleKey } from '@/data/experience-previews';
 import ExperiencePreview from './previews/ExperiencePreview';
 import FeaturedProjects from './featured/FeaturedProjects';
 import { FEATURED_ROLE_KEY } from '@/data/featured-projects';
@@ -22,7 +22,7 @@ function Item({ children }: { index: number; children: ReactNode }) {
 }
 
 function Role({ role, id, nested, variant, employer }: { role: CareerRole; id: string; nested?: boolean; variant: RevealVariant; employer?: string }) {
-  const preview = previewForRole[`${role.organisation ?? employer}|${role.title}`];
+  const preview = previewForRole[roleKey(role, employer)];
   const Heading = nested ? 'h4' : 'h3';
   return (
     <article className={nested ? 'exp-role exp-role--nested' : 'exp-role'} aria-labelledby={id} {...reveal({ variant })}>

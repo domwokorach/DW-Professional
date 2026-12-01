@@ -171,9 +171,9 @@ describe('server: Jenkins from GitHub statuses', () => {
       const url = String(input);
       if (url.startsWith('http://localhost:8080')) {
         calls.push(url);
-        const build = { number: 23, result: 'SUCCESS', building: false, duration: 662963, timestamp: 1795895785886, actions: [{ lastBuiltRevision: { SHA1: SHA } }] };
+        const build = { number: 23, result: 'SUCCESS', building: false, duration: 662963, timestamp: 1795895785886, actions: [{ lastBuiltRevision: { SHA1: SHA, branch: [{ name: 'refs/remotes/origin/feat/jenkins-ci-cd' }] } }] };
         if (/(lastBuild|lastCompletedBuild|lastSuccessfulBuild)\/api\/json/.test(url)) return json(build);
-        if (url.includes('/testReport/api/json')) return json({ totalCount: 102, failCount: 0, skipCount: 0 });
+        if (url.includes('/testReport/api/json')) return json({ _class: 'hudson.tasks.junit.TestResult', empty: false, passCount: 102, failCount: 0, skipCount: 0 }); // the real shape: Jenkins has no totalCount
         if (url.includes('/pipeline-graph/tree')) return json(tree);
         if (url.includes('coverage-summary.txt')) return new Response('Line coverage: 83.09% (7694/9260)\nBranch coverage: 82.98% (1053/1269)\nFunction coverage: 84.54% (492/582)');
         return new Response('{}', { status: 404 });
@@ -190,6 +190,9 @@ describe('server: Jenkins from GitHub statuses', () => {
     assert.equal(s.jenkinsReport?.build, 23);
     assert.equal(s.jenkinsReport?.durationMs, 662_963);
     assert.equal(s.jenkinsReport?.tests?.total, 102);
+    assert.equal(s.jenkinsReport?.tests?.passed, 102);
+    assert.equal(s.jenkinsReport?.branch, 'feat/jenkins-ci-cd');
+    assert.equal(s.jenkinsReport?.links?.tests, 'http://localhost:8080/job/DW-Professional-CI/23/testReport/');
     assert.equal(s.jenkinsReport?.coverage?.lines, 83.09);
     assert.equal(s.jenkinsReport?.links?.pipeline, 'http://localhost:8080/job/DW-Professional-CI/23/stages/');
     assert.ok(calls.length >= 6, 'latest, completed and successful builds are each requested');

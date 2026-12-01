@@ -36,7 +36,7 @@ export default function EngineeringCards({ origin = '' }: { origin?: string }) {
               <div className="eng-card__foot">
                 {c.statusKey && (
                   <p className="eng-card__status">
-                    <StatusPill state={check ? check.state : 'checking'} stale={stale} />
+                    <StatusPill state={check ? check.state : 'checking'} stale={stale} label={check?.label} />
                     {check?.detail && <span className="eng-card__detail">{check.detail}</span>}
                   </p>
                 )}

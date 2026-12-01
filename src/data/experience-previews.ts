@@ -4,7 +4,12 @@
  * systems, no real people and no compliance claims.
  */
 
-export type PreviewKind = 'pipeline' | 'design-system' | 'terminal' | 'graph' | 'wordpress';
+import { education } from './experience';
+
+export type PreviewKind = 'pipeline' | 'design-system' | 'terminal' | 'graph' | 'wordpress' | 'learning' | 'education';
+
+/** Key into `previewForRole` for a role: its organisation, else its employer group, else empty. */
+export const roleKey = (role: { organisation?: string; title: string }, employer?: string) => `${role.organisation ?? employer ?? ''}|${role.title}`;
 
 /** Which preview belongs to which approved role, keyed by `${organisation or employer}|${title}`. */
 export const previewForRole: Record<string, PreviewKind> = {
@@ -13,6 +18,7 @@ export const previewForRole: Record<string, PreviewKind> = {
   'Lloyds Banking Group|Software Engineer': 'terminal',
   'Lloyds Banking Group|Web Developer, Innovation, Architecture and Strategy': 'graph',
   'Lion Web Vision|Web Development Training (Volunteer)': 'wordpress',
+  '|Professional Development': 'learning',
 };
 
 export const previewMeta: Record<PreviewKind, { title: string; disclaimer: string }> = {
@@ -21,6 +27,8 @@ export const previewMeta: Record<PreviewKind, { title: string; disclaimer: strin
   terminal: { title: 'Engineering terminal', disclaimer: 'Simulated output only. No commands are executed when you interact with this preview.' },
   graph: { title: 'Innovation, graph database and AI search', disclaimer: 'Synthetic data only. No real people, organisational structures or banking systems are shown.' },
   wordpress: { title: 'WordPress website development', disclaimer: 'Fictional school website for illustration, not the original historical site.' },
+  education: { title: 'Qualification progression', disclaimer: 'Illustrative graphic built from the qualifications and grades listed above. The certificate artwork is generic and is not a copy of any awarded certificate.' },
+  learning: { title: 'Developer workspace: what the courses covered', disclaimer: 'Illustrative demonstration of topics studied. Sample code and output only: the test results shown are not real runs, and nothing here verifies a course or certificate.' },
 };
 
 /* ---------- Terminal ---------- */
@@ -140,3 +148,102 @@ export const automationSteps = ['Manual process', 'Python automation', 'Data pro
 
 export const wordpressSteps = ['Empty layout', 'Header and navigation', 'Hero image', 'Content sections', 'CSS styling', 'Responsive layout', 'Completed preview'] as const;
 export const wordpressDefaults = { heading: 'Sunrise Primary School', accent: '#C6A667', serif: true };
+
+/* ---------- Learning workspace (frontend, API, database, testing) ---------- */
+
+export type LearningId = 'frontend' | 'api' | 'database' | 'testing';
+export interface LearningScene {
+  id: LearningId;
+  label: string;
+  source: { file: string; lines: string[] };
+  /** Lines shown in the result pane once the source has been typed. */
+  result: { title: string; lines: string[] };
+  command: string;
+  output: { text: string; tone: 'ok' | 'info' }[];
+}
+
+export const learningScenes: LearningScene[] = [
+  {
+    id: 'frontend', label: 'Frontend', command: 'npm run dev',
+    source: { file: 'CourseCard.tsx', lines: ['export function CourseCard({ title }) {', '  return (', '    <article className="card">', '      <h2>{title}</h2>', '      <button>Resume</button>', '    </article>', '  );', '}'] },
+    result: { title: 'Responsive interface', lines: ['Course dashboard', 'Sample course', 'Resume'] },
+    output: [{ text: 'Ready on localhost:3000', tone: 'info' }, { text: 'Compiled successfully', tone: 'ok' }],
+  },
+  {
+    id: 'api', label: 'API', command: 'curl localhost:3000/api/courses',
+    source: { file: 'app/api/courses/route.ts', lines: ['export async function GET() {', '  const courses = await getCourses();', '  return Response.json(courses);', '}'] },
+    result: { title: 'GET /api/courses', lines: ['200 OK', '{', '  "title": "Sample course",', '  "lessons": 12', '}'] },
+    output: [{ text: 'HTTP/1.1 200 OK', tone: 'ok' }, { text: 'content-type: application/json', tone: 'info' }],
+  },
+  {
+    id: 'database', label: 'Database', command: 'psql -f lessons-per-course.sql',
+    source: { file: 'lessons-per-course.sql', lines: ['SELECT c.title, COUNT(l.id) AS lessons', 'FROM courses c', 'JOIN lessons l ON l.course_id = c.id', 'GROUP BY c.title;'] },
+    result: { title: 'Query result', lines: ['title | lessons', 'Sample course | 12', 'Another course | 8'] },
+    output: [{ text: 'SELECT 2', tone: 'ok' }],
+  },
+  {
+    id: 'testing', label: 'Testing', command: 'npm test',
+    source: { file: 'courses.test.ts', lines: ['test("renders the course card", () => {', '  render(<CourseCard title="Sample" />);', '  expect(screen.getByRole("button")).toBeVisible();', '});'] },
+    result: { title: 'Sample test run', lines: ['renders the course card', 'GET /api/courses returns 200', 'joins lessons to courses', 'rejects invalid input'] },
+    output: [{ text: 'Tests: 4 passed, 4 total (sample)', tone: 'ok' }],
+  },
+];
+
+export const LEARNING_SCENE_TICKS = 40;
+export const LEARNING_TICK_MS = 100;
+export const learningTotal = learningScenes.length * LEARNING_SCENE_TICKS + 4;
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+/** First `fraction` of the characters of `lines`, line breaks preserved (later lines are empty until reached). */
+export function typedLines(lines: string[], fraction: number): string[] {
+  let left = Math.round(lines.join('').length * clamp01(fraction));
+  return lines.map((line) => { const shown = line.slice(0, left); left = Math.max(0, left - line.length); return shown; });
+}
+
+/** Progress of each phase of one scene at `local` ticks into it: source typing, result reveal, and terminal command. */
+export function learningPhases(local: number) {
+  const S = LEARNING_SCENE_TICKS;
+  return { source: clamp01(local / (S * 0.4)), result: clamp01((local - S * 0.4) / (S * 0.25)), command: clamp01(local / (S * 0.2)), output: clamp01((local - S * 0.65) / (S * 0.15)) };
+}
+
+/** Current scene index at `tick`; scenes before it are complete, scenes after it are empty. */
+export const learningSceneAt = (tick: number) => Math.min(learningScenes.length - 1, Math.floor(tick / LEARNING_SCENE_TICKS));
+
+/* ---------- Education progression ---------- */
+
+export interface QualificationStage { id: string; title: string; code: string; grade: string; institution: string; years: string; step: number }
+
+/** Progression order, earliest first. The approved record gives one 2005–2009 span and no per-qualification dates, so this is the owner's stated order. */
+const progressionOrder = ['GNVQ', 'BTEC First Diploma', 'BTEC National Diploma'];
+const gradeWords: Record<string, string> = { M: 'Merit', P: 'Pass' };
+
+/** Qualification titles and grades are parsed from the education record (`Title (MMP)`), never retyped, so they cannot drift from it. */
+export const educationStages: QualificationStage[] = (() => {
+  const entry = education[0];
+  return progressionOrder.flatMap((title, step): QualificationStage[] => {
+    const match = entry.qualifications.map((q) => /^(.+) \(([MP]+)\)$/.exec(q)).find((m) => m?.[1] === title);
+    if (!match) return [];
+    const code = match[2];
+    return [{ id: title.toLowerCase().replace(/[^a-z]+/g, '-'), title, code, grade: [...code].map((c) => gradeWords[c]).join(', '), institution: entry.institution, years: `${entry.start.label}–${entry.end.label}`, step }];
+  });
+})();
+
+export const EDU_TICK_MS = 100;
+export const EDU_LINE_TICKS = 18;
+export const EDU_STAGE_TICKS = 10;
+export const EDU_SETTLE_TICKS = 6;
+export const eduTotal = EDU_LINE_TICKS + educationStages.length * EDU_STAGE_TICKS + EDU_SETTLE_TICKS;
+
+const unit = (n: number) => Math.max(0, Math.min(1, n));
+
+/** Everything visible at `tick`, each as 0..1: the connector line draws first, then each stage's card and then its grade badge. */
+export function educationFrame(tick: number) {
+  return {
+    line: unit(tick / EDU_LINE_TICKS),
+    stages: educationStages.map((_, i) => {
+      const start = EDU_LINE_TICKS + i * EDU_STAGE_TICKS;
+      return { card: unit((tick - start) / 6), badge: unit((tick - start - 4) / 6) };
+    }),
+  };
+}

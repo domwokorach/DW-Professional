@@ -302,3 +302,24 @@
 .eng-node__check{flex:none;color:var(--eng-pass)}.eng-node__warn{flex:none;color:var(--eng-warn)}.eng-node__caution{color:var(--eng-warn)}
 @media(max-width:560px){.eng-suite{grid-template-columns:minmax(0,1fr) 70px;grid-template-areas:"name rate" "bar bar" "counts counts" "note note"}}
 @media(prefers-reduced-motion:reduce){.eng-tip__text{transition:none}}
+
+/* Automated Testing preview: counters, running indicator, expandable suite and coverage detail. */
+.eng-testing{display:grid;gap:10px}
+.eng-testing__counters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.eng-testing__count{padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.eng-testing__count dt{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--eng-muted)}
+.eng-testing__count dd{margin:2px 0 0;font-family:var(--font-mono);font-size:18px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.eng-testing__count--failed dd{color:var(--eng-fail)}
+.eng-testing__count--failed:has(dd:not(:empty)){border-color:color-mix(in srgb,var(--eng-fail) 40%,var(--line))}
+.eng-testing__run{display:block;height:4px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.eng-testing__run-bar{display:block;height:100%;width:40%;border-radius:inherit;background:var(--eng-run,var(--gold-ink))}
+@media(prefers-reduced-motion:no-preference){.eng-testing__run-bar{animation:eng-testing-run 1.4s ease-in-out infinite}}
+@keyframes eng-testing-run{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+.eng-testing__toggle{justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;background:none;border:0;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.eng-testing__toggle:focus-visible{outline:2px solid var(--gold-ink);outline-offset:2px;border-radius:6px}
+.eng-testing__toggle svg{transition:transform var(--dur-base,.2s) ease}
+.eng-testing__toggle svg.is-open{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.eng-testing__toggle svg{transition:none}}
+.eng-testing__panel{overflow:hidden;display:grid;gap:14px}
+.eng-testing__links{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px}
+@media(max-width:420px){.eng-testing__counters{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -42,7 +42,7 @@ export default function JenkinsPanel({ status }: { status: EngineeringStatus }) 
   const buildState = status.jenkins.state === 'stale' ? 'stale' : report.state;
   // Public site: GitHub evidence only. Localhost Jenkins links exist only outside production (set server-side).
   const links = report.links
-    ? [{ label: 'Overview', href: report.links.overview }, { label: 'Pipeline Graph View', href: report.links.pipeline }, { label: 'Console Output', href: report.links.console }, { label: 'Test Results', href: report.links.tests }]
+    ? [{ label: 'Overview', href: report.links.overview }, { label: 'Pipeline Graph View', href: report.links.pipeline }, { label: 'Console Output', href: report.links.console }, ...(report.links.tests ? [{ label: 'Test Results', href: report.links.tests }] : [])]
     : report.evidenceUrl ? [{ label: 'Tested commit on GitHub', href: report.evidenceUrl }, ...(report.sha ? [{ label: 'Jenkinsfile at that commit', href: `${REPO_URL}/blob/${report.sha}/Jenkinsfile` }] : [])] : [];
 
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {

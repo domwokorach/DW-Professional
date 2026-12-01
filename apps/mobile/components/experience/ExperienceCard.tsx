@@ -1,9 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { CareerRole } from '@/types';
-import { previewForRole } from '@/data/experience-previews';
+import { previewForRole, roleKey } from '@/data/experience-previews';
 import { Body } from '~/components/ui';
 import { mono, useTheme } from '~/theme';
 import EngineeringTerminal from '~/components/experience/EngineeringTerminal';
+import LearningWorkspace from '~/components/experience/LearningWorkspace';
 import FeaturedProjects from '~/components/experience/FeaturedProjects';
 import { FEATURED_ROLE_KEY } from '@/data/featured-projects';
 import ScrollReveal, { type ScrollRevealVariant } from '~/components/animations/ScrollReveal';
@@ -29,7 +30,8 @@ export default function ExperienceCard({ role, nested, variant, employer }: { ro
         ))}
         {role.achievements ? <Body><Text style={{ fontWeight: '700', color: t.ink }}>Achievements: </Text>{role.achievements}</Body> : null}
         {role.achievements && `${role.organisation ?? employer}|${role.title}` === FEATURED_ROLE_KEY ? <FeaturedProjects /> : null}
-        {previewForRole[`${role.organisation ?? employer}|${role.title}`] === 'terminal' ? <EngineeringTerminal /> : null}
+        {previewForRole[roleKey(role, employer)] === 'terminal' ? <EngineeringTerminal /> : null}
+        {previewForRole[roleKey(role, employer)] === 'learning' ? <LearningWorkspace /> : null}
       </View>
     </ScrollReveal>
   );

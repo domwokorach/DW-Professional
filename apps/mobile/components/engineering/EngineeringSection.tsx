@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useEngineeringStatus } from '@/components/engineering/use-engineering-status';
 import { capabilities, engineeringLinks, repoUrl, type EngineeringIcon } from '@/data/engineering';
-import { checkFor, formatWhen, isStale, publicStatus, selectTestReport, showActionsDiagnostics } from '@/lib/engineering/format';
+import { checkFor, formatWhen, isStale, publicStatus, showActionsDiagnostics, testingStatus } from '@/lib/engineering/format';
 import { STATUS_LABELS, type CheckState } from '@/lib/engineering/types';
 import { Body, H2, SectionTag } from '~/components/ui';
 import JenkinsEvidence from './JenkinsEvidence';
@@ -27,7 +27,7 @@ export function EngineeringSection() {
   const stale = status ? isStale(status) : false;
   const diagnostics = showActionsDiagnostics();
   const visible = capabilities.filter((c) => diagnostics || !c.diagnosticsOnly);
-  const report = selectTestReport(status);
+  const testing = testingStatus(status);
   const jk = status?.jenkinsLastSuccessful ?? null;
   const dot = (s: CheckState | 'checking') => (s === 'passed' ? t.live : s === 'failed' ? (t.dark ? '#ff9a9a' : '#a3262a') : s === 'running' ? t.accent : t.text2);
 
@@ -42,7 +42,7 @@ export function EngineeringSection() {
           const number = String(i + 1).padStart(2, '0');
           const check = state.phase === 'loading' ? null : checkFor(status, c.statusKey);
           const pill: CheckState | 'checking' = c.statusKey ? (check ? check.state : 'checking') : 'checking';
-          const label = pill === 'checking' ? 'Checking' : STATUS_LABELS[pill];
+          const label = pill === 'checking' ? 'Checking' : check?.label ?? STATUS_LABELS[pill];
           return (
             <View key={c.id} style={{ padding: 22, borderRadius: 18, borderWidth: 1, borderColor: t.line, backgroundColor: t.card }}>
               <View style={{ position: 'absolute', left: 22, top: -1, width: 36, height: 2, backgroundColor: t.accent }} />
@@ -86,7 +86,7 @@ export function EngineeringSection() {
               ['Latest commit', status.commit ? `${status.commit.shortSha} ${status.commit.message}` : 'Not available'],
               ['Production deployment', STATUS_LABELS[status.deployment.state]],
               ['Jenkins', STATUS_LABELS[status.jenkins.state]],
-              ['Tests and coverage', report ? `${report.tests.passed} of ${report.tests.total} passed · lines ${report.coverage.lines}% · branches ${report.coverage.branches}% · functions ${report.coverage.functions}%${report.complete ? '' : ' · incomplete report'}` : 'No Jenkins report published yet'],
+              ['Automated testing', `${testing.label} · ${testing.detail}`],
             ].map(([term, value]) => (
               <View key={term} style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }} accessible accessibilityLabel={`${term}: ${value}`}>
                 <Text style={{ fontSize: 13, color: t.text2 }}>{term}</Text>

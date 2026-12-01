@@ -1,5 +1,5 @@
 import { blockReasonFromAnnotations, checkFromRun, jobsNeverStarted, parseReportDescription, stateFromDeployment, type WorkflowJob } from './parse';
-import { localLinks, parseCoverageSummaryText, reportFromStatuses, stagesFromTree, stateForBuild } from './jenkins';
+import { branchFromRevision, localLinks, parseCoverageSummaryText, reportFromStatuses, stagesFromTree, stateForBuild, testsFromTestResult } from './jenkins';
 import { DEFAULT_BRANCH, REPO_NAME, REPO_OWNER, REPO_URL } from './types';
 import type { Check, CommitRef, EngineeringStatus, JenkinsReport, Provenance, TestReport } from './types';
 
@@ -39,7 +39,7 @@ interface Run {
   head_commit?: { message?: string; timestamp?: string } | null;
 }
 
-interface JenkinsBuild { number?: number; result?: string | null; building?: boolean; duration?: number; timestamp?: number; actions?: { lastBuiltRevision?: { SHA1?: string } }[] }
+interface JenkinsBuild { number?: number; result?: string | null; building?: boolean; duration?: number; timestamp?: number; actions?: { lastBuiltRevision?: { SHA1?: string; branch?: { name?: string }[] } }[] }
 interface JenkinsOutcome { check: Check; latest: JenkinsReport | null; lastSuccessful: JenkinsReport | null; branchHead?: CommitRef | null; /** GitHub itself failed to answer (as opposed to Jenkins having nothing to report). */ upstreamFailed?: boolean }
 
 const commitRef = (sha: string): CommitRef => ({ sha, shortSha: sha.slice(0, 7), url: `${REPO_URL}/commit/${sha}` });
@@ -80,7 +80,7 @@ async function jenkinsLive(base: string, job: string): Promise<JenkinsOutcome> {
       return res.ok ? ((text ? await res.text() : await res.json()) as T) : null;
     } catch { return null; }
   };
-  const tree = 'number,result,building,duration,timestamp,actions[lastBuiltRevision[SHA1]]';
+  const tree = 'number,result,building,duration,timestamp,actions[lastBuiltRevision[SHA1,branch[name]]]';
   const [latest, completed, successful] = await Promise.all(
     ['lastBuild', 'lastCompletedBuild', 'lastSuccessfulBuild'].map((p) => get<JenkinsBuild>(`${root}/${p}/api/json?tree=${encodeURIComponent(tree)}`)),
   );
@@ -89,12 +89,13 @@ async function jenkinsLive(base: string, job: string): Promise<JenkinsOutcome> {
   const detail = async (b: JenkinsBuild): Promise<JenkinsReport> => {
     const n = b.number as number;
     const [tests, graph, coverage] = await Promise.all([
-      get<{ totalCount?: number; failCount?: number; skipCount?: number }>(`${root}/${n}/testReport/api/json?tree=totalCount,failCount,skipCount`),
+      get<Parameters<typeof testsFromTestResult>[0]>(`${root}/${n}/testReport/api/json?tree=passCount,failCount,skipCount,empty`),
       get<Parameters<typeof stagesFromTree>[0]>(`${root}/${n}/pipeline-graph/tree`),
       get<string>(`${root}/${n}/artifact/reports/ci/coverage-summary.txt`, true),
     ]);
-    const total = tests?.totalCount, failed = tests?.failCount ?? 0, skipped = tests?.skipCount ?? 0;
-    const sha = b.actions?.find((a) => a.lastBuiltRevision?.SHA1)?.lastBuiltRevision?.SHA1 ?? null;
+    const parsedTests = testsFromTestResult(tests);
+    const revision = b.actions?.find((a) => a.lastBuiltRevision?.SHA1)?.lastBuiltRevision;
+    const sha = revision?.SHA1 ?? null;
     const building = Boolean(b.building);
     return {
       build: n,
@@ -103,13 +104,14 @@ async function jenkinsLive(base: string, job: string): Promise<JenkinsOutcome> {
       durationMs: building || typeof b.duration !== 'number' ? null : b.duration,
       finishedAt: !building && b.timestamp && typeof b.duration === 'number' ? new Date(b.timestamp + b.duration).toISOString() : null,
       sha,
-      tests: typeof total === 'number' ? { total, passed: total - failed - skipped, failed, skipped } : null,
+      tests: parsedTests,
+      branch: branchFromRevision(revision?.branch?.[0]?.name),
       coverage: coverage ? parseCoverageSummaryText(coverage) : null,
       stages: stagesFromTree(graph),
       source: 'jenkins-api',
       evidenceUrl: sha ? `${REPO_URL}/commit/${sha}` : null,
       // Localhost links are for local development only; a production response never carries them.
-      links: process.env.NODE_ENV === 'production' ? null : localLinks(base, job, n),
+      links: process.env.NODE_ENV === 'production' ? null : localLinks(base, job, n, parsedTests !== null),
     };
   };
   const latestReport = await detail(latest);
@@ -160,13 +162,30 @@ async function jenkinsFromGitHub(repo: string): Promise<JenkinsOutcome> {
   }
 }
 
+/** The live report's branch head, from GitHub, so a build of an older commit shows as stale. null when GitHub cannot say. */
+async function withBranchHead(repo: string, live: JenkinsOutcome): Promise<JenkinsOutcome> {
+  const latest = live.latest;
+  if (!latest?.branch) return live;
+  try {
+    const [head] = await github<{ sha: string }[]>(`${repo}/commits?sha=${encodeURIComponent(latest.branch)}&per_page=1`);
+    if (!head) return live;
+    const outdated = latest.sha !== head.sha && latest.state !== 'running';
+    const check: Check = outdated
+      ? { state: 'stale', detail: `Build #${latest.build} (${latest.result.toLowerCase()}) tested ${latest.sha?.slice(0, 7)}; ${latest.branch} is now at ${head.sha.slice(0, 7)}`, url: latest.evidenceUrl ?? undefined, updatedAt: latest.finishedAt ?? undefined }
+      : live.check;
+    return { ...live, check, branchHead: commitRef(head.sha) };
+  } catch {
+    return live;
+  }
+}
+
 async function jenkins(repo: string): Promise<JenkinsOutcome> {
   const base = process.env.JENKINS_URL?.replace(/\/+$/, '');
   const job = process.env.JENKINS_JOB;
   if (base && job) {
     const live = await jenkinsLive(base, job);
     // Live data wins when the controller answers; otherwise fall back to what Jenkins published to GitHub.
-    if (live.latest) return live;
+    if (live.latest) return withBranchHead(repo, live);
   }
   return jenkinsFromGitHub(repo);
 }
@@ -251,7 +270,7 @@ async function fetchFresh(): Promise<EngineeringStatus> {
   const outcome = jenkinsOutcome.ok ? jenkinsOutcome.v : null;
   const [jenkinsReport, jenkinsLastSuccessful] = await Promise.all([withOnMaster(repo, outcome?.latest ?? null), withOnMaster(repo, outcome?.lastSuccessful ?? null)]);
   const provenance: Provenance = {
-    reportBranch: process.env.JENKINS_REPORT_BRANCH || DEFAULT_BRANCH,
+    reportBranch: outcome?.latest?.branch || process.env.JENKINS_REPORT_BRANCH || DEFAULT_BRANCH,
     masterHead: master,
     branchHead: outcome?.branchHead ?? null,
     deployed: deploy.ok ? deploy.v.deployed : null,

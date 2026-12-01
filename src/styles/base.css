@@ -32,7 +32,7 @@
 /* text-size-adjust stops iOS/Samsung Internet inflating text in landscape. */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
-body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+body{margin:0;overflow-x:clip;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
 .orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .orb{position:absolute;filter:blur(90px);opacity:var(--orb-opacity);pointer-events:none}
 .orb-one{width:34vw;height:34vw;background:var(--orb-1);top:-8vw;right:-8vw}

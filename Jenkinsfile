@@ -170,7 +170,14 @@ pipeline {
     }
 
     stage('Coverage') {
-      steps { sh 'npm run coverage:report' }
+      // The thresholds in .c8rc.json are NOT relaxed: a shortfall still fails this stage and the build. catchError only lets the
+      // later stages run, so the browser and mobile reports are produced and published beside the failing coverage result
+      // instead of the build ending with no test evidence at all.
+      steps {
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE', message: 'Coverage is below the thresholds in .c8rc.json') {
+          sh 'npm run coverage:report'
+        }
+      }
     }
 
     stage('Build') {
@@ -312,31 +319,40 @@ pipeline {
         // The validator checks the mandatory reports first (all of them on a green build, only the malformed, stale,
         // empty or unexpected ones on a failed build). Its verdict is applied AFTER publishing so results always show.
         // No findFiles: that step needs the Pipeline Utility Steps plugin, which this Jenkins does not have.
-        sh 'mkdir -p reports/junit'
-        def strict = currentBuild.currentResult == 'SUCCESS'
-        def reportStatus = sh(returnStatus: true, script: "node scripts/ci/validate-junit.mjs ${junitArgs(strict)}")
-        def haveReports = sh(returnStatus: true, script: 'ls reports/junit/*.xml >/dev/null 2>&1') == 0
-        if (haveReports) {
-          junit testResults: 'reports/junit/*.xml', allowEmptyResults: false
-        } else {
-          echo 'NO JUNIT REPORTS were produced. Tests did not run: an earlier stage (checkout, install, lint or type-check) failed before the test stages started.'
-        }
-
-        // Totals on the build page, from the validator's own summary (never typed in by hand).
-        def totals = sh(returnStdout: true, script: 'cat reports/junit-total.txt 2>/dev/null || true').trim()
-        if (totals) { currentBuild.description = totals }
-
-        // GitHub Checks (needs a GitHub Checks provider plugin; this Jenkins has checks-api but no provider, so this is
-        // reported and skipped there). Commit statuses are published separately below.
+        // Each phase below is isolated: an exception while recording JUnit (for example a malformed report) must neither skip
+        // the artefact archive nor the GitHub status. It is never swallowed: it fails the build, and publishing still happens.
+        boolean reportingFailed = false
+        int reportStatus = 1
         try {
-          publishChecks name: 'Jenkins tests', title: totals ?: 'No test results', summary: totals ?: 'No JUnit reports were produced.',
-            conclusion: (currentBuild.currentResult == 'SUCCESS' && reportStatus == 0) ? 'SUCCESS' : 'FAILURE',
-            detailsURL: env.BUILD_URL
+          sh 'mkdir -p reports/junit'
+          def strict = currentBuild.currentResult == 'SUCCESS'
+          reportStatus = sh(returnStatus: true, script: "node scripts/ci/validate-junit.mjs ${junitArgs(strict)}")
+          def haveReports = sh(returnStatus: true, script: 'ls reports/junit/*.xml >/dev/null 2>&1') == 0
+          if (haveReports) {
+            junit testResults: 'reports/junit/*.xml', allowEmptyResults: false
+          } else {
+            echo 'NO JUNIT REPORTS were produced. Tests did not run: an earlier stage (checkout, install, lint or type-check) failed before the test stages started.'
+          }
+
+          // Totals on the build page, from the validator's own summary (never typed in by hand).
+          def totals = sh(returnStdout: true, script: 'cat reports/junit-total.txt 2>/dev/null || true').trim()
+          if (totals) { currentBuild.description = totals }
+
+          // GitHub Checks (needs a GitHub Checks provider plugin; this Jenkins has checks-api but no provider, so this is
+          // reported and skipped there). Commit statuses are published separately below.
+          try {
+            publishChecks name: 'Jenkins tests', title: totals ?: 'No test results', summary: totals ?: 'No JUnit reports were produced.',
+              conclusion: (currentBuild.currentResult == 'SUCCESS' && reportStatus == 0) ? 'SUCCESS' : 'FAILURE',
+              detailsURL: env.BUILD_URL
+          } catch (Throwable t) {
+            echo "GitHub Checks not published (${t.class.simpleName}); the commit statuses below are the GitHub signal."
+          }
         } catch (Throwable t) {
-          echo "GitHub Checks not published (${t.class.simpleName}); the commit statuses below are the GitHub signal."
+          reportingFailed = true
+          echo "JUnit publication failed (${t.class.simpleName}: ${t.message}). Artefacts and the GitHub status are still published; the build is marked failed."
         }
 
-        if (reportStatus != 0) {
+        if (reportStatus != 0 || reportingFailed) {
           // Mark it after everything is published; the junit step above has already recorded the tests it was given.
           currentBuild.result = 'FAILURE'
           echo 'JUnit report validation FAILED. See reports/junit-summary.txt (archived) for the reports that are missing, stale, malformed, empty or unexpected.'
@@ -344,7 +360,12 @@ pipeline {
 
         // Screenshots, videos and traces of failed tests are inside test-results/ and playwright-report/. Excluded: the
         // exported Expo bundles (large, reproducible) and server logs are kept separately below.
-        archiveArtifacts artifacts: 'reports/**, playwright-report/**, test-results/**, coverage/**, .ci/*.log', excludes: 'reports/expo-web/**, reports/expo-ios/**, reports/expo-android/**', allowEmptyArchive: true, fingerprint: true
+        try {
+          archiveArtifacts artifacts: 'reports/**, playwright-report/**, test-results/**, coverage/**, .ci/*.log', excludes: 'reports/expo-web/**, reports/expo-ios/**, reports/expo-android/**', allowEmptyArchive: true, fingerprint: true
+        } catch (Throwable t) {
+          currentBuild.result = 'FAILURE'
+          echo "Archiving artefacts failed (${t.class.simpleName}: ${t.message}); the GitHub status is still published."
+        }
 
         // HTML reports in the Jenkins sidebar (needs the "HTML Publisher" plugin). When the plugin is missing the
         // reports are still available as archived artifacts, and the log says so.

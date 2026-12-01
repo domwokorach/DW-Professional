@@ -77,7 +77,7 @@ describe('EngineeringSection', () => {
     const f = api();
     mount();
     await ready();
-    for (const s of ['#23', '11m 03s', 'abcdef1', 'master', '100/102 passed · 52% lines', 'Jenkins statuses published to GitHub']) assert.ok(text().includes(s), s);
+    for (const s of ['#23', '11m 03s', 'abcdef1', 'master', '100/102 tests', '52% lines', 'Jenkins statuses published to GitHub']) assert.ok(text().includes(s), s);
     assert.ok(dom.screen.getByRole('link', { name: /Tested commit on GitHub/ }));
     f.restore();
   });
@@ -125,6 +125,29 @@ describe('EngineeringSection', () => {
     dom.fireEvent.click(tab('Tests and coverage'));
     await dom.waitFor(() => assert.ok(dom.screen.getByRole('heading', { name: /Code coverage/ })), { timeout: 3000 });
     assert.match(text(), /not published|Not published|unavailable/i);
+    f.restore();
+  });
+  test('the Automated testing card shows real counts, expands suite details and keeps tests visible without coverage', async () => {
+    const f = api(status({ jenkinsReport: report({ coverage: null, state: 'passed', result: 'SUCCESS', tests: { total: 102, passed: 100, failed: 0, skipped: 2 } }) }));
+    mount();
+    await ready();
+    const card = dom.screen.getByRole('heading', { name: 'Automated testing' }).closest('li') as HTMLElement;
+    assert.match(card.textContent ?? '', /100\/102 tests/);
+    assert.match(card.textContent ?? '', /coverage unavailable/);
+    const toggle = dom.screen.getByRole('button', { name: /Show suites and coverage/ });
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    dom.fireEvent.click(toggle);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    await dom.waitFor(() => assert.match(card.textContent ?? '', /Coverage unavailable: no verified coverage summary/), { timeout: 3000 });
+    f.restore();
+  });
+  test('a failed latest build reads Failed with its numbers, never a pass', async () => {
+    const f = api(status({ jenkinsReport: report({ state: 'failed', result: 'FAILURE' }) }));
+    mount();
+    await ready();
+    const card = dom.screen.getByRole('heading', { name: 'Automated testing' }).closest('li') as HTMLElement;
+    assert.match(card.textContent ?? '', /Failed/);
+    assert.doesNotMatch(card.textContent ?? '', /Passed(?!\d)\s*·/);
     f.restore();
   });
   test('the pipeline tab shows every real stage, and says so when stages were not published', async () => {

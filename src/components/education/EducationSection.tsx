@@ -1,5 +1,6 @@
 import { certificationGroups, education } from '@/data';
 import Range from '@/components/experience/Range';
+import ExperiencePreview from '@/components/experience/previews/ExperiencePreview';
 import { reveal } from '@/components/animations/Reveal';
 
 /** Academic qualifications and certification titles from the shared career data (the same source as the résumé). */
@@ -17,6 +18,7 @@ export default function EducationSection() {
               <div className="exp-body">
                 <h3 id={id}>{entry.institution}</h3>
                 <ul className="exp-bullets" aria-label="Qualifications">{entry.qualifications.map((q) => <li key={q}>{q}</li>)}</ul>
+                {entry === education[0] && <ExperiencePreview kind="education" />}
               </div>
             </article>
           );

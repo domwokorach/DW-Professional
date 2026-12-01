@@ -50,8 +50,9 @@ export function usePreviewPlayer(total: number, tickMs: number) {
   const pause = useCallback(() => setWanted(false), []);
   const replay = useCallback(() => { setTick(0); setWanted(true); }, []);
   const reset = useCallback(() => { setTick(0); setWanted(false); }, []);
+  const seek = useCallback((to: number) => { setTick(Math.max(0, Math.min(total, to))); setWanted(true); }, [total]);
 
-  return { ref, seen, tick: frame, total, status, speed, setSpeed, play, pause, replay, reset, reduced };
+  return { ref, seen, tick: frame, total, status, speed, setSpeed, play, pause, replay, reset, seek, reduced };
 }
 
 export type Player = ReturnType<typeof usePreviewPlayer>;

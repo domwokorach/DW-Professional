@@ -113,7 +113,7 @@ if (junitFiles.length) {
 } else {
   const legacy = readJson(join(existsSync(join(dir, 'archive/reports/ci')) ? join(dir, 'archive/reports/ci') : 'reports/ci', 'test-summary.json'));
   if (legacy && [legacy.tests, legacy.passed, legacy.failed, legacy.skipped].every(Number.isInteger) && legacy.passed + legacy.failed + legacy.skipped <= legacy.tests && legacy.tests > 0) {
-    tests = `tests=${legacy.tests} passed=${legacy.passed} failed=${legacy.failed} skipped=${legacy.skipped}`;
+    tests = `${tag} tests=${legacy.tests} passed=${legacy.passed} failed=${legacy.failed} skipped=${legacy.skipped}`;
     testsFailing = legacy.failed > 0;
   }
 }
@@ -143,7 +143,7 @@ if (!coverage) {
   if (covText) {
     const p = (label) => Number(new RegExp(`${label} coverage:\\s*(\\d+(?:\\.\\d+)?)%`).exec(covText)?.[1]);
     const [l, b, f] = [p('Line'), p('Branch'), p('Function')];
-    if ([l, b, f].every((n) => Number.isFinite(n) && n <= 100)) coverage = `lines=${l} branches=${b} functions=${f}`;
+    if ([l, b, f].every((n) => Number.isFinite(n) && n <= 100)) coverage = `${tag} lines=${l} branches=${b} functions=${f}`;
   }
 }
 
@@ -151,13 +151,18 @@ if (!coverage) {
 let stages = null;
 if (tree?.stages) {
   const out = [];
+  let named = 0;
   const walk = (nodes) => nodes.forEach((n) => {
     const id = ids.get(n.name);
+    if (!n.placeholder && n.name) named++;
     if (id && !n.placeholder) out.push(`${id}${CODE[n.state] ?? 'q'}${Math.round((n.totalDurationMillis ?? 0) / 1000)}`);
     walk(n.children ?? []);
   });
   walk(tree.stages);
-  if (out.length) stages = `v2${out.join('')}`;
+  // A build from an older pipeline matches few of today's stage names. Publishing that fragment would show a mostly
+  // "unavailable" pipeline (and replace a fuller one), so it is withheld unless at least half the build's stages map.
+  if (out.length && out.length * 2 >= named) stages = `v2${out.join('')}`;
+  else if (out.length) console.warn(`publish-status: only ${out.length} of ${named} stages of build #${build} match the current stage catalogue; the stages status is not published.`);
 }
 
 const ghState = { SUCCESS: 'success', FAILURE: 'failure', UNSTABLE: 'failure', ABORTED: 'error', RUNNING: 'pending' }[result];

@@ -75,7 +75,7 @@ export interface JenkinsReport {
   /** Public evidence: the tested commit on GitHub. */
   evidenceUrl: string | null;
   /** Localhost Jenkins links. Only ever present outside production. */
-  links: { overview: string; pipeline: string; console: string; tests: string } | null;
+  links: { overview: string; pipeline: string; console: string; /** Null when that build published no test report. */ tests: string | null } | null;
 }
 
 export interface CommitRef { sha: string; shortSha: string; url: string }

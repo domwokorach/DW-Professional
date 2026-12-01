@@ -11,7 +11,7 @@ module.exports = {
   __esModule: true,
   default: Animated,
   ...Animated,
-  FadeIn: builder(), FadeInUp: builder(), FadeInDown: builder(), FadeOut: builder(), FadeOutUp: builder(),
+  FadeIn: builder(), FadeInUp: builder(), FadeInDown: builder(), FadeOut: builder(), FadeOutUp: builder(), FadeInRight: builder(), FadeOutLeft: builder(),
   ZoomIn: builder(), ZoomOut: builder(), Layout: builder(), LinearTransition: builder(),
   ReduceMotion: { System: 'system', Always: 'always', Never: 'never' },
   Easing: new Proxy({}, { get: () => (...a) => a }),

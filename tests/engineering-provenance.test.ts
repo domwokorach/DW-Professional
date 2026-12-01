@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
-import { ageLabel, checkFor, describeScope, passRate, selectTestReport } from '../src/lib/engineering/format';
+import { ageLabel, checkFor, describeScope, passRate, selectTestReport, testingStatus } from '../src/lib/engineering/format';
 import type { CommitRef, EngineeringStatus, JenkinsReport, Provenance } from '../src/lib/engineering/types';
 
 const ref = (c: string): CommitRef => ({ sha: c.repeat(40), shortSha: c.repeat(7), url: `https://github.com/o/r/commit/${c.repeat(40)}` });
@@ -23,14 +23,23 @@ describe('test report selection', () => {
     assert.equal(r?.sha, 'b'.repeat(40));
     assert.equal(r?.tests.total, 10);
   });
-  test('GitHub Actions wins when it has a report, and Jenkins is not relabelled', () => {
+  test('the latest Jenkins build wins over an older GitHub Actions report, so a pass cannot hide a newer failure', () => {
     const gh = { tests: { total: 3, passed: 3, failed: 0, skipped: 0 }, coverage: { lines: 50, branches: 50, functions: 50 }, sha: 'c'.repeat(40), verifiedAt: '2026-01-01T00:00:00Z' };
-    assert.equal(selectTestReport(status({ report: gh }))?.source, 'github-actions');
+    assert.equal(selectTestReport(status({ report: gh }))?.source, 'jenkins');
+    const failing = status({ report: gh, jenkinsReport: report({ state: 'failed', result: 'FAILURE', tests: { total: 10, passed: 9, failed: 1, skipped: 0 } }) });
+    assert.equal(testingStatus(failing).kind, 'failed');
   });
-  test('no report anywhere is null, never zero; missing Jenkins tests or coverage are not used', () => {
+  test('GitHub Actions is the fallback only when Jenkins published no tests', () => {
+    const gh = { tests: { total: 3, passed: 3, failed: 0, skipped: 0 }, coverage: { lines: 50, branches: 50, functions: 50 }, sha: 'c'.repeat(40), verifiedAt: '2026-01-01T00:00:00Z' };
+    assert.equal(selectTestReport(status({ report: gh, jenkinsReport: null }))?.source, 'github-actions');
+  });
+  test('no report anywhere is null, never zero; tests without coverage are still reported', () => {
     assert.equal(selectTestReport(status({ jenkinsReport: null })), null);
-    assert.equal(selectTestReport(status({ jenkinsReport: report({ coverage: null }) })), null);
+    assert.equal(selectTestReport(status({ jenkinsReport: report({ tests: null }) })), null);
     assert.equal(selectTestReport(null), null);
+    const r = selectTestReport(status({ jenkinsReport: report({ coverage: null }) }));
+    assert.equal(r?.tests.total, 10);
+    assert.equal(r?.coverage, null);
   });
   test('the Jenkins fallback never changes the GitHub Actions check', () => {
     const s = status();
@@ -113,5 +122,49 @@ describe('independent sources', () => {
     assert.equal(s.provenance?.masterHead?.sha, 'a'.repeat(40));
     assert.equal(s.provenance?.branchHead?.sha, sha);
     assert.equal(s.report, null, 'a missing report is null, never zero');
+  });
+});
+
+describe('automated testing status', () => {
+  const kind = (over: Partial<EngineeringStatus>) => testingStatus(status(over)).kind;
+  test('passed needs complete evidence for the branch head', () => {
+    const t = testingStatus(status());
+    assert.equal(t.kind, 'passed');
+    assert.equal(t.label, 'Passed');
+    assert.equal(t.coverageAvailable, true);
+  });
+  test('missing coverage does not hide valid tests: still passed, coverage marked unavailable', () => {
+    const t = testingStatus(status({ jenkinsReport: report({ coverage: null }) }));
+    assert.equal(t.kind, 'passed');
+    assert.equal(t.coverageAvailable, false);
+    assert.match(t.detail, /10\/10 tests/);
+    assert.match(t.detail, /coverage unavailable/);
+  });
+  test('failed tests, or a failed build, are Failed, and an older success is not used to hide it', () => {
+    assert.equal(kind({ jenkinsReport: report({ tests: { total: 10, passed: 9, failed: 1, skipped: 0 }, state: 'failed', result: 'FAILURE' }) }), 'failed');
+    const lateFailure = testingStatus(status({ jenkinsReport: report({ state: 'failed', result: 'FAILURE' }), jenkinsLastSuccessful: report() }));
+    assert.equal(lateFailure.kind, 'failed');
+    assert.match(lateFailure.detail, /build failed after the tests/);
+  });
+  test('an incomplete report set, or nothing executed, is never Passed', () => {
+    assert.equal(kind({ jenkinsReport: report({ testsComplete: false }) }), 'incomplete');
+    assert.equal(testingStatus(status({ jenkinsReport: report({ testsComplete: false }) })).label, 'Incomplete report');
+    assert.equal(kind({ jenkinsReport: report({ tests: { total: 4, passed: 0, failed: 0, skipped: 4 } }) }), 'incomplete');
+  });
+  test('a report for an older commit than the branch head is Stale', () => {
+    const t = testingStatus(status({ provenance: prov({ branchHead: ref('d') }) }));
+    assert.equal(t.kind, 'stale');
+    assert.equal(t.label, 'Stale report');
+    assert.match(t.detail, /bbbbbbb.*ddddddd/);
+  });
+  test('running, report not published, awaiting execution and unavailable are distinct', () => {
+    assert.equal(kind({ jenkinsReport: report({ state: 'running', result: 'RUNNING', tests: null }) }), 'running');
+    assert.equal(kind({ jenkinsReport: report({ state: 'failed', result: 'FAILURE', tests: null }) }), 'not_published');
+    assert.equal(testingStatus(status({ jenkinsReport: null, jenkins: { state: 'not_configured' } })).label, 'Configured — awaiting execution');
+    assert.equal(kind({ jenkinsReport: null, jenkins: { state: 'unavailable' } }), 'unavailable');
+    assert.equal(testingStatus(null).kind, 'unavailable');
+  });
+  test('checkFor carries the exact wording to the card', () => {
+    assert.equal(checkFor(status({ jenkinsReport: report({ testsComplete: false }) }), 'report')?.label, 'Incomplete report');
   });
 });

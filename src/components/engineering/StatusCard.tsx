@@ -27,6 +27,8 @@ interface Props {
   /** Omit for cards that report a fact rather than a pass/fail result. */
   state?: CheckState | 'checking';
   stale?: boolean;
+  /** Exact state wording; defaults to the generic label for `state`. */
+  label?: string;
   when?: string | null;
   whenLabel?: string;
   evidence?: { href: string; label: string } | null;
@@ -35,7 +37,7 @@ interface Props {
 }
 
 /** One Live status card: icon, heading, the real state as text, supporting facts, timestamp and evidence. */
-export default function StatusCard({ icon: Icon, brand, title, state, stale, when, whenLabel = 'Reported', evidence, index = 0, children }: Props) {
+export default function StatusCard({ icon: Icon, brand, title, state, stale, label, when, whenLabel = 'Reported', evidence, index = 0, children }: Props) {
   const reduced = useReducedMotion();
   return (
     <motion.li
@@ -49,7 +51,7 @@ export default function StatusCard({ icon: Icon, brand, title, state, stale, whe
           {brand ? <BrandMark name={brand} fallback={Icon} size={18} /> : <Icon size={18} strokeWidth={1.6} />}
         </span>
         <h4 className="eng-stat__title">{title}</h4>
-        {state && <StatusPill state={state} stale={stale} />}
+        {state && <StatusPill state={state} stale={stale} label={label} />}
       </div>
       <div className="eng-stat__body">{children}</div>
       {(when || evidence) && (

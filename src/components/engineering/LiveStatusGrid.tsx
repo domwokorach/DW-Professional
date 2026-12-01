@@ -1,12 +1,11 @@
 'use client';
 
 import { CircleCheck, FlaskConical, GitBranch, GitCommitHorizontal, Rocket, Workflow } from 'lucide-react';
-import { ciHeadline, testBreakdown } from '@/lib/engineering/dashboard';
-import { describeScope, selectTestReport, showActionsCard } from '@/lib/engineering/format';
+import { ciHeadline } from '@/lib/engineering/dashboard';
+import { describeScope, selectTestReport, showActionsCard, testingStatus } from '@/lib/engineering/format';
 import type { Check, EngineeringStatus } from '@/lib/engineering/types';
 import StatusCard from './StatusCard';
-
-const NOT_PUBLISHED = <p className="eng-stat__muted">Not published</p>;
+import TestingPreview from './TestingPreview';
 
 /** The six Live status cards. GitHub Actions and Jenkins are separate cards and never change each other's verdict. */
 export default function LiveStatusGrid({ status, loading, stale }: { status: EngineeringStatus | null; loading: boolean; stale: boolean }) {
@@ -14,7 +13,7 @@ export default function LiveStatusGrid({ status, loading, stale }: { status: Eng
   const ci = status?.ci;
   const ciText = ci ? ciHeadline(ci) : null;
   const report = selectTestReport(status);
-  const breakdown = testBreakdown(report?.tests);
+  const testing = testingStatus(status);
   const jr = status?.jenkinsReport ?? null;
   const scope = jr && status ? describeScope(jr, status.provenance) : null;
   const success = lastSuccess(status);
@@ -71,27 +70,15 @@ export default function LiveStatusGrid({ status, loading, stale }: { status: Eng
       <StatusCard
         index={5}
         icon={FlaskConical}
-        title="Tests and coverage"
-        state={loading ? 'checking' : !report ? 'not_configured' : report.tests.failed > 0 || !report.complete ? 'failed' : breakdown?.rate === null ? 'unavailable' : 'passed'}
+        title="Automated testing"
+        state={loading ? 'checking' : testing.state}
+        label={loading ? undefined : testing.label}
         stale={stale}
         when={report?.completedAt}
         whenLabel="Published"
         evidence={report?.evidenceUrl ? { href: report.evidenceUrl, label: 'Source commit' } : null}
       >
-        {report && breakdown ? (
-          <>
-            <p className="eng-stat__metric">
-              {report.tests.passed}<span className="eng-stat__unit">/{report.tests.total} passed{breakdown.rate !== null && ` · ${breakdown.rate}%`}</span>
-              <span className="eng-stat__sep" aria-hidden="true" />
-              {report.coverage.lines}%<span className="eng-stat__unit"> lines</span>
-            </p>
-            <p className="eng-stat__meta">
-              {report.source === 'jenkins' ? `Jenkins #${report.build}` : 'GitHub Actions (master)'}
-              {report.branch && <> · <code>{report.branch}</code></>}
-              {' · '}{report.tests.failed} failed · {report.tests.skipped} skipped{!report.complete && ' · incomplete report'}
-            </p>
-          </>
-        ) : loading ? null : NOT_PUBLISHED}
+        <TestingPreview status={status} loading={loading} />
       </StatusCard>
     </ul>
   );

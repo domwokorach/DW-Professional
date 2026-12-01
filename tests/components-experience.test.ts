@@ -1,4 +1,4 @@
-// Experience timeline and its five simulated previews. Each preview is a pure function of the player's tick, so the
+// Experience timeline and its six simulated previews. Each preview is a pure function of the player's tick, so the
 // tests render it at chosen ticks with a stand-in player; the real player hook and the framing component run with a
 // controllable IntersectionObserver and matchMedia.
 import assert from 'node:assert/strict';
@@ -17,6 +17,7 @@ describe('experience previews and timeline', () => {
   let Terminal: ComponentType<{ player: Player }>;
   let Graph: ComponentType<{ player: Player }>;
   let WordPress: ComponentType<{ player: Player }>;
+  let Learning: ComponentType<{ player: Player }>;
   let Controls: typeof import('../src/components/experience/previews/PreviewControls').default;
   let ExperiencePreview: ComponentType<{ kind: import('../src/data/experience-previews').PreviewKind }>;
   let ExperienceSection: ComponentType;
@@ -27,7 +28,7 @@ describe('experience previews and timeline', () => {
 
   const player = (over: Partial<Player> & { tick: number }): Player => ({
     ref: { current: null }, seen: true, total: 100, status: 'playing', speed: 1, reduced: false,
-    setSpeed() {}, play() {}, pause() {}, replay() {}, reset() {}, ...over,
+    setSpeed() {}, seek() {}, play() {}, pause() {}, replay() {}, reset() {}, ...over,
   } as Player);
 
   before(async () => {
@@ -66,6 +67,7 @@ describe('experience previews and timeline', () => {
     Terminal = (await import('../src/components/experience/previews/EngineeringTerminal')).default;
     Graph = (await import('../src/components/experience/previews/Neo4jGraphPreview')).default;
     WordPress = (await import('../src/components/experience/previews/WordPressEditorPreview')).default;
+    Learning = (await import('../src/components/experience/previews/LearningWorkspacePreview')).default;
     Controls = (await import('../src/components/experience/previews/PreviewControls')).default;
     ExperiencePreview = (await import('../src/components/experience/previews/ExperiencePreview')).default;
     ExperienceSection = (await import('../src/components/experience/ExperienceSection')).default;
@@ -165,6 +167,45 @@ describe('experience previews and timeline', () => {
     dom.act(() => dom.fireEvent.click(widths[widths.length - 1]));
     assert.equal(widths[widths.length - 1].getAttribute('aria-checked'), 'true');
     r.unmount();
+  });
+
+  test('learning: scenes type in, cycle through four topics, and stay accessible and clearly sample-only', () => {
+    const S = data.LEARNING_SCENE_TICKS;
+    const total = data.learningTotal;
+    const start = dom.render(e(Learning, { player: player({ tick: 0, total }) }));
+    assert.equal(start.container.querySelectorAll('.pv-lw__scene').length, 4);
+    assert.equal(start.container.querySelector('.pv-lw__scene.is-active pre')?.textContent?.trim(), '');
+    start.unmount();
+    const mid = dom.render(e(Learning, { player: player({ tick: Math.round(S * 0.3), total }) }));
+    assert.ok((mid.container.querySelector('.pv-lw__scene.is-active pre')?.textContent ?? '').trim().length > 0, 'source is partly typed');
+    mid.unmount();
+    const api = dom.render(e(Learning, { player: player({ tick: S + S - 1, total }) }));
+    assert.equal(api.container.querySelectorAll('.pv-lw__scene.is-past').length, 1, 'the finished scene slides out');
+    assert.match(text(api.container), /200 OK/);
+    api.unmount();
+    const end = dom.render(e(Learning, { player: player({ tick: total, total, status: 'done' }) }));
+    assert.equal(end.container.querySelectorAll('.pv-lw__tests li.is-on').length, 4, 'all sample checks are shown');
+    assert.match(text(end.container), /4 passed, 4 total \(sample\)/);
+    assert.equal(end.container.querySelector('.pv-lw__stage')?.getAttribute('aria-hidden'), 'true');
+    assert.ok(end.container.querySelector('.sr-only'), 'static text fallback present');
+    end.unmount();
+
+    const seeks: number[] = [];
+    const pick = dom.render(e(Learning, { player: player({ tick: 0, total, seek: (n: number) => { seeks.push(n); } }) }));
+    const radios = [...pick.container.querySelectorAll('[role="radiogroup"][aria-label="Topic"] [role="radio"]')] as HTMLElement[];
+    assert.equal(radios.length, 4);
+    dom.act(() => dom.fireEvent.click(radios[2]));
+    assert.deepEqual(seeks, [S * 2], 'choosing a topic jumps to its scene');
+    pick.unmount();
+
+    reduced = true;
+    const still = dom.render(e(Learning, { player: player({ tick: total, total, reduced: true }) }));
+    assert.equal(still.container.querySelector('.pv-lw__scene.is-active .pv-lw__tests') !== null, true, 'reduced motion shows a finished scene');
+    const rr = [...still.container.querySelectorAll('[role="radiogroup"][aria-label="Topic"] [role="radio"]')] as HTMLElement[];
+    dom.act(() => dom.fireEvent.click(rr[1]));
+    assert.equal(rr[1].getAttribute('aria-checked'), 'true', 'topics stay selectable under reduced motion');
+    still.unmount();
+    reduced = false;
   });
 
   test('controls: play/pause, replay, reset, speed and expand call the player; reduced motion disables them', () => {

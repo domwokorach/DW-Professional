@@ -2,6 +2,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { EducationEntry } from '@/types';
 import { Body } from '~/components/ui';
 import { mono, useTheme } from '~/theme';
+import QualificationProgression from '~/components/education/QualificationProgression';
+import { educationStages } from '@/data/experience-previews';
 import ScrollReveal from '~/components/animations/ScrollReveal';
 
 export default function EducationCard({ item }: { item: EducationEntry }) {
@@ -20,6 +22,7 @@ export default function EducationCard({ item }: { item: EducationEntry }) {
             <Body style={{ flex: 1 }}>{line}</Body>
           </View>
         ))}
+        {item.qualifications.some((q) => educationStages.some((s) => q.startsWith(s.title))) ? <QualificationProgression /> : null}
       </View>
     </ScrollReveal>
   );

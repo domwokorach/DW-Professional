@@ -246,7 +246,26 @@ export function reportFromStatuses(
   };
 }
 
-export function localLinks(base: string, job: string, build: number): NonNullable<JenkinsReport['links']> {
+/**
+ * Jenkins' `hudson.tasks.junit.TestResult` JSON: `passCount`, `failCount` and `skipCount` (there is no `totalCount`, and asking
+ * for one yields nothing). The total is their sum. Null when the report is missing, empty or not numeric: never a zero.
+ */
+export function testsFromTestResult(json: { passCount?: unknown; failCount?: unknown; skipCount?: unknown; empty?: unknown } | null | undefined): JenkinsReport['tests'] {
+  if (!json || json.empty === true) return null;
+  const [passed, failed, skipped] = [json.passCount, json.failCount, json.skipCount].map((n) => (typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : null));
+  if (passed === null || failed === null || skipped === null) return null;
+  const total = passed + failed + skipped;
+  return total > 0 ? { total, passed, failed, skipped } : null;
+}
+
+/** "refs/remotes/origin/feat/x" or "origin/master" → "feat/x" / "master". */
+export const branchFromRevision = (name: string | null | undefined): string | null => {
+  const branch = name?.replace(/^(?:refs\/remotes\/)?origin\//, '').replace(/^refs\/heads\//, '');
+  return branch || null;
+};
+
+/** `links.tests` is only present when that build's test report was actually fetched, so a dead link is never offered. */
+export function localLinks(base: string, job: string, build: number, hasTestReport = true): NonNullable<JenkinsReport['links']> {
   const root = `${base.replace(/\/+$/, '')}/job/${encodeURIComponent(job)}/${build}`;
-  return { overview: `${root}/`, pipeline: `${root}/stages/`, console: `${root}/console`, tests: `${root}/testReport/` };
+  return { overview: `${root}/`, pipeline: `${root}/stages/`, console: `${root}/console`, tests: hasTestReport ? `${root}/testReport/` : null };
 }
