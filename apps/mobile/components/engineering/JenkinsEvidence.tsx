@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
-import { leafStages, formatDuration, stageEvidence, suiteRows, testBreakdown } from '@/lib/engineering/dashboard';
-import { formatWhen } from '@/lib/engineering/format';
+import { leafStages, formatDuration, stageEvidence, stagesForView, suiteRows, testBreakdown } from '@/lib/engineering/dashboard';
+import { commitComparison, formatWhen, type CommitRow } from '@/lib/engineering/format';
 import { REPO_URL, STATUS_LABELS, type EngineeringStatus, type JenkinsReport } from '@/lib/engineering/types';
 import { openUrl } from '~/lib/links';
 import { maxScale, mono, useTheme } from '~/theme';
@@ -11,6 +11,8 @@ import { maxScale, mono, useTheme } from '~/theme';
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const R = 34;
 const C = 2 * Math.PI * R;
+/** Same wording as the website's commit comparison. */
+const matchText = (r: CommitRow) => (r.tested ? 'Reference' : r.match === null ? 'Cannot compare' : r.match ? 'Same as tested' : 'Different commit');
 const RULE = 'Pass rate = passed ÷ executed tests. Skipped tests did not run and are never counted as passed.';
 
 /** Counts up once on mount; shows the final value straight away when the system asks for reduced motion. */
@@ -116,6 +118,8 @@ export default function JenkinsEvidence({ status }: { status: EngineeringStatus 
   const metrics: [string, number][] = [];
   if (cov) for (const [label, value] of [['Statements', cov.statements], ['Lines', cov.lines], ['Branches', cov.branches], ['Functions', cov.functions]] as const) if (typeof value === 'number') metrics.push([label, value]);
   const stages = leafStages(report.stages);
+  const longest = stagesForView(stages, 'longest').filter((x) => (x.durationMs ?? 0) > 0).slice(0, 5);
+  const cmp = commitComparison(report, status.provenance);
   const link = (label: string, href: string) => (
     <Pressable key={label} accessibilityRole="link" accessibilityLabel={`${label}, opens in browser`} onPress={() => openUrl(href)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
       <Text style={{ fontFamily: mono, fontSize: 12, color: t.ink, textDecorationLine: 'underline' }}>{label} ↗</Text>
@@ -131,6 +135,16 @@ export default function JenkinsEvidence({ status }: { status: EngineeringStatus 
         {report.sha ? `${report.sha.slice(0, 7)} · ` : ''}{report.finishedAt ? `Completed ${formatWhen(report.finishedAt)}` : 'Not completed'}{formatDuration(report.durationMs) ? ` · ${formatDuration(report.durationMs)}` : ''}
       </Text>
       <Text style={{ marginTop: 2, fontFamily: mono, fontSize: 12, color: t.text2 }}>Last verified {formatWhen(status.fetchedAt)}</Text>
+
+      {h('Commit provenance')}
+      <Text maxFontSizeMultiplier={maxScale.body} style={{ marginTop: 6, fontSize: 13.5, lineHeight: 20, color: cmp.onMaster ? t.live : t.text3 }}>{`${cmp.scope.label}. ${cmp.scope.deployedLabel}.`}</Text>
+      {cmp.rows.map((r) => (
+        <View key={r.key} accessible accessibilityLabel={`${r.label}: ${r.commit?.shortSha ?? 'not confirmed'}. ${matchText(r)}`} style={{ paddingVertical: 7, flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+          <Text importantForAccessibility="no" maxFontSizeMultiplier={maxScale.body} style={{ flex: 1, fontSize: 13.5, color: t.ink }}>{r.label}</Text>
+          <Text importantForAccessibility="no" style={{ fontFamily: mono, fontSize: 12, color: t.text2 }}>{`${r.commit?.shortSha ?? 'unknown'} · ${matchText(r)}`}</Text>
+        </View>
+      ))}
+      <Text style={{ fontSize: 12, lineHeight: 18, color: t.text2 }}>{`Result age: ${cmp.age ?? 'unknown'}. Age is reported separately from whether the commits match.`}</Text>
 
       {overall ? (
         <>
@@ -181,6 +195,18 @@ export default function JenkinsEvidence({ status }: { status: EngineeringStatus 
         <>
           {h('Pipeline stages')}
           <View style={{ marginTop: 6 }}>{stages.map((s) => <StageRow key={s.id} stage={s} report={report} />)}</View>
+        </>
+      ) : null}
+
+      {longest.length ? (
+        <>
+          {h('Longest stages')}
+          {longest.map((x) => (
+            <View key={x.id} accessible accessibilityLabel={`${x.label}: ${formatDuration(x.durationMs)}`} style={{ paddingVertical: 6, flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+              <Text importantForAccessibility="no" style={{ flex: 1, fontSize: 13.5, color: t.ink }}>{x.label}</Text>
+              <Text importantForAccessibility="no" style={{ fontFamily: mono, fontSize: 12, color: t.text2 }}>{formatDuration(x.durationMs)}</Text>
+            </View>
+          ))}
         </>
       ) : null}
 

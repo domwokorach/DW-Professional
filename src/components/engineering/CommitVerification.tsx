@@ -1,9 +1,9 @@
 import { CircleAlert, CircleCheck, CircleHelp, GitBranch, GitCommitHorizontal, Rocket, Workflow, type LucideIcon } from 'lucide-react';
-import { ageLabel, describeScope } from '@/lib/engineering/format';
-import type { CommitRef, JenkinsReport, Provenance } from '@/lib/engineering/types';
+import { commitComparison, type CommitRowKey } from '@/lib/engineering/format';
+import type { JenkinsReport, Provenance } from '@/lib/engineering/types';
 import { NEW_TAB } from './StatusCard';
 
-type Row = { key: string; label: React.ReactNode; icon: LucideIcon; commit: CommitRef | null | undefined; tested?: boolean };
+const ICONS: Record<CommitRowKey, LucideIcon> = { master: GitCommitHorizontal, branch: GitBranch, tested: Workflow, deployed: Rocket };
 
 /**
  * Labelled commit comparison. Repository ancestry is not available beyond "is the tested commit on master", so the
@@ -11,17 +11,7 @@ type Row = { key: string; label: React.ReactNode; icon: LucideIcon; commit: Comm
  * reported separately.
  */
 export default function CommitVerification({ report, prov }: { report: JenkinsReport; prov: Provenance | null | undefined }) {
-  const scope = describeScope(report, prov);
-  const tested: CommitRef | null = report.sha ? { sha: report.sha, shortSha: report.sha.slice(0, 7), url: report.evidenceUrl ?? '' } : null;
-  const branch = prov?.reportBranch && prov.reportBranch !== 'master' ? prov.reportBranch : report.branch ?? null;
-  const rows: Row[] = [
-    { key: 'master', label: <>Latest <code>master</code> commit</>, icon: GitCommitHorizontal, commit: prov?.masterHead },
-    { key: 'branch', label: branch ? <>Latest <code>{branch}</code> commit</> : 'Latest branch commit', icon: GitBranch, commit: prov?.branchHead },
-    { key: 'tested', label: 'Jenkins-tested commit', icon: Workflow, commit: tested, tested: true },
-    { key: 'deployed', label: 'Deployed production commit', icon: Rocket, commit: prov?.deployed },
-  ];
-  const age = ageLabel(report.finishedAt);
-  const onMaster = scope.scope === 'master-head' || scope.scope === 'previous-master';
+  const { scope, onMaster, branch, rows, age } = commitComparison(report, prov);
 
   return (
     <div className="eng-commits">
@@ -31,12 +21,12 @@ export default function CommitVerification({ report, prov }: { report: JenkinsRe
       </p>
 
       <ol className="eng-commit-list" aria-label="Commits compared with the Jenkins result">
-        {rows.map(({ key, label, icon: Icon, commit, tested: isTested }) => {
-          const match = !isTested && tested && commit ? commit.sha === tested.sha : null;
+        {rows.map(({ key, label, commit, tested: isTested, match }) => {
+          const Icon = ICONS[key];
           return (
             <li key={key} className={`eng-commit${isTested ? ' eng-commit--tested' : ''}`}>
               <span className="eng-commit__node" aria-hidden="true"><Icon size={15} strokeWidth={1.7} /></span>
-              <span className="eng-commit__label">{label}</span>
+              <span className="eng-commit__label">{key === 'master' ? <>Latest <code>master</code> commit</> : key === 'branch' && branch ? <>Latest <code>{branch}</code> commit</> : label}</span>
               <span className="eng-commit__sha">
                 {commit ? (commit.url ? <a className="eng-link" href={commit.url} target="_blank" rel="noopener noreferrer"><code>{commit.shortSha}</code>{NEW_TAB}</a> : <code>{commit.shortSha}</code>) : <span className="eng-muted">Not confirmed</span>}
               </span>
