@@ -61,6 +61,7 @@
     "test:db:down": "bash scripts/test-db.sh down",
     "coverage:clean": "node -e \"require('node:fs').rmSync('coverage',{recursive:true,force:true})\"",
     "coverage:report": "c8 report --check-coverage",
+    "capture:featured": "node scripts/capture-featured.mjs",
     "test:e2e": "playwright test --project=chromium",
     "test:a11y": "playwright test --project=a11y",
     "test:e2e:cross": "playwright test --project=chromium --project=firefox --project=webkit --project=mobile --project=mobile-safari",
@@ -126,6 +127,7 @@
     "d3-force": "^3.0.1",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.5",
+    "jest-junit": "^17.0.0",
     "jsdom": "^26.1.0",
     "prisma": "^7.10.1",
     "tsx": "^4.23.15",
@@ -135,7 +137,7 @@
   "overrides": {
     "react-native-worklets": "0.13.0",
     "effect": "^3.22.5",
-    "minimatch": "^11.0.9",
+    "minimatch": "^11.0.10",
     "glob": "^14.0.2",
     "eslint-plugin-import": {
       "minimatch": "^3.1.5"

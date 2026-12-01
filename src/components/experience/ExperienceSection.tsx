@@ -6,6 +6,8 @@ import TimelineAxis from './TimelineAxis';
 import { reveal, type RevealVariant } from '@/components/animations/Reveal';
 import { previewForRole } from '@/data/experience-previews';
 import ExperiencePreview from './previews/ExperiencePreview';
+import FeaturedProjects from './featured/FeaturedProjects';
+import { FEATURED_ROLE_KEY } from '@/data/featured-projects';
 
 /** Cards on the left travel left-to-right (`right`), cards on the right travel right-to-left (`left`). */
 const slideFor = (index: number): RevealVariant => (index % 2 === 0 ? 'right' : 'left');
@@ -30,6 +32,7 @@ function Role({ role, id, nested, variant, employer }: { role: CareerRole; id: s
         <p className="exp-meta">{[role.organisation, role.location].filter(Boolean).join(' · ')}</p>
         <ul className="exp-bullets">{role.bullets.map((line) => <li key={line}>{line}</li>)}</ul>
         {role.achievements && <p className="exp-achievements"><strong>Achievements:</strong> {role.achievements}</p>}
+        {role.achievements && `${role.organisation ?? employer}|${role.title}` === FEATURED_ROLE_KEY && <FeaturedProjects />}
         {preview && <ExperiencePreview kind={preview} />}
       </div>
     </article>

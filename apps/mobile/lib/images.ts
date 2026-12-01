@@ -7,6 +7,8 @@ export const localImages: Record<string, number> = {
   '/projects/piggy-bank.webp': require('../assets/images/projects/piggy-bank.webp'),
   '/projects/the-daily-wire.webp': require('../assets/images/projects/the-daily-wire.webp'),
   '/projects/workspace-teams.webp': require('../assets/images/projects/workspace-teams.webp'),
+  '/experience-projects/payflow-desktop.webp': require('../assets/images/experience-projects/payflow-desktop.webp'),
+  '/experience-projects/payflow-mobile.webp': require('../assets/images/experience-projects/payflow-mobile.webp'),
   '/certifications/angular_intermediate.webp': require('../assets/images/certifications/angular_intermediate.webp'),
   '/certifications/c_sharp_basic.webp': require('../assets/images/certifications/c_sharp_basic.webp'),
   '/certifications/frontend_developer_react.webp': require('../assets/images/certifications/frontend_developer_react.webp'),

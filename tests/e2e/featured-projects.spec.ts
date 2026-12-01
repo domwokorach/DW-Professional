@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test';
+
+const gallery = (page: import('@playwright/test').Page) => page.locator('.fp');
+
+test.describe('Featured project previews', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await gallery(page).scrollIntoViewIfNeeded();
+  });
+
+  test('lists the three projects with exact external links', async ({ page }) => {
+    const links = gallery(page).locator('a.fp-btn');
+    await expect(links).toHaveCount(3);
+    const hrefs = await links.evaluateAll((els) => els.map((e) => (e as HTMLAnchorElement).href));
+    expect(hrefs).toEqual([
+      'https://pay-flow-acceptance-solution.vercel.app/',
+      'https://hr-connect-delta.vercel.app/',
+      'https://detection-monitor.vercel.app/',
+    ]);
+    for (const a of await links.all()) {
+      await expect(a).toHaveAttribute('target', '_blank');
+      await expect(a).toHaveAttribute('rel', /noopener/);
+    }
+  });
+
+  test('opens, navigates by keyboard and closes, restoring focus', async ({ page }) => {
+    const opener = gallery(page).getByRole('button', { name: /^Preview PayFlow/ });
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: /^Close/ })).toBeFocused();
+    await expect(dialog.getByRole('heading', { name: 'PayFlow Acceptance Solution' })).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(dialog.getByRole('heading', { name: 'HR Connect' })).toBeVisible();
+    await page.keyboard.press('ArrowLeft');
+    await expect(dialog.getByRole('heading', { name: 'PayFlow Acceptance Solution' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+
+  test('traps focus, switches device and closes from the Close button', async ({ page }) => {
+    await gallery(page).getByRole('button', { name: /^Preview Detection/ }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Mobile' }).click();
+    await expect(dialog.getByRole('button', { name: 'Mobile' })).toHaveAttribute('aria-pressed', 'true');
+    for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'))).toBe(true);
+    await dialog.getByRole('button', { name: /^Close/ }).click();
+    await expect(dialog).toBeHidden();
+  });
+});

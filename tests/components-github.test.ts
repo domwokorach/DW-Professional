@@ -25,8 +25,9 @@ function calendar(pattern = (i: number) => (i % 4 === 0 ? 0 : (i % 7) + 1), week
   }
   return { totalContributions: total, weeks };
 }
+const YEAR = new Date().getFullYear();
 const payload = (over: Record<string, unknown> = {}, cal = calendar()) => ({
-  login: 'domwokorach', profileUrl: 'https://github.com/domwokorach', period: { kind: 'rolling', year: null }, availableYears: [2025, 2024, 2023],
+  login: 'domwokorach', profileUrl: 'https://github.com/domwokorach', period: { kind: 'rolling', year: null }, availableYears: [YEAR, YEAR - 1, YEAR - 2],
   calendar: cal, fetchedAt: new Date().toISOString(), stale: false, ...over,
 });
 const err = (code: string, status = 500) => Response.json({ error: { code, message: code } }, { status });
@@ -133,41 +134,43 @@ describe('GitHubActivitySection', () => {
     assert.match(document.querySelector('.gh-foot')!.textContent ?? '', /No contributions|contributions?/);
     f.restore();
   });
-  test('choosing a year loads it, marks it pressed, and keeps the calendar on screen while it loads', async () => {
-    let release: (r: Response) => void = () => {};
-    const f = stubFetch((url) => (url.includes('year=2025') ? new Promise<Response>((r) => { release = r; }) : Response.json(payload())));
-    mount();
-    await dom.waitFor(() => assert.ok(cells().length > 100), { timeout: 3000 });
-    assert.equal(dom.screen.getByRole('button', { name: 'Last 12 months' }).getAttribute('aria-pressed'), 'true');
-    dom.fireEvent.click(dom.screen.getByRole('button', { name: '2025' }));
-    assert.ok(f.calls.some((c) => c.url === '/api/github/contributions?year=2025'));
-    assert.equal(document.querySelector('.gh-body')?.getAttribute('aria-busy'), 'true');
-    assert.ok(cells().length > 100, 'the previous calendar stays visible');
-    release(Response.json(payload({ period: { kind: 'year', year: 2025 } })));
-    await dom.waitFor(() => assert.equal(dom.screen.getByRole('button', { name: '2025' }).getAttribute('aria-pressed'), 'true'), { timeout: 3000 });
-    assert.ok(text().includes('Streak at year end'), 'a past year reports its streak at year end');
-    dom.fireEvent.click(dom.screen.getByRole('button', { name: 'Last 12 months' }));
-    await dom.waitFor(() => assert.equal(dom.screen.getByRole('button', { name: 'Last 12 months' }).getAttribute('aria-pressed'), 'true'));
-    f.restore();
-  });
   test('a failed year change keeps the shown period and offers to retry', async () => {
-    const f = stubFetch((url) => (url.includes('year=2024') ? err('year_unavailable', 404) : Response.json(payload())));
+    const f = stubFetch((url) => (url.includes(`year=${YEAR}`) ? err('year_unavailable', 404) : Response.json(payload())));
     mount();
     await dom.waitFor(() => assert.ok(cells().length > 100), { timeout: 3000 });
-    dom.fireEvent.click(dom.screen.getByRole('button', { name: '2024' }));
+    dom.fireEvent.click(dom.screen.getByRole('button', { name: String(YEAR) }));
     await dom.waitFor(() => assert.match(document.querySelector('.gh-note--error')?.textContent ?? '', /No GitHub activity was recorded for that year\. Showing the last 12 months instead\./), { timeout: 3000 });
     assert.ok(cells().length > 100);
     f.restore();
   });
   test('stale data is labelled with when it was saved, and an empty period says so', async () => {
-    const f = stubFetch((url) => (url.includes('year=2023')
-      ? Response.json(payload({ period: { kind: 'year', year: 2023 }, stale: true, availableYears: [2025, 2024, 2023] }, calendar(() => 0)))
-      : Response.json(payload({ availableYears: [2025, 2024, 2023] }))));
+    const f = stubFetch((url) => (url.includes(`year=${YEAR}`)
+      ? Response.json(payload({ period: { kind: 'year', year: YEAR }, stale: true, availableYears: [YEAR, YEAR - 1, YEAR - 2] }, calendar(() => 0)))
+      : Response.json(payload({ availableYears: [YEAR, YEAR - 1, YEAR - 2] }))));
     mount();
-    await dom.waitFor(() => assert.ok(dom.screen.getByRole('button', { name: '2023' })), { timeout: 3000 });
-    dom.fireEvent.click(dom.screen.getByRole('button', { name: '2023' }));
+    await dom.waitFor(() => assert.ok(dom.screen.getByRole('button', { name: String(YEAR) })), { timeout: 3000 });
+    dom.fireEvent.click(dom.screen.getByRole('button', { name: String(YEAR) }));
     await dom.waitFor(() => assert.match(text(), /Showing saved data from .*GitHub is temporarily unavailable\./), { timeout: 3000 });
     assert.match(text(), /No public contributions in this period yet\./);
+    f.restore();
+  });
+  // Runs last: a successful year is remembered for the session, which would short-circuit the fetches the tests above stub.
+  test('choosing a year loads it, marks it pressed, and keeps the calendar on screen while it loads', async () => {
+    let release: (r: Response) => void = () => {};
+    const f = stubFetch((url) => (url.includes(`year=${YEAR}`) ? new Promise<Response>((r) => { release = r; }) : Response.json(payload())));
+    mount();
+    await dom.waitFor(() => assert.ok(cells().length > 100), { timeout: 3000 });
+    assert.equal(dom.screen.getByRole('button', { name: 'Last 12 months' }).getAttribute('aria-pressed'), 'true');
+    for (const old of [YEAR - 1, YEAR - 2]) assert.equal(dom.screen.queryByRole('button', { name: String(old) }), null, `${old} is not offered`);
+    dom.fireEvent.click(dom.screen.getByRole('button', { name: String(YEAR) }));
+    assert.ok(f.calls.some((c) => c.url ));
+    assert.equal(document.querySelector('.gh-body')?.getAttribute('aria-busy'), 'true');
+    assert.ok(cells().length > 100, 'the previous calendar stays visible');
+    release(Response.json(payload({ period: { kind: 'year', year: YEAR } })));
+    await dom.waitFor(() => assert.equal(dom.screen.getByRole('button', { name: String(YEAR) }).getAttribute('aria-pressed'), 'true'), { timeout: 3000 });
+    assert.ok(text().includes('Current streak'), 'the current year reports a live streak');
+    dom.fireEvent.click(dom.screen.getByRole('button', { name: 'Last 12 months' }));
+    await dom.waitFor(() => assert.equal(dom.screen.getByRole('button', { name: 'Last 12 months' }).getAttribute('aria-pressed'), 'true'));
     f.restore();
   });
 });

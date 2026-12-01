@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, mock, test } from 'node:test';
 import { createElement as e, useEffect, type ComponentType } from 'react';
-import { setupDom } from './helpers/dom';
+import { setupDom, useNextImageStub } from './helpers/dom';
 
 type Player = import('../src/components/experience/previews/use-preview-player').Player;
 
@@ -32,6 +32,7 @@ describe('experience previews and timeline', () => {
 
   before(async () => {
     dom = await setupDom();
+    useNextImageStub();
     (window as unknown as Record<string, unknown>).matchMedia = (query: string) => ({
       get matches() { return /reduced-motion/.test(query) ? reduced : /max-width/.test(query) ? compact : false; },
       media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false,
@@ -272,6 +273,26 @@ describe('experience previews and timeline', () => {
     } finally { compact = false; }
   });
 
+  test('FeaturedProjects: three cards with exact external links; Preview opens a dialog that Close dismisses', async () => {
+    const Featured = (await import('../src/components/experience/featured/FeaturedProjects')).default;
+    const r = dom.render(e(Featured));
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('a.fp-btn')];
+    assert.deepEqual(links.map((a) => a.href), [
+      'https://pay-flow-acceptance-solution.vercel.app/',
+      'https://hr-connect-delta.vercel.app/',
+      'https://detection-monitor.vercel.app/',
+    ]);
+    assert.ok(links.every((a) => a.target === '_blank' && /noopener/.test(a.rel)));
+    assert.equal(document.querySelectorAll('.fp-missing').length, 2, 'projects without a clean capture say so');
+    dom.fireEvent.click(dom.screen.getByRole('button', { name: /^Preview PayFlow/ }));
+    const dialog = dom.screen.getByRole('dialog');
+    assert.equal(dialog.getAttribute('aria-modal'), 'true');
+    dom.fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+    assert.match(dialog.querySelector('h6')?.textContent ?? '', /^HR Connect$/);
+    dom.fireEvent.click(dom.screen.getByRole('button', { name: /^Close/ }));
+    await dom.waitFor(() => assert.ok(document.querySelector('[role=dialog]') === null), { timeout: 3000 });
+    r.unmount?.();
+  });
   test('ExperienceSection renders every employer, role and earlier entry with its preview', async () => {
     const { earlierExperience, experience } = await import('../src/data');
     const r = dom.render(e(ExperienceSection));
