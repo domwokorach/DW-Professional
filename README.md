@@ -267,6 +267,51 @@ flowchart LR
 
 Solid arrows are triggers or outputs of GitHub Actions. Dotted arrows are separate integrations (Vercel and Jenkins). There is no arrow from any workflow to Vercel because no deployment gate exists.
 
+### Verified status overview
+
+The same pipeline as a stacked overview, with each box showing the result **verified on 2026-12-01** instead of an assumed pass. Green is passed, red is failed, grey is unavailable or not run. Nothing here gates the Vercel deployment.
+
+```mermaid
+flowchart TB
+    GH["<b>GitHub — DW-Professional</b><br/>Push · Pull request · Manual trigger"]
+
+    subgraph GA["GitHub Actions — latest master 726021c"]
+        direction TB
+        A1["Lint and type-check: Passed"]
+        A2["Node tests 567/567: Passed"]
+        A3["Playwright E2E: Failed (14 failed, 157 passed)"]
+        A4["Security: Failed (cross-spawn advisory, secret-scan fixtures)"]
+        A5["CodeQL: Passed"]
+        A6["Accessibility axe-core: Passed"]
+        A7["Expo bundles and token package: Passed"]
+        A8["Deployment verification: Failed (1 of 7 smoke tests)"]
+    end
+
+    subgraph JK["Jenkins CI/CD — private controller"]
+        direction TB
+        J1["Last passed: builds 23 and 24 on 6cbcbd6 (102/102 tests)"]
+        J2["Builds 39, 40 and 42 on 70772c1: Failed at npm ci, no tests ran"]
+        J3["No build on master or the v1.0.1 commit"]
+        J4["Status publishing to GitHub: rejected (HTTP 401, then 403)"]
+    end
+
+    GH --> GA
+    GH --> JK
+    GA --> EV["<b>GitHub status checks</b><br/>Engineering evidence · informational, not a deployment gate"]
+    JK -.-> EV
+    GH -.->|"Git integration, independent of CI results"| VC["<b>Vercel — Production deployment</b><br/>Next.js portfolio website"]
+    EV --> SITE["Engineering section on the website"]
+
+    classDef pass fill:#e6f4ea,stroke:#2f9e44,color:#0b3d1a
+    classDef fail fill:#fdecea,stroke:#d93025,color:#5f1a15
+    classDef none fill:#eceff1,stroke:#78909c,color:#263238
+    class A1,A2,A5,A6,A7,J1 pass
+    class A3,A4,A8,J2,J4 fail
+    class J3 none
+```
+
+Dotted lines are separate or informational paths. There is no arrow from the checks to Vercel because no deployment gate exists (`master` has no branch protection).
+
 ### Workflow reference
 
 Verified against the YAML in `.github/workflows` on 2026-12-01.
