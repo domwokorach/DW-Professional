@@ -10,6 +10,19 @@ const settle = (page: Page) => page.evaluate(() => Promise.all(
     .map((animation) => animation.finished.catch(() => undefined)),
 ));
 
+// Resolves once the document height has stopped changing (fonts, images and lazy previews settling), so positions measured next are final.
+const layoutStable = (page: Page) => page.evaluate(async () => {
+  await document.fonts.ready;
+  let last = -1;
+  let steady = 0;
+  for (let i = 0; i < 60 && steady < 4; i += 1) {
+    const height = document.documentElement.scrollHeight;
+    steady = height === last ? steady + 1 : 0;
+    last = height;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+});
+
 const states = (page: Page) => page.evaluate(() => {
   const all = [...document.querySelectorAll<HTMLElement>('body [data-reveal]')];
   return all.map((el) => ({
@@ -53,6 +66,8 @@ test.describe('slide in / out timeline', () => {
 
   test('is direction aware: content re-enters from the side it left towards', async ({ page }) => {
     await page.goto('/en-gb');
+    await layoutStable(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
     const heading = page.locator('#education-heading');
     // Direction follows where the element crosses the threshold, so place it explicitly (a centred element is ambiguous on a short viewport).
     const place = (fraction: number) => heading.evaluate((el, f) => window.scrollBy(0, el.getBoundingClientRect().top - window.innerHeight * f), fraction);
