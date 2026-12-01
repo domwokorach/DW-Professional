@@ -3,12 +3,28 @@ import { expect, test, type Page } from '@playwright/test';
 /** Viewport widths the animation has to behave at (the responsive matrix in the brief). */
 const WIDTHS = [320, 375, 390, 430, 768, 834, 1024, 1440, 1920, 2560];
 
+// Only finite animations settle; the endless ambient loops (logo and project marquees, glows) never finish.
 const settle = (page: Page) => page.evaluate(() => Promise.all(
-  document.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+  document.getAnimations()
+    .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+    .map((animation) => animation.finished.catch(() => undefined)),
 ));
 
+// Resolves once the document height has stopped changing (fonts, images and lazy previews settling), so positions measured next are final.
+const layoutStable = (page: Page) => page.evaluate(async () => {
+  await document.fonts.ready;
+  let last = -1;
+  let steady = 0;
+  for (let i = 0; i < 60 && steady < 4; i += 1) {
+    const height = document.documentElement.scrollHeight;
+    steady = height === last ? steady + 1 : 0;
+    last = height;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+});
+
 const states = (page: Page) => page.evaluate(() => {
-  const all = [...document.querySelectorAll<HTMLElement>('[data-reveal]')];
+  const all = [...document.querySelectorAll<HTMLElement>('body [data-reveal]')];
   return all.map((el) => ({
     id: el.id || el.className || el.tagName,
     state: el.dataset.revealState,
@@ -50,17 +66,20 @@ test.describe('slide in / out timeline', () => {
 
   test('is direction aware: content re-enters from the side it left towards', async ({ page }) => {
     await page.goto('/en-gb');
+    await layoutStable(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
     const heading = page.locator('#education-heading');
-    await heading.scrollIntoViewIfNeeded();
-    await expect.poll(() => heading.evaluate((el) => el.dataset.revealState)).toBe('in');
+    // Direction follows where the element crosses the threshold, so place it explicitly (a centred element is ambiguous on a short viewport).
+    const place = (fraction: number) => heading.evaluate((el, f) => window.scrollBy(0, el.getBoundingClientRect().top - window.innerHeight * f), fraction);
+    // Re-place on each poll: content above may still settle (images, previews) after the first scroll.
+    await expect.poll(async () => { await place(0.85); return heading.evaluate((el) => el.dataset.revealState); }).toBe('in');
     expect(await heading.evaluate((el) => el.dataset.revealFrom)).toBe('below');
 
     // Scroll well past it, then come back up: it has left upwards and returns from above.
     await page.evaluate(() => window.scrollBy(0, window.innerHeight * 3));
     await expect.poll(() => heading.evaluate((el) => el.dataset.revealState)).toBe('out');
     expect(await heading.evaluate((el) => el.dataset.revealFrom)).toBe('above');
-    await heading.scrollIntoViewIfNeeded();
-    await expect.poll(() => heading.evaluate((el) => el.dataset.revealState)).toBe('in');
+    await expect.poll(async () => { await place(0.1); return heading.evaluate((el) => el.dataset.revealState); }).toBe('in');
     expect(await heading.evaluate((el) => el.dataset.revealFrom)).toBe('above');
   });
 
@@ -93,7 +112,8 @@ test.describe('slide in / out timeline', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/en-gb');
     await expect(page.locator('html')).not.toHaveAttribute('data-reveal', 'armed');
-    const opacities = await page.locator('[data-reveal]').evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
+    // .core-tech__label sets its own 0.75 opacity in skills.css; it is not a reveal state.
+    const opacities = await page.locator('[data-reveal]:not(.core-tech__label)').evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)));
     expect(opacities.every((value) => value === 1)).toBe(true);
     const transforms = await page.locator('[data-reveal]').evaluateAll((els) => els.map((el) => getComputedStyle(el).transform));
     expect(transforms.every((value) => value === 'none')).toBe(true);
