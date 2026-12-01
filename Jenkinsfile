@@ -114,7 +114,11 @@ pipeline {
     stage('Install dependencies') {
       steps {
         // postinstall also generates both Prisma clients, so they are not generated again below.
-        sh 'npm ci --prefer-offline --no-audit --no-fund'
+        // The lockfile is written by the npm in package.json "packageManager"; the agent's own npm (10.x) rejects it as out of sync.
+        sh '''
+          npm_version="$(node -p "require('./package.json').packageManager.split('@')[1]")"
+          npx --yes "npm@$npm_version" ci --prefer-offline --no-audit --no-fund
+        '''
       }
     }
 
