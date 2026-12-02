@@ -2,8 +2,8 @@
 // CoreTech, CategoryLoop, SkillsSection, CommentsSection, PersonJsonLd.
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, mock, test } from 'node:test';
-import * as React from 'react';
 import { createElement as e, type ComponentType } from 'react';
+import type React from 'react';
 import { setupDom, useNextImageStub } from './helpers/dom';
 
 describe('homepage section components', () => {
