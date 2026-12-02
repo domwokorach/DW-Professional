@@ -1,0 +1,475 @@
+{
+  "version": 3,
+  "pages404": true,
+  "appType": "app",
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    },
+    {
+      "source": "/",
+      "destination": "/en-gb",
+      "statusCode": 307,
+      "regex": "^(?!/_next)/(?:/)?$"
+    },
+    {
+      "source": "/portfolio-access",
+      "destination": "/en-gb/portfolio-access",
+      "statusCode": 307,
+      "regex": "^(?!/_next)/portfolio-access(?:/)?$"
+    },
+    {
+      "source": "/en-gb/privacy",
+      "destination": "/privacy",
+      "statusCode": 307,
+      "regex": "^(?!/_next)/en-gb/privacy(?:/)?$"
+    },
+    {
+      "source": "/Dominic_Wokorach_Olanya_CV.pdf",
+      "destination": "/en-gb",
+      "statusCode": 307,
+      "regex": "^(?!/_next)/Dominic_Wokorach_Olanya_CV\\.pdf(?:/)?$"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/((?!admin|api/admin).*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com https://cdn.meteocons.com; media-src 'self' blob: https://res.cloudinary.com; font-src 'self' data:; connect-src 'self' https://dw-portfoilo.s3.eu-west-2.amazonaws.com; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; report-uri /api/csp-report; report-to csp"
+        },
+        {
+          "key": "Reporting-Endpoints",
+          "value": "csp=\"/api/csp-report\""
+        }
+      ],
+      "regex": "^(?:/((?!admin|api/admin).*))(?:/)?$"
+    },
+    {
+      "source": "/images/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ],
+      "regex": "^/images(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/hero-poses/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ],
+      "regex": "^/hero-poses(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/draco/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ],
+      "regex": "^/draco(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/certifications/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ],
+      "regex": "^/certifications(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    }
+  ],
+  "onMatchHeaders": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/admin/sessions/[id]",
+      "regex": "^/admin/sessions/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/admin/sessions/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/admin/comments/[id]",
+      "regex": "^/api/admin/comments/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/comments/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/admin/comments/[id]/approve",
+      "regex": "^/api/admin/comments/([^/]+?)/approve(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/comments/(?<nxtPid>[^/]+?)/approve(?:/)?$"
+    },
+    {
+      "page": "/api/admin/comments/[id]/italic",
+      "regex": "^/api/admin/comments/([^/]+?)/italic(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/comments/(?<nxtPid>[^/]+?)/italic(?:/)?$"
+    },
+    {
+      "page": "/api/admin/comments/[id]/reject",
+      "regex": "^/api/admin/comments/([^/]+?)/reject(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/comments/(?<nxtPid>[^/]+?)/reject(?:/)?$"
+    },
+    {
+      "page": "/api/admin/comments/[id]/unitalic",
+      "regex": "^/api/admin/comments/([^/]+?)/unitalic(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/comments/(?<nxtPid>[^/]+?)/unitalic(?:/)?$"
+    },
+    {
+      "page": "/api/admin/comments/[id]/unverify",
+      "regex": "^/api/admin/comments/([^/]+?)/unverify(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/comments/(?<nxtPid>[^/]+?)/unverify(?:/)?$"
+    },
+    {
+      "page": "/api/admin/comments/[id]/verify",
+      "regex": "^/api/admin/comments/([^/]+?)/verify(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/comments/(?<nxtPid>[^/]+?)/verify(?:/)?$"
+    },
+    {
+      "page": "/api/admin/portfolio-access/files/[fileId]",
+      "regex": "^/api/admin/portfolio\\-access/files/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPfileId": "nxtPfileId"
+      },
+      "namedRegex": "^/api/admin/portfolio\\-access/files/(?<nxtPfileId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/admin/portfolio-access/[id]",
+      "regex": "^/api/admin/portfolio\\-access/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/portfolio\\-access/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/admin/resume/[id]",
+      "regex": "^/api/admin/resume/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/resume/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/comments/[id]/avatar",
+      "regex": "^/api/comments/([^/]+?)/avatar(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/comments/(?<nxtPid>[^/]+?)/avatar(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/accessibility",
+      "regex": "^/accessibility(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/accessibility(?:/)?$"
+    },
+    {
+      "page": "/admin",
+      "regex": "^/admin(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin(?:/)?$"
+    },
+    {
+      "page": "/admin/comments",
+      "regex": "^/admin/comments(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/comments(?:/)?$"
+    },
+    {
+      "page": "/admin/login",
+      "regex": "^/admin/login(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/login(?:/)?$"
+    },
+    {
+      "page": "/admin/portfolio-access",
+      "regex": "^/admin/portfolio\\-access(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/portfolio\\-access(?:/)?$"
+    },
+    {
+      "page": "/admin/sessions",
+      "regex": "^/admin/sessions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/sessions(?:/)?$"
+    },
+    {
+      "page": "/api/admin/comments",
+      "regex": "^/api/admin/comments(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/admin/comments(?:/)?$"
+    },
+    {
+      "page": "/api/admin/login",
+      "regex": "^/api/admin/login(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/admin/login(?:/)?$"
+    },
+    {
+      "page": "/api/admin/logout",
+      "regex": "^/api/admin/logout(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/admin/logout(?:/)?$"
+    },
+    {
+      "page": "/api/auth/linkedin/callback",
+      "regex": "^/api/auth/linkedin/callback(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/auth/linkedin/callback(?:/)?$"
+    },
+    {
+      "page": "/api/auth/linkedin/disconnect",
+      "regex": "^/api/auth/linkedin/disconnect(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/auth/linkedin/disconnect(?:/)?$"
+    },
+    {
+      "page": "/api/auth/linkedin/me",
+      "regex": "^/api/auth/linkedin/me(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/auth/linkedin/me(?:/)?$"
+    },
+    {
+      "page": "/api/auth/linkedin/start",
+      "regex": "^/api/auth/linkedin/start(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/auth/linkedin/start(?:/)?$"
+    },
+    {
+      "page": "/api/comments",
+      "regex": "^/api/comments(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/comments(?:/)?$"
+    },
+    {
+      "page": "/api/comments/avatar-upload",
+      "regex": "^/api/comments/avatar\\-upload(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/comments/avatar\\-upload(?:/)?$"
+    },
+    {
+      "page": "/api/companies/search",
+      "regex": "^/api/companies/search(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/companies/search(?:/)?$"
+    },
+    {
+      "page": "/api/companies/verify",
+      "regex": "^/api/companies/verify(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/companies/verify(?:/)?$"
+    },
+    {
+      "page": "/api/contact",
+      "regex": "^/api/contact(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/contact(?:/)?$"
+    },
+    {
+      "page": "/api/csp-report",
+      "regex": "^/api/csp\\-report(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/csp\\-report(?:/)?$"
+    },
+    {
+      "page": "/api/engineering/status",
+      "regex": "^/api/engineering/status(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/engineering/status(?:/)?$"
+    },
+    {
+      "page": "/api/github/contributions",
+      "regex": "^/api/github/contributions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/github/contributions(?:/)?$"
+    },
+    {
+      "page": "/api/portfolio-access",
+      "regex": "^/api/portfolio\\-access(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/portfolio\\-access(?:/)?$"
+    },
+    {
+      "page": "/api/portfolio-access/site-preview",
+      "regex": "^/api/portfolio\\-access/site\\-preview(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/portfolio\\-access/site\\-preview(?:/)?$"
+    },
+    {
+      "page": "/api/resume/download",
+      "regex": "^/api/resume/download(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/resume/download(?:/)?$"
+    },
+    {
+      "page": "/api/resume/request",
+      "regex": "^/api/resume/request(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/resume/request(?:/)?$"
+    },
+    {
+      "page": "/api/resume/resend",
+      "regex": "^/api/resume/resend(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/resume/resend(?:/)?$"
+    },
+    {
+      "page": "/api/resume/verify",
+      "regex": "^/api/resume/verify(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/resume/verify(?:/)?$"
+    },
+    {
+      "page": "/api/upload",
+      "regex": "^/api/upload(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/upload(?:/)?$"
+    },
+    {
+      "page": "/cookies",
+      "regex": "^/cookies(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/cookies(?:/)?$"
+    },
+    {
+      "page": "/en-gb",
+      "regex": "^/en\\-gb(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/en\\-gb(?:/)?$"
+    },
+    {
+      "page": "/en-gb/developer-id",
+      "regex": "^/en\\-gb/developer\\-id(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/en\\-gb/developer\\-id(?:/)?$"
+    },
+    {
+      "page": "/en-gb/developer-id/scan",
+      "regex": "^/en\\-gb/developer\\-id/scan(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/en\\-gb/developer\\-id/scan(?:/)?$"
+    },
+    {
+      "page": "/en-gb/portfolio-access",
+      "regex": "^/en\\-gb/portfolio\\-access(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/en\\-gb/portfolio\\-access(?:/)?$"
+    },
+    {
+      "page": "/en-gb/resume/verify",
+      "regex": "^/en\\-gb/resume/verify(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/en\\-gb/resume/verify(?:/)?$"
+    },
+    {
+      "page": "/icon.svg",
+      "regex": "^/icon\\.svg(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/icon\\.svg(?:/)?$"
+    },
+    {
+      "page": "/privacy",
+      "regex": "^/privacy(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/privacy(?:/)?$"
+    },
+    {
+      "page": "/terms",
+      "regex": "^/terms(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/terms(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}

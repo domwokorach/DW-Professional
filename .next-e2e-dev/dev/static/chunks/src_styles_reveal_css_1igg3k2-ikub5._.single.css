@@ -1,0 +1,109 @@
+/* [project]/src/styles/reveal.css [app-client] (css) */
+:root {
+  --reveal-dur-in: .7s;
+  --reveal-dur-out: .4s;
+  --reveal-ease-in: cubic-bezier(.22,1,.36,1);
+  --reveal-ease-out: cubic-bezier(.4,0,1,1);
+  --reveal-y: 32px;
+  --reveal-x: 48px;
+  --reveal-stagger: .1s;
+  --reveal-exit-scale: .6;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --reveal-y: 20px;
+    --reveal-x: 24px;
+  }
+}
+
+main {
+  overflow-x: clip;
+}
+
+[data-reveal] {
+  --rv-y: var(--reveal-y);
+  --rv-x: 0px;
+  --rv-scale: 1;
+  --rv-dur: var(--reveal-dur-in);
+  --rv-ease: var(--reveal-ease-in);
+}
+
+[data-reveal="down"] {
+  --rv-y: calc(var(--reveal-y) * -1);
+}
+
+[data-reveal="left"] {
+  --rv-y: 0px;
+  --rv-x: var(--reveal-x);
+}
+
+[data-reveal="right"] {
+  --rv-y: 0px;
+  --rv-x: calc(var(--reveal-x) * -1);
+}
+
+[data-reveal="fade"] {
+  --rv-y: 0px;
+  --rv-x: 0px;
+}
+
+[data-reveal][data-reveal-from="above"] {
+  --rv-y: calc(var(--reveal-y) * -1);
+}
+
+[data-reveal][data-reveal-from="below"] {
+  --rv-y: var(--reveal-y);
+}
+
+[data-reveal="fade"][data-reveal-from] {
+  --rv-y: 0px;
+}
+
+[data-reveal][data-reveal-state="out"] {
+  --rv-scale: var(--reveal-exit-scale);
+  --rv-dur: var(--reveal-dur-out);
+  --rv-ease: var(--reveal-ease-out);
+}
+
+html[data-reveal="armed"] [data-reveal], html[data-reveal="ready"] [data-reveal][data-reveal-state="out"] {
+  opacity: 0;
+  transform: translate3d(calc(var(--rv-x) * var(--rv-scale)),calc(var(--rv-y) * var(--rv-scale)),0);
+}
+
+html[data-reveal="ready"] [data-reveal] {
+  transition: opacity var(--rv-dur) var(--rv-ease) var(--rv-delay, 0s),transform var(--rv-dur) var(--rv-ease) var(--rv-delay, 0s);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal-load] {
+    animation: reveal-load var(--reveal-dur-in) var(--reveal-ease-in) both;
+    animation-delay: calc(var(--rv-order, 0) * var(--reveal-stagger));
+  }
+}
+
+@keyframes reveal-load {
+  from {
+    opacity: 0;
+    transform: translate3d(0,var(--reveal-y),0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-reveal] [data-reveal] {
+    opacity: 1 !important;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  [data-reveal-load] {
+    animation: none !important;
+  }
+}
+
+/*# sourceMappingURL=src_styles_reveal_css_1igg3k2-ikub5._.single.css.map*/

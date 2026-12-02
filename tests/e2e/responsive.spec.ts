@@ -2,8 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 // Viewport matrix from the browser-testing brief. Heights approximate real devices; only width drives the layout checks.
 const VIEWPORTS = [
+  { name: 'mobile-320', width: 320, height: 568 },
   { name: 'mobile-375', width: 375, height: 812 },
   { name: 'mobile-390', width: 390, height: 844 },
+  { name: 'mobile-414', width: 414, height: 896 },
   { name: 'mobile-430', width: 430, height: 932 },
   { name: 'tablet-768', width: 768, height: 1024 },
   { name: 'tablet-834', width: 834, height: 1194 },

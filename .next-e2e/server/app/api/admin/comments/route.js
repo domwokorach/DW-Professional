@@ -1,0 +1,13 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/admin/comments/route.js")
+R.c("server/chunks/[externals]__0991egce8c8xh._.js")
+R.c("server/chunks/[root-of-the-server]__0z4cs84c57rnh._.js")
+R.c("server/chunks/_1fswagqdi083j._.js")
+R.c("server/chunks/src_lib_comment-store_server_ts_1-5igf99b3d4k._.js")
+R.c("server/chunks/[root-of-the-server]__15bjnu5yieigz._.js")
+R.c("server/chunks/node_modules_@prisma_0uhtdnnpew2i1._.js")
+R.c("server/chunks/_1w-50wfumui06._.js")
+R.c("server/chunks/_1rta-7lv1y1co._.js")
+R.c("server/chunks/node_modules_next_dist_1zpao19gb4gey._.js")
+R.c("server/chunks/_next-internal_server_app_api_admin_comments_route_actions_09sxgl-7mf36q.js")
+R.m(76276)
+module.exports=R.m(76276).exports

@@ -1,0 +1,40 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/en-gb/layout,_N_T_/en-gb/portfolio-access/layout,_N_T_/en-gb/portfolio-access/page,_N_T_/en-gb/portfolio-access"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/_index",
+    "/en-gb/portfolio-access/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 0,
+    "slots": {
+      "children": {
+        "hints": 64,
+        "slots": {
+          "children": {
+            "hints": 96,
+            "slots": {
+              "children": {
+                "hints": 160,
+                "slots": null
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/88eb22541524ce1c0193d730540876017c338d9d78aaf115ee0aa330e6117323/$/en-gb/portfolio-access",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/en-gb/portfolio-access/page"
+    },
+    "isFallback": false
+  }
+}

@@ -1,0 +1,46 @@
+/* [project]/src/styles/animations.css [app-client] (css) */
+.encrypted-text {
+  display: inline-block;
+  position: relative;
+}
+
+.encrypted-text__ghost {
+  visibility: hidden;
+}
+
+.encrypted-text__live {
+  white-space: nowrap;
+  opacity: .75;
+  position: absolute;
+  inset: 0;
+}
+
+.tt-word {
+  white-space: nowrap;
+}
+
+.tt-pending .tt-char {
+  opacity: 0;
+}
+
+.tt-play .tt-char {
+  animation: 60ms ease-out both tt-in;
+}
+
+@keyframes tt-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.tf-word {
+  transform-origin: 50% 60%;
+  will-change: filter,opacity,transform;
+  display: inline-block;
+}
+
+/*# sourceMappingURL=src_styles_animations_css_1igg3k2-ikub5._.single.css.map*/

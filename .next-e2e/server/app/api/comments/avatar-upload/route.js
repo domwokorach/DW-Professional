@@ -1,0 +1,10 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/comments/avatar-upload/route.js")
+R.c("server/chunks/[root-of-the-server]__00_wx6gizcgcx._.js")
+R.c("server/chunks/_0dmjfrcsv7g3i._.js")
+R.c("server/chunks/src_lib_contact_ts_0sa7rz2u0d8rl._.js")
+R.c("server/chunks/src_lib_s3_server_ts_1ijqje8ku_14q._.js")
+R.c("server/chunks/[root-of-the-server]__15bjnu5yieigz._.js")
+R.c("server/chunks/src_lib_01_c8zqzju1vk._.js")
+R.c("server/chunks/_next-internal_server_app_api_comments_avatar-upload_route_actions_17xc-_8g1o3hz.js")
+R.m(79148)
+module.exports=R.m(79148).exports

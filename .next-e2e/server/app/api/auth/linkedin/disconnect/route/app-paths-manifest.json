@@ -1,0 +1,3 @@
+{
+  "/api/auth/linkedin/disconnect/route": "app/api/auth/linkedin/disconnect/route.js"
+}

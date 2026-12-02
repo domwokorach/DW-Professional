@@ -1,0 +1,22 @@
+# BrowserStack Automate (real devices and browsers) for the Playwright suite, run by scripts/ci/browserstack.mjs.
+# Credentials come only from BROWSERSTACK_USERNAME / BROWSERSTACK_ACCESS_KEY (GitHub Actions secrets); never write them here.
+# Real-device results are separate from Playwright's emulated projects and are reported as such.
+userName: ${BROWSERSTACK_USERNAME}
+accessKey: ${BROWSERSTACK_ACCESS_KEY}
+projectName: DW-Professional
+buildName: dw-professional-${GITHUB_SHA}
+framework: playwright
+browserstackAutomation: true
+# The site under test must be reachable from BrowserStack (a deployed preview, or a tunnel to a local server).
+browserstackLocal: false
+platforms:
+  - { os: ios, osVersion: 17, deviceName: iPhone 15, browserName: playwright-webkit, deviceOrientation: portrait }
+  - { os: ios, osVersion: 17, deviceName: iPad Pro 11 2024, browserName: playwright-webkit, deviceOrientation: portrait }
+  - { os: android, osVersion: 14.0, deviceName: Google Pixel 8, browserName: chrome, deviceOrientation: portrait }
+  - { os: android, osVersion: 14.0, deviceName: Samsung Galaxy S24, browserName: chrome, deviceOrientation: portrait }
+  - { os: Windows, osVersion: 11, browserName: chrome, browserVersion: latest }
+  - { os: Windows, osVersion: 11, browserName: playwright-firefox, browserVersion: latest }
+  - { os: OS X, osVersion: Sonoma, browserName: playwright-webkit, browserVersion: latest }
+  - { os: OS X, osVersion: Sonoma, browserName: chrome, browserVersion: latest }
+debug: false
+networkLogs: false

@@ -1,0 +1,10 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/companies/verify/route.js")
+R.c("server/chunks/[root-of-the-server]__1vlg9-suo6sma._.js")
+R.c("server/chunks/_1j8u8nunn4w0f._.js")
+R.c("server/chunks/[root-of-the-server]__0esgiu3gbt518._.js")
+R.c("server/chunks/[root-of-the-server]__15bjnu5yieigz._.js")
+R.c("server/chunks/_1t_4uwjlyqyk2._.js")
+R.c("server/chunks/node_modules_@prisma_0uhtdnnpew2i1._.js")
+R.c("server/chunks/_next-internal_server_app_api_companies_verify_route_actions_1_sm57ltyha4h.js")
+R.m(96599)
+module.exports=R.m(96599).exports

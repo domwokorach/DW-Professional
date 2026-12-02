@@ -1,0 +1,3 @@
+{
+  "/api/companies/verify/route": "app/api/companies/verify/route.js"
+}

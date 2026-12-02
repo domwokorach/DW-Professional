@@ -1,0 +1,62 @@
+name: SonarQube
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 24
+  CI: true
+
+concurrency:
+  group: sonar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyse:
+    name: SonarQube Cloud analysis and quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Secrets are not exposed to workflows from forks, and the job needs the token; without it the analysis is NOT RUN, not passed.
+    if: github.event.pull_request.head.repo.fork != true
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: portfolio_test }
+        ports: ['5440:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - name: Check the token is configured
+        id: gate
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then echo "::warning::SONAR_TOKEN is not set; SonarQube analysis did not run."; echo "run=false" >> "$GITHUB_OUTPUT"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.gate.outputs.run == 'true'
+        with:
+          fetch-depth: 0 # Sonar needs history for new-code detection and blame
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+        if: steps.gate.outputs.run == 'true'
+      - name: Tests with coverage (writes reports/coverage/lcov.info)
+        if: steps.gate.outputs.run == 'true'
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5440/portfolio_test
+        run: |
+          DATABASE_URL="$TEST_DATABASE_URL" DATABASE_SCHEMA=portfolio npx prisma migrate deploy
+          COMPANY_DATABASE_URL="$TEST_DATABASE_URL" COMPANY_DATABASE_SCHEMA=companies npx prisma migrate deploy --config prisma.company.config.ts
+          npm run test:coverage
+      - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        if: steps.gate.outputs.run == 'true'
+        with:
+          args: -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300

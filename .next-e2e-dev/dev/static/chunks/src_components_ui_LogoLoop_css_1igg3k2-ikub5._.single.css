@@ -1,0 +1,176 @@
+/* [project]/src/components/ui/LogoLoop.css [app-client] (css) */
+.logoloop {
+  --logoloop-gap: 32px;
+  --logoloop-logoHeight: 28px;
+  --logoloop-fadeColorAuto: #fff;
+  position: relative;
+  overflow-x: hidden;
+}
+
+.logoloop--vertical {
+  height: 100%;
+  display: inline-block;
+  overflow: hidden;
+}
+
+.logoloop--scale-hover {
+  padding-top: calc(var(--logoloop-logoHeight) * .1);
+  padding-bottom: calc(var(--logoloop-logoHeight) * .1);
+}
+
+@media (prefers-color-scheme: dark) {
+  .logoloop {
+    --logoloop-fadeColorAuto: #0b0b0b;
+  }
+}
+
+.logoloop__track {
+  will-change: transform;
+  -webkit-user-select: none;
+  user-select: none;
+  z-index: 0;
+  width: max-content;
+  display: flex;
+  position: relative;
+}
+
+.logoloop--vertical .logoloop__track {
+  flex-direction: column;
+  width: 100%;
+  height: max-content;
+}
+
+.logoloop__list {
+  align-items: center;
+  display: flex;
+}
+
+.logoloop--vertical .logoloop__list {
+  flex-direction: column;
+}
+
+.logoloop__item {
+  margin-right: var(--logoloop-gap);
+  font-size: var(--logoloop-logoHeight);
+  flex: none;
+  line-height: 1;
+}
+
+.logoloop--vertical .logoloop__item {
+  margin-right: 0;
+  margin-bottom: var(--logoloop-gap);
+}
+
+.logoloop__item:last-child {
+  margin-right: var(--logoloop-gap);
+}
+
+.logoloop--vertical .logoloop__item:last-child {
+  margin-right: 0;
+  margin-bottom: var(--logoloop-gap);
+}
+
+.logoloop__node {
+  align-items: center;
+  display: inline-flex;
+}
+
+.logoloop__item img {
+  height: var(--logoloop-logoHeight);
+  object-fit: contain;
+  width: auto;
+  image-rendering: -webkit-optimize-contrast;
+  -webkit-user-drag: none;
+  pointer-events: none;
+  transition: transform .3s cubic-bezier(.4, 0, .2, 1);
+  display: block;
+}
+
+.logoloop--scale-hover .logoloop__item {
+  overflow: visible;
+}
+
+.logoloop--scale-hover .logoloop__item:hover img, .logoloop--scale-hover .logoloop__item:hover .logoloop__node {
+  transform-origin: center;
+  transform: scale(1.2);
+}
+
+.logoloop--scale-hover .logoloop__node {
+  transition: transform .3s cubic-bezier(.4, 0, .2, 1);
+}
+
+.logoloop__link {
+  border-radius: 4px;
+  align-items: center;
+  text-decoration: none;
+  transition: opacity .2s;
+  display: inline-flex;
+}
+
+.logoloop__link:hover {
+  opacity: .8;
+}
+
+.logoloop__link:focus-visible {
+  outline-offset: 2px;
+  outline: 2px solid;
+}
+
+.logoloop--fade:before, .logoloop--fade:after {
+  content: "";
+  pointer-events: none;
+  z-index: 10;
+  width: clamp(24px, 8%, 120px);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.logoloop--fade:before {
+  background: linear-gradient(to right,
+    var(--logoloop-fadeColor, var(--logoloop-fadeColorAuto)) 0%,
+    #0000 100%);
+  left: 0;
+}
+
+.logoloop--fade:after {
+  background: linear-gradient(to left,
+    var(--logoloop-fadeColor, var(--logoloop-fadeColorAuto)) 0%,
+    #0000 100%);
+  right: 0;
+}
+
+.logoloop--vertical.logoloop--fade:before, .logoloop--vertical.logoloop--fade:after {
+  width: 100%;
+  height: clamp(24px, 8%, 120px);
+  left: 0;
+  right: 0;
+}
+
+.logoloop--vertical.logoloop--fade:before {
+  background: linear-gradient(to bottom,
+    var(--logoloop-fadeColor, var(--logoloop-fadeColorAuto)) 0%,
+    #0000 100%);
+  top: 0;
+  bottom: auto;
+}
+
+.logoloop--vertical.logoloop--fade:after {
+  background: linear-gradient(to top,
+    var(--logoloop-fadeColor, var(--logoloop-fadeColorAuto)) 0%,
+    #0000 100%);
+  top: auto;
+  bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logoloop__track {
+    transform: translate3d(0, 0, 0) !important;
+  }
+
+  .logoloop__item img, .logoloop__node {
+    transition: none !important;
+  }
+}
+
+/*# sourceMappingURL=src_components_ui_LogoLoop_css_1igg3k2-ikub5._.single.css.map*/

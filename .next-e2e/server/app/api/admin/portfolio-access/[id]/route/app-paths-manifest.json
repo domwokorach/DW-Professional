@@ -1,0 +1,3 @@
+{
+  "/api/admin/portfolio-access/[id]/route": "app/api/admin/portfolio-access/[id]/route.js"
+}
