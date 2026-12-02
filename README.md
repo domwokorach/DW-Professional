@@ -413,6 +413,60 @@ From CI run [#56](https://github.com/domwokorach/DW-Professional/actions/runs/46
 
 Reports produced by CI: the `test-reports` artefact (JUnit `all.xml` and the c8 coverage report with `coverage-summary.json` and `lcov.info`), `playwright-reports` (HTML report, traces and `e2e.xml`; large, about 564 MiB for run #56) and `expo-reports` (`mobile.xml`). GitHub retains artefacts and logs for 90 days. The `test` job also publishes an `engineering/test-report` commit status on `master` pushes.
 
+### Live Engineering Status — Code Coverage
+
+Coverage is measured by **c8 (V8 native coverage)** over `src/**`, excluding `.d.ts` files, generated data sources and adapted third-party components (see `.c8rc.json` for the full exclusion list). The mandatory threshold for every metric is **80 %**, enforced by `.c8rc.json`; the preferred target is **85 %**.
+
+> **This is a point-in-time snapshot**, not a live badge. The numbers come from `reports/coverage/coverage-summary.json` produced on branch `refactor/simplify-engineering-dashboard` at commit `c6cc2cc` (2026-12-02). The live Engineering section of the portfolio site (`/api/engineering/status` and the Live engineering status panel) shows the most recent CI-verified result, refreshed every five minutes.
+
+![Statements 81.74%](https://img.shields.io/badge/statements-81.74%25-2f9e44?style=flat-square)
+![Branches 85.77%](https://img.shields.io/badge/branches-85.77%25-2f9e44?style=flat-square)
+![Functions 84.60%](https://img.shields.io/badge/functions-84.60%25-2f9e44?style=flat-square)
+![Lines 81.74%](https://img.shields.io/badge/lines-81.74%25-2f9e44?style=flat-square)
+![Threshold 80%](https://img.shields.io/badge/threshold-80%25-1f6feb?style=flat-square)
+![Target 85%](https://img.shields.io/badge/target-85%25-e09209?style=flat-square)
+
+#### Coverage summary table
+
+| Coverage category | Coverage | Covered / Total | Minimum | Result |
+|---|---:|---:|---:|---|
+| Statements | 81.74 % | 18,771 / 22,964 | 80 % | **Passed** |
+| Branches | 85.77 % | 5,654 / 6,592 | 80 % | **Passed** |
+| Functions | 84.60 % | 830 / 981 | 80 % | **Passed** |
+| Lines | 81.74 % | 18,771 / 22,964 | 80 % | **Passed** |
+
+All four mandatory thresholds are met. Branches (85.77 %) exceed the 85 % preferred target. Functions (84.60 %) are 0.40 pp below target; statements and lines (81.74 %) are 3.26 pp below target.
+
+#### Terminal coverage output
+
+```
+=============================== Coverage summary ===============================
+Statements   : 81.74% ( 18771/22964 )
+Branches     : 85.77% ( 5654/6592 )
+Functions    : 84.6%  ( 830/981 )
+Lines        : 81.74% ( 18771/22964 )
+================================================================================
+```
+
+Executed with `npm run test:coverage` against a throwaway PostgreSQL instance on port 5440. Source: `reports/coverage/coverage-summary.json`.
+
+#### Coverage quality gates
+
+| Attribute | Value |
+|---|---|
+| Commit | `c6cc2cc` (`refactor/simplify-engineering-dashboard`, 2026-12-02) |
+| Executed at | 2026-12-02 (UTC) |
+| Reporting source | `reports/coverage/coverage-summary.json` |
+| Mandatory threshold | 80 % for every metric (`.c8rc.json`) |
+| Preferred target | 85 % for every metric |
+| Uncovered statements | 4,193 of 22,964 |
+| Uncovered branches | 938 of 6,592 |
+| Uncovered functions | 151 of 981 |
+| Uncovered lines | 4,193 of 22,964 |
+| Overall quality gate | **Passed** (all four mandatory thresholds met) |
+
+The Live engineering status panel on the portfolio site automatically retrieves the latest CI-verified coverage from the `engineering/test-report` commit status and displays animated progress bars for all four metrics with the 80 % threshold and 85 % target marked. GitHub Actions run numbers, Jenkins build numbers and the live endpoint are authoritative over this static snapshot. Historical and current results are always clearly distinguished: the snapshot above is dated and branch-attributed, while the portfolio panel shows the CI commit and timestamp.
+
 ### Archived evidence
 
 GitHub run records can become inaccessible, so sanitised summaries are kept in the repository under [`docs/evidence/github-actions/2026-12-01/`](docs/evidence/github-actions/2026-12-01/): [`runs.json`](docs/evidence/github-actions/2026-12-01/runs.json) (current and historical run metadata), [`ci-56-summary.json`](docs/evidence/github-actions/2026-12-01/ci-56-summary.json), [`ci-56-coverage-total.json`](docs/evidence/github-actions/2026-12-01/ci-56-coverage-total.json), [`ci-56-expo-mobile-junit.xml`](docs/evidence/github-actions/2026-12-01/ci-56-expo-mobile-junit.xml) and failure-log excerpts for CI #56, Security #47 and Deployment verification #74. Timestamps and runner prefixes were removed; no secrets are included. The full Playwright report and coverage HTML were not archived because of their size.
@@ -593,9 +647,9 @@ An unavailable, skipped or stale result is never shown as passed.
 
 *The `DW-Professional-CI` job page: the build list (#23 on 28 November, #18 on 27 November), the last successful build's archived artifacts (build and coverage summaries, `junit.xml`, `lcov.info`, build logs, the Next.js build, the Expo web export, `npm-audit.json` and `test-summary.json`), the Test Result Trend from #18 to #23, and the Stage View with average and per-stage timings for the 18-stage pipeline (about 11 minutes end to end).*
 
-### Verified status snapshot (1 December 2026)
+### Verified status snapshot (2 December 2026)
 
-Every row was produced or checked on 2026-12-01 for this documentation review, on branch `feature/projects-3d-marquee` at `25f32b8` unless stated. These are point-in-time results; the live Engineering section is the source of truth.
+Every row was produced or checked on 2026-12-02 for this documentation review, on branch `refactor/simplify-engineering-dashboard` at `c6cc2cc` unless stated. These are point-in-time results; the live Engineering section is the source of truth.
 
 | Check | Result | Source |
 |---|---|---|
@@ -604,7 +658,7 @@ Every row was produced or checked on 2026-12-01 for this documentation review, o
 | Unit / component / mobile suites | 310/310, 207/207 and 56/56 passed, 0 skipped | `test:unit`, `test:component`, `test:mobile`, local |
 | Mobile import check | Passed | `npm run check:mobile-imports` |
 | Node suites with coverage | 615 passed, 0 failed, 0 skipped, with a throwaway PostgreSQL on :5440 | `npm run test:coverage`, local |
-| Coverage (c8, `src/**` less exclusions) | Statements 81.03 % (17,874/22,056), branches 85.22 % (5,126/6,015), functions 84.24 % (797/946), lines 81.03 %. Enforced threshold 80 %; the 100 % target is **not** met | `reports/coverage/coverage-summary.json` |
+| Coverage (c8, `src/**` less exclusions) | Statements 81.74 % (18,771/22,964), branches 85.77 % (5,654/6,592), functions 84.60 % (830/981), lines 81.74 %. Enforced threshold 80 %: all four gates **passed**. Preferred target 85 %: branches met, functions and statements/lines not yet met | `reports/coverage/coverage-summary.json` |
 | `npm audit`, `npm audit --omit=dev` | 0 vulnerabilities | local, live registry |
 | `npm audit signatures` | 452 packages with verified attestations | local |
 | Jenkins `DW-Professional-CI` #23 and #24 | Both SUCCESS on `feat/jenkins-ci-cd` at `6cbcbd6`; #24 ran 8 min 13 s from 2026-11-29 16:47 UTC with 102/102 tests, line coverage 83.08 % (7,693/9,260) | `~/.jenkins` build records and archived artefacts (local controller, not public) |
@@ -612,7 +666,7 @@ Every row was produced or checked on 2026-12-01 for this documentation review, o
 | GitHub Actions | **Billing lock removed; workflows now execute.** Latest results on `726021c`: CodeQL and Accessibility passed; CI, Security and Deployment verification **failed** with real causes (see [GitHub Actions](#github-actions)). Earlier `25f32b8` failures were the billing lock and are historical | GitHub API, 2026-12-01 16:5x UTC |
 | Production | Latest production deployment `dpl_7zkdNBDf…` is Ready; the engineering endpoint reports commit `d850e53` (`master`). `/.well-known/security.txt` returns 200 and `Content-Security-Policy-Report-Only` is sent | Vercel CLI, live requests |
 
-**Not run for this review:** the Playwright suites (`test:e2e`, `test:e2e:cross`, `test:responsive`, `test:a11y`, `test:visual`, `test:expo-web`), `test:lighthouse`, `npm run build`, `doctor:mobile`, and the native Expo exports. An earlier local run recorded in `reports/junit-summary.txt` (modified 2026-12-01 13:14) lists 801 tests with **10 failed** and 1 skipped in the Chromium end-to-end report; the cause was not investigated here, and that run predates the current commit. The Jenkins figures above came from a different pipeline scope (it measures only the files its run loaded), so they are not comparable with the local coverage figures.
+**Not run for this review:** the Playwright suites (`test:e2e`, `test:e2e:cross`, `test:responsive`, `test:a11y`, `test:visual`, `test:expo-web`), `test:lighthouse`, `npm run build`, `doctor:mobile`, and the native Expo exports. An earlier local run recorded in `reports/junit-summary.txt` lists 801 tests with **10 failed** and 1 skipped in the Chromium end-to-end report; the cause was not investigated here, and that run predates the current commit. The Jenkins figures above came from a different pipeline scope (it measures only the files its run loaded), so they are not comparable with the local coverage figures. Coverage numbers above are from `reports/coverage/coverage-summary.json` on branch `refactor/simplify-engineering-dashboard` at `c6cc2cc`, verified 2026-12-02.
 
 ## Production build
 
