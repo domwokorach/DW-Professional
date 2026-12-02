@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
-import { ageLabel, checkFor, describeScope, jenkinsTestingStatus as testingStatus, passRate, selectJenkinsReport as selectTestReport } from '../src/lib/engineering/format';
+import { ageLabel, checkFor, commitComparison, describeScope, jenkinsTestingStatus as testingStatus, passRate, selectJenkinsReport as selectTestReport } from '../src/lib/engineering/format';
 import type { CommitRef, EngineeringStatus, JenkinsReport, Provenance } from '../src/lib/engineering/types';
 
 const ref = (c: string): CommitRef => ({ sha: c.repeat(40), shortSha: c.repeat(7), url: `https://github.com/o/r/commit/${c.repeat(40)}` });
@@ -167,5 +167,43 @@ describe('automated testing status', () => {
     const gh = { tests: { total: 3, passed: 3, failed: 0, skipped: 0 }, coverage: { lines: 50, branches: 50, functions: 50 }, sha: 'c'.repeat(40), verifiedAt: '2026-01-01T00:00:00Z' };
     assert.equal(checkFor(status({ report: gh }), 'report')?.label, 'Passed');
     assert.equal(checkFor(status({ jenkins: { state: 'unavailable', detail: 'Jenkins results have not been published for this commit.' } }), 'jenkins')?.label, 'Not published');
+  });
+});
+
+describe('commit comparison shared by the website and the Expo app', () => {
+  const ref = (sha: string) => ({ sha, shortSha: sha.slice(0, 7), url: `https://example.test/${sha}` });
+  const A = 'a'.repeat(40);
+  const B = 'b'.repeat(40);
+  const report = { sha: A, branch: null, onMaster: true, finishedAt: null, evidenceUrl: 'https://example.test/a' } as Parameters<typeof commitComparison>[0];
+  const prov = { reportBranch: 'master', masterHead: ref(A), branchHead: null, deployed: ref(B) };
+
+  test('compares each commit with the one Jenkins tested; the reference row and unknown commits are not compared', () => {
+    const c = commitComparison(report, prov);
+    assert.deepEqual(c.rows.map((r) => [r.key, r.match]), [['master', true], ['branch', null], ['tested', null], ['deployed', false]]);
+    assert.equal(c.rows.find((r) => r.key === 'tested')?.commit?.shortSha, 'aaaaaaa');
+    assert.equal(c.onMaster, true);
+    assert.equal(c.scope.deployed, 'differs');
+  });
+
+  test('a feature-branch result is not on master and names the branch', () => {
+    const c = commitComparison({ ...report, onMaster: false, branch: 'feat/x' }, { ...prov, reportBranch: 'feat/x', branchHead: ref(A) });
+    assert.equal(c.onMaster, false);
+    assert.equal(c.branch, 'feat/x');
+    assert.equal(c.rows.find((r) => r.key === 'branch')?.label, 'Latest feat/x commit');
+    assert.equal(c.rows.find((r) => r.key === 'branch')?.match, true);
+  });
+
+  test('without provenance nothing is compared and nothing is invented', () => {
+    const c = commitComparison(report, null);
+    assert.equal(c.rows.every((r) => r.tested || (r.commit === null && r.match === null)), true);
+    assert.equal(c.scope.deployed, 'unknown');
+    assert.equal(c.age, null);
+  });
+
+  test('age is reported separately from the commit match', () => {
+    const now = Date.parse('2026-12-02T12:00:00Z');
+    const c = commitComparison({ ...report, finishedAt: '2026-12-02T09:00:00Z' }, prov, now);
+    assert.equal(c.age, ageLabel('2026-12-02T09:00:00Z', now));
+    assert.equal(c.rows.find((r) => r.key === 'master')?.match, true);
   });
 });

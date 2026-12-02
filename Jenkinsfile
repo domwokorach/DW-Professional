@@ -114,7 +114,11 @@ pipeline {
     stage('Install dependencies') {
       steps {
         // postinstall also generates both Prisma clients, so they are not generated again below.
-        sh 'npm ci --prefer-offline --no-audit --no-fund'
+        // The lockfile is written by the npm in package.json "packageManager"; the agent's own npm (10.x) rejects it as out of sync.
+        sh '''
+          npm_version="$(node -p "require('./package.json').packageManager.split('@')[1]")"
+          npx --yes "npm@$npm_version" ci --prefer-offline --no-audit --no-fund
+        '''
       }
     }
 
@@ -402,7 +406,7 @@ pipeline {
         }
 
         // Publish sanitised results to GitHub commit statuses (engineering/jenkins*). Uses the Jenkins credential
-        // "github-status-token" (secret text, fine-grained token with only "Commit statuses: write"). A missing
+        // "github-status-token" (secret text, fine-grained token with only "Commit statuses: Read and write"). A missing
         // credential or a failed publish is reported in the log but never changes the build result, and the
         // published result is always this build's own, never an older success.
         catchError(buildResult: null, stageResult: null, message: 'Publishing Jenkins status to GitHub failed; the build result is unchanged') {

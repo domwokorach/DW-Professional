@@ -10,12 +10,13 @@
 .pv-head--toggle .pv-badge{margin-left:0}
 .pv-panel{padding:0 14px 14px}
 .pv-note{margin:0 0 10px;font-size:12px;line-height:1.5;color:var(--text-2)}
-.pv-body{min-height:200px;max-height:420px;overflow:auto;overscroll-behavior:contain;contain:content}
+.pv-body{min-height:420px;max-height:420px;overflow:auto;overscroll-behavior:contain;contain:content}
 .pv.is-expanded .pv-body{max-height:none}
 .pv.is-expanded{font-size:14px}
-.pv-skeleton{height:200px;border-radius:8px;background:rgba(var(--ink-rgb),.05)}
+.pv-skeleton{height:420px;border-radius:8px;background:rgba(var(--ink-rgb),.05)}
 .pv-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
 .pv-btn,.pv-seg button{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);font:500 12px/1.2 inherit;font-family:inherit;cursor:pointer;transition:background .2s,border-color .2s}
+.pv-controls>.pv-btn:first-child{min-width:88px;justify-content:center} /* Play and Pause differ in width: a stable button keeps the row from re-wrapping when playback starts */
 .pv-btn:disabled{opacity:.45;cursor:not-allowed}
 .pv-btn--chip{min-height:28px;padding:3px 9px}
 .pv-btn[aria-checked="true"],.pv-btn[aria-pressed="true"],.pv-seg button[aria-checked="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,var(--white))}

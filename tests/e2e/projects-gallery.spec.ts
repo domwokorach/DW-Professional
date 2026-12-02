@@ -69,6 +69,8 @@ test.describe('project carousel', () => {
     await expect(page.locator('.mq')).toHaveAttribute('data-paused', 'true');
     await expect(pause).toHaveAccessibleName('Resume screenshot animation');
     await pause.click();
+    // The marquee also pauses by design while it is off screen (useRunning), so bring it into view before asserting it runs.
+    await page.locator('.mq').scrollIntoViewIfNeeded();
     await expect(page.locator('.mq')).toHaveAttribute('data-paused', 'false');
     await expect(heading(page)).toHaveText(TITLES[5]);
   });

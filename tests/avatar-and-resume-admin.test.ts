@@ -20,7 +20,7 @@ describe('comment avatars and admin résumé delete', { skip: skipNoDb }, () => 
 
   before(async () => {
     useCookieJar();
-    Object.assign(process.env, { AWS_REGION: 'eu-west-2', AWS_S3_BUCKET_NAME: 'test-bucket', AWS_ACCESS_KEY_ID: 'AKIAFAKEFAKEFAKEFAKE', AWS_SECRET_ACCESS_KEY: 'fake' });
+    Object.assign(process.env, { AWS_REGION: 'eu-west-2', AWS_S3_BUCKET_NAME: 'test-bucket', AWS_ACCESS_KEY_ID: 'test-access-key-id', AWS_SECRET_ACCESS_KEY: 'fake' });
     console.error = () => {};
     image = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#336699' } }).png().toBuffer();
     const s3 = await import('../src/lib/s3.server');

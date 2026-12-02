@@ -48,6 +48,7 @@ is listed separately under "Not yet on master".
 
 ### Changed
 
+- Engineering dashboard: the commit comparison (latest master, branch, Jenkins-tested and deployed commits) is one shared function, `commitComparison` in `src/lib/engineering/format.ts`, used by the website and the Expo app. The Expo app now shows commit provenance and the longest pipeline stages, derived from the same published data as the website.
 - Prisma CLI kept on 7.x to match `@prisma/client`; ESLint plugin dependency kept
   on `minimatch` 3.
 - Documentation overhaul: `AGENTS.md` is now the shared agent rulebook,
@@ -57,6 +58,13 @@ is listed separately under "Not yet on master".
 
 ### Fixed
 
+- Jenkins status publisher: at build start it now says missing reports are expected while the build runs, and keeps the plain "no complete ... data" warning for finished builds; the token documentation now says "Commit statuses: Read and write" (the publisher reads existing statuses on the commit).
+- Phones: a sideways scroll-reveal no longer widens the page by about 4px at load (`main{overflow-x:clip}`); found by the Deployment verification smoke test against the protected Production deployment.
+- Experience previews: the Play/Pause button has a fixed minimum width, so the control row no longer re-wraps at 768px (layout shift 0.14 to under 0.1).
+- Dependencies: `cross-spawn` 7.0.6 to 7.1.2, clearing a critical advisory (GHSA-ghv9-86vm-4v8m) that failed the Security workflow.
+- CI: test fixtures no longer use an AWS-key-shaped placeholder, so the repository hygiene scan passes without being weakened.
+- Deployment verification: the Vercel automation bypass header is sent only to this project's own deployment hosts, with traces and video off, and the reports are scanned for the secret before upload.
+- End-to-end specs: the reveal and education specs match the merged timeline, marquee and education data.
 - Expo Go on iOS no longer crashes on launch: web-only modules are kept out of
   native bundles (`761b742`).
 - HSTS override removed so Vercel's `Strict-Transport-Security` applies (#22).
@@ -73,13 +81,7 @@ is listed separately under "Not yet on master".
 
 ### Not yet on master
 
-On `feature/projects-3d-marquee` (4 commits ahead of `origin/master`, open PR
-#33): learning-workspace and qualification-progression previews for web and
-Expo, a testing preview in the Engineering section, a company-field component
-and style update, Jenkins evidence parsing changes and Jenkinsfile updates.
-Open pull requests #13 (Jenkins CI/CD), #26, #30 (browser-testing pipeline) and
-#34 (npm pin in Jenkins) are likewise unmerged, as are Dependabot updates
-#20–#25 and #28.
+Nothing from `feature/projects-3d-marquee`: this merge brings it to `master`. Open pull requests #13, #26 and #30, and Dependabot updates #20–#25 and #28, were not re-verified here.
 
 ### Known issues
 

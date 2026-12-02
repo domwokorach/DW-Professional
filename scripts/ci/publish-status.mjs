@@ -6,7 +6,7 @@
 //   node scripts/ci/publish-status.mjs                          inside the pipeline: uses BUILD_NUMBER, GIT_COMMIT, RESULT
 //   add --dry-run to print the statuses without sending anything
 //
-// Needs GITHUB_STATUS_TOKEN (a fine-grained token with only "Commit statuses: write" on this repository), stored in
+// Needs GITHUB_STATUS_TOKEN (a fine-grained token with only "Commit statuses: Read and write" on this repository; read is used to find earlier statuses on the commit), stored in
 // Jenkins Credentials and bound with withCredentials. It is sent only to api.github.com and never printed.
 // Everything published is derived from Jenkins' own files; a value that cannot be read is omitted, never invented.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -178,7 +178,15 @@ const statuses = [
 for (const s of statuses) if (s.description.length > 140) fail(`${s.context} description is ${s.description.length} characters; GitHub allows 140`);
 
 for (const s of statuses) console.log(`${dryRun ? '[dry run] ' : ''}${s.context} -> ${s.state}: ${s.description}`);
-for (const [name, v] of [['tests', tests], ['suites', suites], ['coverage', coverage], ['stages', stages]]) if (!v) console.warn(`publish-status: no complete ${name} data for build #${build}; that status is not published.`);
+// While the build is still running, no report exists yet: that is expected, not a failure. After it finishes, a missing
+// mandatory report is reported as the problem it is.
+const running = result === 'RUNNING';
+for (const [name, v] of [['tests', tests], ['suites', suites], ['coverage', coverage], ['stages', stages]]) {
+  if (v) continue;
+  console.warn(running
+    ? `publish-status: no ${name} data yet for build #${build}; expected while it is running. It is published when the build finishes.`
+    : `publish-status: no complete ${name} data for build #${build}; that status is not published.`);
+}
 if (dryRun) process.exit(0);
 
 // ---- publish ------------------------------------------------------------------------------------------------------
@@ -211,7 +219,7 @@ for (const s of statuses) {
     });
     if (!res.ok) { failed++; console.error(`publish-status: ${s.context} was rejected by GitHub (HTTP ${res.status}).`);
       if (res.status === 401) console.error('publish-status: 401 means GitHub does not accept the token (expired, revoked or mistyped). Regenerate it and update the Jenkins credential "github-status-token".');
-      if (res.status === 403 || res.status === 404) console.error('publish-status: the token is valid but lacks "Commit statuses: write" on domwokorach/DW-Professional.'); }
+      if (res.status === 403 || res.status === 404) console.error('publish-status: the token is valid but lacks "Commit statuses: Read and write" on domwokorach/DW-Professional.'); }
   } catch { failed++; console.error(`publish-status: ${s.context} could not be sent.`); }
 }
 if (failed) fail(`${failed} of ${statuses.length} statuses were not published`);
