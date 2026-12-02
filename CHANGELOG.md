@@ -15,6 +15,15 @@ is listed separately under "Not yet on master".
 
 ### Added
 
+- Live engineering status redesigned as a compact summary plus eight tool cards (ESLint,
+  TypeScript, Node.js test runner, Playwright, axe-core, CodeQL, SonarQube, Lighthouse CI).
+  Each card reads its own evidence (job step, `engineering/*` commit status, SonarQube Cloud,
+  code scanning) and shows its commit, UTC time, duration, job link and expandable details;
+  Passed is never inferred from a workflow conclusion, older commits are Stale, and missing
+  data reads Not published, Not run, Not configured or Unavailable. The previous workflow cards
+  and "Latest evidence" group are removed; Jenkins evidence is kept. New `lighthouse.yml`
+  workflow, `scripts/ci/tool-evidence.mjs` and `/api/engineering/status` `tools` field. The Expo
+  app's native card list is not yet ported (recorded in `apps/mobile/README.md`).
 - Live engineering status now reports GitHub Actions as the primary public source:
   CI, Accessibility, Security, CodeQL and Deployment verification cards built from
   each workflow's real jobs and steps, master's HEAD read independently of any run

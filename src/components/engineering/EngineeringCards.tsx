@@ -7,7 +7,7 @@ import { useEngineeringStatus } from './use-engineering-status';
 import BrandMark from './BrandMark';
 import EngineeringIcon from './EngineeringIcon';
 import JenkinsPanel from './JenkinsPanel';
-import LiveStatusGrid from './LiveStatusGrid';
+import ToolsDashboard from './ToolsDashboard';
 import StatusPill from './StatusPill';
 import { reveal } from '@/components/animations/Reveal';
 
@@ -51,14 +51,14 @@ export default function EngineeringCards({ origin = '' }: { origin?: string }) {
 
       <section className="eng-live" aria-labelledby="eng-live-heading" aria-busy={state.phase === 'loading' || refreshing}>
         <div className="eng-live__bar">
-          <h3 id="eng-live-heading" className="eng-live__title"><Activity size={15} strokeWidth={1.7} aria-hidden="true" />Live status</h3>
+          <h3 id="eng-live-heading" className="eng-live__title"><Activity size={15} strokeWidth={1.7} aria-hidden="true" />Live engineering status</h3>
           <button type="button" className="eng-refresh" onClick={refresh} disabled={!canRefresh} aria-describedby="eng-live-note">
             <RefreshCw size={14} strokeWidth={1.8} aria-hidden="true" className={refreshing ? 'is-spinning' : undefined} />
             {refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
         </div>
-        <p className="eng-live__source">Reporting sources: <strong>GitHub Actions</strong>, <strong>Jenkins CI/CD</strong> and <strong>Vercel</strong>. Engineering results are independently verified and associated with the commit, workflow or deployment that produced them.</p>
-        <LiveStatusGrid status={status} loading={state.phase === 'loading'} stale={stale} />
+        <p className="eng-live__source">Real-time engineering quality, automated testing, security and performance results, verified through <strong>GitHub Actions</strong>, <strong>Jenkins CI/CD</strong> and <strong>Vercel</strong>. Every result is associated with the commit, workflow, deployment or quality report that produced it.</p>
+        <ToolsDashboard status={status} loading={state.phase === 'loading'} stale={stale} />
         {status && (
           <details className="eng-jenkins-details">
             <summary><BrandMark name="jenkins" fallback={Workflow} size={15} />Jenkins CI/CD · independent evidence</summary>

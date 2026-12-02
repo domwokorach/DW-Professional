@@ -132,6 +132,9 @@ It returns three independently attributed sources (see the README section "Live 
   A run for any other commit is `stale`, never current. Test and coverage numbers come from the `engineering/test-report`
   commit status that CI writes from the real JUnit and coverage files; if it is absent, the site shows no numbers.
   Coverage thresholds come from `.c8rc.json`.
+- **Per-tool results** (`tools`): `src/lib/engineering/tools.ts` maps each of the eight dashboard tools (ESLint, TypeScript, Node.js test
+  runner, Playwright, axe-core, CodeQL, SonarQube, Lighthouse CI) from its own job step, `engineering/*` commit status
+  (`scripts/ci/tool-evidence.mjs`), SonarQube Cloud answer or code-scanning count. A workflow conclusion never stands in for a tool.
 - **Vercel** (`deployment`, `provenance.deployed`): the production deployment from the GitHub Deployments API.
 - **Jenkins** (`jenkins`, `jenkinsReport`, `jenkinsLastSuccessful`): contacted only when `JENKINS_URL` and `JENKINS_JOB` are
   set, otherwise read from the `engineering/jenkins*` statuses; no build for the commit is reported as such, not as a global

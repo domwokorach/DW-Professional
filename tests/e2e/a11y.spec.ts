@@ -13,7 +13,7 @@ async function setTheme(page: Page, theme: (typeof THEMES)[number]) {
 
 for (const theme of THEMES) {
   for (const path of PAGES) {
-    test(`axe: ${path} (${theme})`, async ({ page }) => {
+    test(`axe: ${path} (${theme})`, async ({ page }, testInfo) => {
       await setTheme(page, theme);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(path);
@@ -22,6 +22,9 @@ for (const theme of THEMES) {
       // Let entrance transitions (e.g. the cookie banner fade) finish: axe blends colours mid-fade and reports a false contrast failure.
       await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
       const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+      // Violation counts by impact, attached to the JSON report so scripts/ci/tool-evidence.mjs can publish them.
+      const count = (impact: string) => violations.filter((v) => v.impact === impact).length;
+      await testInfo.attach('axe-summary', { body: JSON.stringify({ path, theme, critical: count('critical'), serious: count('serious'), moderate: count('moderate'), minor: count('minor') }), contentType: 'application/json' });
       const summary = violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s) — ${v.nodes[0]?.target.join(' ')}`);
       expect(summary, `axe violations on ${path} in ${theme} theme`).toEqual([]);
     });

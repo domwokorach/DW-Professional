@@ -147,6 +147,7 @@ This is a set of nine pose images, not a 3D model: it does not blend continuousl
 | Résumé verification flow, contact form | Buttons that open the website |
 | Developer ID card (QR/NFC, 3D) | Simplified flip card (`components/developer-id`) |
 | Live 3D avatar (12 MB GLB) | Not included; the layered 2D character is used |
+| Live engineering status: summary and eight tool cards (`tools` in `/api/engineering/status`) | Not yet ported. The Expo app keeps its existing engineering section; the shared model already carries `tools`, so a native card list can read it without API changes |
 | Light/dark toggle | Follows the system theme (adjustable in `settings.tsx`) |
 
 Expo Go covers everything used here. Anything needing custom native code would require a development build (`npx expo run:ios|android`).

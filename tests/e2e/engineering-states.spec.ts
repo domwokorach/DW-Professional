@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { TOOLS } from '../fixtures/engineering-tools';
 
 /**
  * The dashboard's handling of results that the live API does not currently return: a failed build, an unstable
@@ -16,6 +17,7 @@ const BASE = {
   provenance: { reportBranch: 'feat/jenkins-ci-cd', masterHead: null, branchHead: null, deployed: null },
   report: null,
   actions: null,
+  tools: TOOLS,
   sources: { githubActions: true, jenkins: true, vercel: true },
 };
 
@@ -103,23 +105,21 @@ test('an empty test suite does not show a 100% pass rate', async ({ page }) => {
   await expect(live.locator('.eng-donut__value')).not.toHaveText('100%');
 });
 
-test('the public page shows GitHub Actions, redacts the billing text of a blocked run and names all three sources', async ({ page }) => {
+test('the public page shows the eight tool cards, redacts the billing text of a blocked run and names all three sources', async ({ page }) => {
   const live = await serve(page, { state: 'passed', detail: 'Build #24' }, build({}));
-  // The blocked CI verdict stays visible; GitHub's account/billing wording does not reach the public page.
-  await expect(live.locator('.eng-stat').filter({ hasText: 'GitHub Actions' }).first()).toBeVisible();
+  // GitHub's account/billing wording never reaches the public page.
   await expect(page.locator('#engineering')).not.toContainText(/billing|account is locked/i);
-  await expect(page.locator('#engineering .eng-live__source')).toContainText('Reporting sources: GitHub Actions, Jenkins CI/CD and Vercel');
-  await expect(page.locator('#engineering .eng-live__source')).not.toContainText('Reporting source: Jenkins CI/CD');
-  for (const name of ['CI', 'Accessibility', 'Security', 'CodeQL', 'Deployment verification', 'Automated testing', 'Tests and coverage']) {
+  await expect(page.locator('#engineering .eng-live__source')).toContainText('verified through GitHub Actions, Jenkins CI/CD and Vercel');
+  for (const name of ['ESLint', 'TypeScript', 'Node.js test runner', 'Playwright', 'axe-core', 'CodeQL', 'SonarQube', 'Lighthouse CI']) {
     await expect(live.getByRole('heading', { name, exact: true })).toBeVisible();
   }
+  for (const gone of ['Latest evidence', 'GitHub Actions workflows', 'Deployment verification', 'Automated testing']) await expect(live.getByRole('heading', { name: gone })).toHaveCount(0);
 });
 
 test('missing Jenkins evidence says so and does not hide the GitHub Actions cards', async ({ page }) => {
   const live = await serve(page, { state: 'unavailable', detail: 'Jenkins results have not been published for this commit.' }, null);
   await expect(page.locator('#engineering .eng-jenkins-details')).toContainText('Jenkins results have not been published for this commit.');
   await expect(live.getByRole('heading', { name: 'CodeQL', exact: true })).toBeVisible();
-  await expect(page.locator('#engineering')).not.toContainText('Not configured');
 });
 
 test('per-suite percentages are passed ÷ executed, skipped tests are not counted as passed, and unavailable is not 100%', async ({ page }) => {
@@ -234,9 +234,9 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     const box = await live.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth, doc: document.documentElement.scrollWidth, view: document.documentElement.clientWidth }));
     expect(box.scroll).toBeLessThanOrEqual(box.client);
     expect(box.doc).toBeLessThanOrEqual(box.view);
-    // A failed workflow stays visible and the overall count does not include it.
-    await expect(live.locator('.eng-stat').filter({ hasText: 'Security' }).first()).toContainText('Failed');
-    await expect(live.locator('.eng-stat').filter({ hasText: '4 of 5' })).toBeVisible();
+    // A failed tool stays visible and the verified count does not include it.
+    await expect(live.locator('[data-tool="axe"]')).toContainText('Failed');
+    await expect(live.locator('.eng-summary')).toContainText('out of 8');
   });
 }
 

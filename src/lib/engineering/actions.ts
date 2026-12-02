@@ -20,11 +20,12 @@ export const WORKFLOWS: WorkflowDef[] = [
   { key: 'security', file: 'security.yml', name: 'Security', compare: 'master' },
   { key: 'codeql', file: 'codeql.yml', name: 'CodeQL', compare: 'master' },
   { key: 'deployment', file: 'deployment-verification.yml', name: 'Deployment verification', compare: 'production' },
+  { key: 'lighthouse', file: 'lighthouse.yml', name: 'Lighthouse CI', compare: 'master' },
 ];
 export const workflowUrl = (file: string) => `${REPO_URL}/actions/workflows/${file}`;
 
-interface StepLike { name?: string; status?: string | null; conclusion?: string | null }
-export interface JobLike { id?: number; name?: string; status?: string | null; conclusion?: string | null; runner_name?: string | null; steps?: StepLike[] | null }
+interface StepLike { name?: string; status?: string | null; conclusion?: string | null; started_at?: string | null; completed_at?: string | null }
+export interface JobLike { id?: number; name?: string; status?: string | null; conclusion?: string | null; runner_name?: string | null; html_url?: string | null; started_at?: string | null; completed_at?: string | null; steps?: StepLike[] | null }
 
 /** Worst state wins, so one failing step is never hidden by passing neighbours; any skipped part means not everything ran. */
 export function combineStates(states: CheckState[]): CheckState {
@@ -40,7 +41,8 @@ interface RowDef { id: string; label: string; job?: RegExp; steps?: RegExp[]; no
 /** CI rows. Each is matched to real jobs/steps by name; a row with no match reads "not reported", never "passed". */
 const CI_ROWS: RowDef[] = [
   { id: 'lint', label: 'Lint', job: /Lint and type-check/, steps: [/^ESLint$/] },
-  { id: 'types', label: 'Type checking', job: /Lint and type-check/, steps: [/^TypeScript \(web\)$/, /^TypeScript \(Expo\)$/] },
+  { id: 'types', label: 'Type checking (web)', job: /Lint and type-check/, steps: [/^TypeScript \(web\)$/] },
+  { id: 'expo-types', label: 'Type checking (Expo)', job: /Lint and type-check/, steps: [/^TypeScript \(Expo\)$/] },
   { id: 'tests', label: 'Unit, component and integration tests', job: /Unit, integration and component tests/, steps: [/^Tests with coverage/], note: 'These suites run as one step, so they are reported together.' },
   { id: 'browser', label: 'Browser and accessibility tests', job: /Build and browser tests/, steps: [/^E2E and accessibility tests$/] },
   { id: 'build', label: 'Next.js build', job: /Build and browser tests/, steps: [/^Production build$/] },
@@ -55,23 +57,37 @@ const SECURITY_ROWS: RowDef[] = [
   { id: 'review', label: 'Dependency review', job: /Dependency review/, note: 'Runs on pull requests only.' },
 ];
 
+/** Start, end and duration of a step or job, only when GitHub reported both ends. */
+function timing(x: { started_at?: string | null; completed_at?: string | null } | undefined): Pick<WorkflowCheck, 'startedAt' | 'completedAt' | 'durationMs'> {
+  const start = x?.started_at ? Date.parse(x.started_at) : NaN;
+  const end = x?.completed_at ? Date.parse(x.completed_at) : NaN;
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) return {};
+  return { startedAt: x?.started_at as string, completedAt: x?.completed_at as string, durationMs: end - start };
+}
+
+const jobRef = (job: JobLike): Pick<WorkflowCheck, 'jobId' | 'jobUrl' | 'jobName'> => ({ ...(job.id ? { jobId: job.id } : {}), ...(job.html_url ? { jobUrl: job.html_url } : {}), ...(job.name ? { jobName: job.name } : {}) });
+
 function rowsFrom(defs: RowDef[], jobs: JobLike[]): WorkflowCheck[] {
   return defs.map((d) => {
     const job = jobs.find((j) => d.job?.test(j.name ?? ''));
     if (!job) return { id: d.id, label: d.label, state: 'unavailable', note: 'GitHub did not report this job for the run.' };
-    if (!d.steps) return { id: d.id, label: d.label, state: stateOf(job), note: stateOf(job) === 'skipped' ? d.note : undefined };
+    if (!d.steps) return { id: d.id, label: d.label, state: stateOf(job), note: stateOf(job) === 'skipped' ? d.note : undefined, ...jobRef(job), ...timing(job) };
     const matched = d.steps.map((re) => (job.steps ?? []).find((s) => re.test(s.name ?? '')));
     if (matched.some((m) => !m)) {
       // The job may have been skipped or cancelled before its steps were listed; say so instead of guessing.
-      return { id: d.id, label: d.label, state: 'unavailable', note: 'GitHub did not report this step for the run.' };
+      return { id: d.id, label: d.label, state: 'unavailable', note: 'GitHub did not report this step for the run.', ...jobRef(job) };
     }
-    return { id: d.id, label: d.label, state: combineStates((matched as StepLike[]).map(stateOf)), note: d.note };
+    const steps = matched as StepLike[];
+    // One step is timed as itself; several steps are timed from the first start to the last end.
+    const first = steps[0];
+    const last = steps[steps.length - 1];
+    return { id: d.id, label: d.label, state: combineStates(steps.map(stateOf)), note: d.note, ...jobRef(job), ...timing({ started_at: first.started_at, completed_at: last.completed_at }) };
   });
 }
 
 /** The single job of a one-job workflow (accessibility, CodeQL, deployment verification), labelled with its real name. */
 function singleJob(label: string, job: JobLike | undefined): WorkflowCheck[] {
-  return [job ? { id: 'job', label, state: stateOf(job) } : { id: 'job', label, state: 'unavailable', note: 'GitHub did not report the job for the run.' }];
+  return [job ? { id: 'job', label, state: stateOf(job), ...jobRef(job), ...timing(job) } : { id: 'job', label, state: 'unavailable', note: 'GitHub did not report the job for the run.' }];
 }
 
 /** Only an http(s) URL is shown as a target; anything else (including credentials in a URL) is dropped. */
@@ -133,7 +149,8 @@ export function workflowEvidence(def: WorkflowDef, run: RunLike | null, ctx: Run
     : def.key === 'security' ? rowsFrom(SECURITY_ROWS, jobs)
       : def.key === 'codeql' ? singleJob('JavaScript and TypeScript analysis', jobs.find((j) => /Analyze/.test(j.name ?? '')) ?? jobs[0])
         : def.key === 'accessibility' ? singleJob('axe-core audit of the live site', jobs[0])
-          : singleJob('Smoke tests', jobs[0]);
+          : def.key === 'lighthouse' ? singleJob('Lighthouse audit of the commit\'s production build', jobs[0])
+            : singleJob('Smoke tests', jobs[0]);
   // Rows only describe what a finished or running run reports; with no jobs at all there is nothing to list.
   const reported = jobs.length > 0 ? checks : [];
 

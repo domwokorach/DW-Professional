@@ -1,0 +1,64 @@
+name: Lighthouse CI
+
+# Audits the production build of the commit with Lighthouse (mobile and desktop) and publishes the real scores and
+# Core Web Vitals as commit statuses for the portfolio's live status. The audit runs against the build served from the
+# runner, not against the deployed site, so the result belongs to the commit. Budgets live in scripts/ci/lighthouse.mjs.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Lighthouse audit of the production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      statuses: write # publish the scores (master only)
+    env:
+      LIGHTHOUSE_URL: http://127.0.0.1:3100/en-gb
+      PORT: 3100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Production build
+        run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Start the production build
+        run: |
+          npm run start -- --port 3100 > "$RUNNER_TEMP/next.log" 2>&1 &
+          bash scripts/ci/wait-for-url.sh http://127.0.0.1:3100/en-gb
+      - name: Lighthouse (mobile and desktop)
+        id: lighthouse
+        run: npm run test:lighthouse
+      - name: Publish the scores to the portfolio's live status (master only)
+        continue-on-error: true # a publishing problem never changes the audit result
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master' && hashFiles('reports/lighthouse/mobile.report.json') != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          # Scores are read from the real reports; the outcome of the budget step decides success or failure.
+          node scripts/ci/tool-evidence.mjs lighthouse --form mobile --publish --outcome "${{ steps.lighthouse.outcome }}"
+          node scripts/ci/tool-evidence.mjs lighthouse --form desktop --publish --outcome "${{ steps.lighthouse.outcome }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: |
+            reports/lighthouse/
+            reports/junit/lighthouse.xml
+          if-no-files-found: error

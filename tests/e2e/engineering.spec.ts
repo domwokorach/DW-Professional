@@ -12,7 +12,7 @@ test.describe('engineering section', () => {
     expect(numbers).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']);
     // GitHub Actions is the primary public reporting source, so its card is part of the public evidence.
     await expect(section.locator('.eng-card__title').filter({ hasText: 'GitHub Actions' })).toHaveCount(1);
-    await expect(section.locator('.eng-live__source')).toContainText('Reporting sources: GitHub Actions, Jenkins CI/CD and Vercel');
+    await expect(section.locator('.eng-live__source')).toContainText('verified through GitHub Actions, Jenkins CI/CD and Vercel');
     await expect(section.getByText(/billing|account is locked|Blocked/i)).toHaveCount(0);
   });
 

@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, CircleHelp, GitBranch, GitCommitHorizontal, Rocket, Workflow, type LucideIcon } from 'lucide-react';
 import { commitComparison, type CommitRowKey } from '@/lib/engineering/format';
 import type { JenkinsReport, Provenance } from '@/lib/engineering/types';
-import { NEW_TAB } from './StatusCard';
+import { NEW_TAB } from './EvidenceLink';
 
 const ICONS: Record<CommitRowKey, LucideIcon> = { master: GitCommitHorizontal, branch: GitBranch, tested: Workflow, deployed: Rocket };
 

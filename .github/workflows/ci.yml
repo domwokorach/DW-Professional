@@ -23,6 +23,9 @@ jobs:
     name: Lint and type-check
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      statuses: write # publish the ESLint counts on master pushes (never on pull requests)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,7 +36,23 @@ jobs:
           cache: npm
       - run: npm ci
       - name: ESLint
-        run: npm run lint
+        id: eslint
+        run: npm run lint -- --format json --output-file reports/eslint.json
+      - name: ESLint summary
+        if: always() && hashFiles('reports/eslint.json') != ''
+        run: |
+          line="$(node scripts/ci/tool-evidence.mjs eslint)" && { echo '### ESLint'; echo '```'; echo "$line"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish ESLint result to the portfolio's live status (master only)
+        continue-on-error: true # a publishing problem never changes the lint result
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master' && hashFiles('reports/eslint.json') != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/tool-evidence.mjs eslint --publish --outcome "${{ steps.eslint.outcome }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && hashFiles('reports/eslint.json') != ''
+        with:
+          name: eslint-report
+          path: reports/eslint.json
       - name: TypeScript (web)
         run: npm run typecheck:web
       - name: TypeScript (Expo)
@@ -107,6 +126,9 @@ jobs:
     name: Build and browser tests (Playwright, axe)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      statuses: write # publish the Playwright and axe counts on master pushes (never on pull requests)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -127,7 +149,16 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: E2E and accessibility tests
+        id: playwright
         run: npx playwright test --project=chromium --project=mobile --project=a11y --project=a11y-mobile
+      - name: Publish Playwright and axe results to the portfolio's live status (master only)
+        continue-on-error: true # a publishing problem never changes the test result
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master' && hashFiles('reports/json/e2e.json') != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/ci/tool-evidence.mjs playwright --publish --outcome "${{ steps.playwright.outcome }}"
+          node scripts/ci/tool-evidence.mjs axe-ci --publish --outcome "${{ steps.playwright.outcome }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -136,6 +167,7 @@ jobs:
             playwright-report/
             test-results/
             reports/junit/e2e.xml
+            reports/json/e2e.json
           if-no-files-found: error
 
   tokens:

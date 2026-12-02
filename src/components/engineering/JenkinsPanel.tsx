@@ -14,7 +14,7 @@ import CoverageChart from './CoverageChart';
 import PipelineDurationChart from './PipelineDurationChart';
 import PipelineGraph from './PipelineGraph';
 import StatusPill from './StatusPill';
-import { EvidenceLink } from './StatusCard';
+import { EvidenceLink } from './EvidenceLink';
 import SuiteBreakdown from './SuiteBreakdown';
 import TestResultsChart from './TestResultsChart';
 

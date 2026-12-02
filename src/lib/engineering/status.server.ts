@@ -2,6 +2,7 @@ import c8 from '../../../.c8rc.json';
 import { blockReasonFromAnnotations, checkFromRun, jobsNeverStarted, parseReportDescription, PRODUCTION_ENVIRONMENT, selectProductionDeployment, stateFromDeployment, type DeploymentRecord, type DeploymentStatusRecord, type WorkflowJob } from './parse';
 import { branchFromRevision, localLinks, parseCoverageSummaryText, reportFromStatuses, stagesFromTree, stateForBuild, testsFromTestResult } from './jenkins';
 import { WORKFLOWS, workflowEvidence, type JobLike, type RunContext, type RunLike } from './actions';
+import { buildTools, type CodeScanningEvidence, type SonarEvidence, type StatusRecord } from './tools';
 import { DEFAULT_BRANCH, REPO_NAME, REPO_OWNER, REPO_URL } from './types';
 import type { ActionsEvidence, Check, CommitRef, CoverageThresholds, EngineeringStatus, JenkinsReport, Provenance, TestReport, WorkflowEvidence, WorkflowKey } from './types';
 
@@ -290,6 +291,67 @@ async function workflowRuns(repo: string): Promise<RawWorkflow[]> {
   }));
 }
 
+/** Commit statuses of the commits each tool's workflow ran for (one call per distinct commit), so tool numbers belong to their own commit. */
+async function toolStatuses(repo: string, workflows: Record<WorkflowKey, WorkflowEvidence | null>): Promise<Record<string, StatusRecord[]>> {
+  const shas = [...new Set((['ci', 'accessibility', 'lighthouse'] as const).map((k) => workflows[k]?.sha).filter((x): x is string => Boolean(x)))];
+  const entries = await Promise.all(shas.map(async (sha) => [sha, await github<StatusRecord[]>(`${repo}/commits/${sha}/statuses?per_page=100`).catch(() => [] as StatusRecord[])] as const));
+  return Object.fromEntries(entries);
+}
+
+const SONAR_HOST = (process.env.SONAR_HOST_URL || 'https://sonarcloud.io').replace(/\/+$/, '');
+/** Matches sonar.projectKey in sonar-project.properties. */
+const SONAR_PROJECT = process.env.SONAR_PROJECT_KEY || 'domwokorach_DW-Professional';
+const SONAR_METRICS = 'reliability_rating,security_rating,sqale_rating,coverage,duplicated_lines_density,code_smells,security_hotspots';
+
+/**
+ * SonarQube Cloud's own quality gate, analysis and measures. The GitHub workflow is not consulted: with no SONAR_TOKEN it passes
+ * without analysing anything. A missing project is "not configured", a project with no analysis is "not run", an unreachable
+ * service is "unavailable"; no score is ever filled in. SONAR_TOKEN (optional, for private projects) stays server-side.
+ */
+async function sonarEvidence(): Promise<SonarEvidence> {
+  const url = `${SONAR_HOST}/dashboard?id=${encodeURIComponent(SONAR_PROJECT)}`;
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (process.env.SONAR_TOKEN) headers.Authorization = `Bearer ${process.env.SONAR_TOKEN}`;
+  const get = async (path: string) => fetch(`${SONAR_HOST}/api/${path}`, { headers, signal: AbortSignal.timeout(TIMEOUT_MS), next: { revalidate: REVALIDATE_SECONDS } });
+  try {
+    const gate = await get(`qualitygates/project_status?projectKey=${encodeURIComponent(SONAR_PROJECT)}`);
+    if (gate.status === 404) return { outcome: 'not_configured', url, reason: 'No SonarQube Cloud project exists for this repository yet.' };
+    if (gate.status === 401 || gate.status === 403) return { outcome: 'unavailable', url, reason: 'SonarQube Cloud refused the request; the project may be private and no server-side token is configured.' };
+    if (!gate.ok) return { outcome: 'unavailable', url, reason: `SonarQube Cloud answered ${gate.status}.` };
+    const status = ((await gate.json()) as { projectStatus?: { status?: string } }).projectStatus?.status;
+    if (!status || status === 'NONE') return { outcome: 'not_run', url, reason: 'The project exists but no analysis has been published.' };
+    const [analyses, measures] = await Promise.all([
+      get(`project_analyses/search?project=${encodeURIComponent(SONAR_PROJECT)}&ps=1`).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ analyses?: { date?: string; revision?: string }[] } | null>,
+      get(`measures/component?component=${encodeURIComponent(SONAR_PROJECT)}&metricKeys=${SONAR_METRICS}`).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ component?: { measures?: { metric: string; value?: string }[] } } | null>,
+    ]);
+    const latest = analyses?.analyses?.[0];
+    return {
+      outcome: 'ok', url, gate: status, analysedAt: latest?.date ?? null, revision: latest?.revision ?? null,
+      measures: Object.fromEntries((measures?.component?.measures ?? []).filter((m) => m.value !== undefined).map((m) => [m.metric, m.value as string])),
+    };
+  } catch {
+    return { outcome: 'unavailable', url, reason: 'SonarQube Cloud did not respond in time.' };
+  }
+}
+
+/** Open code-scanning alerts on master. Needs a server-side token with code scanning access; without one the counts are unavailable, never zero. */
+async function codeScanningEvidence(repo: string): Promise<CodeScanningEvidence> {
+  const url = `${REPO_URL}/security/code-scanning`;
+  if (!process.env.GITHUB_TOKEN) return { outcome: 'unavailable', url, reason: 'no server-side token with code scanning access is configured' };
+  try {
+    const res = await fetch(`${API}${repo}/code-scanning/alerts?state=open&ref=refs/heads/${DEFAULT_BRANCH}&per_page=100`, {
+      headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'dw-professional-engineering-status', Authorization: `Bearer ${process.env.GITHUB_TOKEN}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS), next: { revalidate: REVALIDATE_SECONDS },
+    });
+    if (!res.ok) return { outcome: 'unavailable', url, reason: res.status === 403 || res.status === 404 ? 'the server-side token cannot read code scanning alerts' : `GitHub answered ${res.status}` };
+    const alerts = (await res.json()) as { rule?: { security_severity_level?: string | null } }[];
+    const level = (l: string) => alerts.filter((a) => a.rule?.security_severity_level === l).length;
+    return { outcome: 'ok', url, open: alerts.length, critical: level('critical'), high: level('high') };
+  } catch {
+    return { outcome: 'unavailable', url, reason: 'GitHub did not respond in time' };
+  }
+}
+
 const THRESHOLDS: CoverageThresholds = { lines: c8.lines, branches: c8.branches, functions: c8.functions, statements: c8.statements };
 
 async function fetchFresh(): Promise<EngineeringStatus> {
@@ -313,6 +375,10 @@ async function fetchFresh(): Promise<EngineeringStatus> {
   })) as Record<WorkflowKey, WorkflowEvidence | null>;
   const evidence: ActionsEvidence = { head: master, workflows, unavailable: raw.filter((r) => !r.ok).map((r) => r.key), thresholds: THRESHOLDS, reportContext: REPORT_CONTEXT };
 
+  // Each tool's own evidence. A source failing leaves that tool unavailable and never touches the others.
+  const [statuses, sonar, codeScanning] = await Promise.all([toolStatuses(repo, workflows).catch(() => ({})), sonarEvidence(), codeScanningEvidence(repo)]);
+  const tools = buildTools({ head: master, workflows, statuses, report: actions.ok ? actions.v.report : null, sonar, codeScanning });
+
   const outcome = jenkinsOutcome.ok ? jenkinsOutcome.v : null;
   const [jenkinsReport, jenkinsLastSuccessful] = await Promise.all([withOnMaster(repo, outcome?.latest ?? null), withOnMaster(repo, outcome?.lastSuccessful ?? null)]);
   const provenance: Provenance = {
@@ -335,6 +401,7 @@ async function fetchFresh(): Promise<EngineeringStatus> {
     provenance,
     report: actions.ok ? actions.v.report : null,
     actions: evidence,
+    tools,
     sources: { githubActions: Object.values(workflows).some(Boolean), jenkins: Boolean(outcome?.latest), vercel: deploy.ok && deploy.v.check.state !== 'not_configured' },
   };
 }
@@ -354,5 +421,5 @@ export async function getEngineeringStatus(): Promise<EngineeringStatus> {
 /** The "nothing is known" answer: every check unavailable, no numbers. Used when GitHub has never answered. */
 export function unavailableStatus(): EngineeringStatus {
   const unavailable: Check = { state: 'unavailable' };
-  return { fetchedAt: new Date().toISOString(), stale: false, commit: null, ci: unavailable, lastSuccessfulBuild: null, deployment: unavailable, jenkins: { state: 'unavailable', detail: JENKINS_NOT_PUBLISHED }, jenkinsReport: null, jenkinsLastSuccessful: null, report: null, actions: null, sources: { githubActions: false, jenkins: false, vercel: false } };
+  return { fetchedAt: new Date().toISOString(), stale: false, commit: null, ci: unavailable, lastSuccessfulBuild: null, deployment: unavailable, jenkins: { state: 'unavailable', detail: JENKINS_NOT_PUBLISHED }, jenkinsReport: null, jenkinsLastSuccessful: null, report: null, actions: null, tools: [], sources: { githubActions: false, jenkins: false, vercel: false } };
 }

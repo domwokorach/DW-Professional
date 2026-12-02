@@ -9,9 +9,10 @@ export const DEFAULT_BRANCH = 'master';
  * running / pending: in progress or queued. unavailable: no data or the system could not be reached (including runs
  * that never started). stale: a result that refers to an older commit. cancelled / not_configured: stopped or never set up.
  * unstable: Jenkins UNSTABLE (tests ran, some failed). blocked: GitHub itself reported (in a job annotation) that the account or runner restriction stopped the run.
+ * not_run: the tool is set up but has produced no result yet. not_applicable: the tool does not apply to this target.
  * An unavailable, skipped or stale result is never shown as passed.
  */
-export type CheckState = 'passed' | 'failed' | 'skipped' | 'running' | 'pending' | 'stale' | 'blocked' | 'unstable' | 'cancelled' | 'not_configured' | 'unavailable';
+export type CheckState = 'passed' | 'failed' | 'skipped' | 'not_run' | 'not_applicable' | 'running' | 'pending' | 'stale' | 'blocked' | 'unstable' | 'cancelled' | 'not_configured' | 'unavailable';
 
 export interface Check {
   state: CheckState;
@@ -95,7 +96,7 @@ export interface Provenance {
 }
 
 /** The GitHub Actions workflows the dashboard reports on, each independently. */
-export type WorkflowKey = 'ci' | 'accessibility' | 'security' | 'codeql' | 'deployment';
+export type WorkflowKey = 'ci' | 'accessibility' | 'security' | 'codeql' | 'deployment' | 'lighthouse';
 
 /** One job or step of a workflow run, as GitHub reports it. */
 export interface WorkflowCheck {
@@ -104,6 +105,15 @@ export interface WorkflowCheck {
   state: CheckState;
   /** Why a row is unavailable (for example the step is not reported separately). */
   note?: string;
+  /** GitHub job the row was read from, with its page, when GitHub reported them. */
+  jobId?: number;
+  jobUrl?: string;
+  /** The job's own name (CodeQL puts the analysed language in it). */
+  jobName?: string;
+  /** ISO timestamps and duration of the step (or the job when the row is a whole job), when GitHub reported them. */
+  startedAt?: string;
+  completedAt?: string;
+  durationMs?: number;
 }
 
 /** The latest run of one workflow on master, attributed to the commit it actually tested. */
@@ -164,6 +174,8 @@ export interface EngineeringStatus {
   report: TestReport | null;
   /** Independently attributed GitHub Actions evidence (absent in answers served by older instances). */
   actions?: ActionsEvidence | null;
+  /** The eight engineering quality tools, each from its own evidence (absent in answers served by older instances). */
+  tools?: ToolStatus[];
   /** Which systems contributed to this answer. */
   sources?: { githubActions: boolean; jenkins: boolean; vercel: boolean };
 }
@@ -178,6 +190,53 @@ export const STATUS_LABELS: Record<CheckState, string> = {
   blocked: 'Blocked',
   unstable: 'Unstable',
   cancelled: 'Aborted',
+  not_run: 'Not run',
+  not_applicable: 'Not applicable',
   not_configured: 'Not configured',
   unavailable: 'Unavailable',
 };
+
+/** The eight tools of the Live engineering status dashboard. */
+export type ToolId = 'eslint' | 'typescript' | 'unit' | 'playwright' | 'axe' | 'codeql' | 'sonarqube' | 'lighthouse';
+
+/** Where a tool's result was read from. */
+export type ToolSource = 'github-actions' | 'github-status' | 'github-code-scanning' | 'sonarqube-cloud' | 'none';
+
+/** Whether the result belongs to the latest master commit. `unknown` when either commit could not be confirmed. */
+export type Freshness = 'current' | 'stale' | 'unknown';
+
+export interface ToolMetric { key: string; label: string; value: string }
+
+/** A named part of a tool's result with its own state (a Playwright category, an axe audit, a Lighthouse profile). */
+export interface ToolItem { id: string; label: string; state: CheckState; note?: string; metrics?: ToolMetric[]; url?: string }
+
+/** One tool, normalised. Every field comes from a job, step, commit status or API answer; nothing is filled in. */
+export interface ToolStatus {
+  id: ToolId;
+  name: string;
+  category: string;
+  state: CheckState;
+  /** Exact wording that replaces the generic state label (for example "Passed" never appears for a finding count). */
+  label?: string;
+  source: ToolSource;
+  sha: string | null;
+  shortSha: string | null;
+  runId: number | null;
+  jobId: number | null;
+  executedAt: string | null;
+  durationMs: number | null;
+  /** What was tested: a URL, or the commit's own build. */
+  target: string | null;
+  environment: 'ci' | 'production' | 'service' | null;
+  /** Report or dashboard for this tool, and the GitHub job that produced it. */
+  reportUrl: string | null;
+  jobUrl: string | null;
+  runUrl: string | null;
+  metrics: ToolMetric[];
+  items: ToolItem[];
+  freshness: Freshness;
+  /** Why the result is missing, unavailable or limited. */
+  reason: string | null;
+  /** Plain statements about what the result does and does not prove. */
+  notes: string[];
+}
