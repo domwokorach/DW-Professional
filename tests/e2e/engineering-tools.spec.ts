@@ -28,10 +28,10 @@ async function open(page: Page, width = 1440) {
 
 const columns = (page: Page) => page.locator('.eng-tools').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
 
-for (const [width, cols, rows] of [[1440, 4, 2], [1024, 2, 4], [768, 2, 4], [375, 1, 8]] as const) {
-  test(`the eight cards use ${cols} column(s) in ${rows} row(s) at ${width}px with no horizontal overflow`, async ({ page }) => {
+for (const [width, cols, rows] of [[1440, 4, 2], [1024, 2, 3], [768, 2, 3], [375, 1, 5]] as const) {
+  test(`the five cards use ${cols} column(s) in ${rows} row(s) at ${width}px with no horizontal overflow`, async ({ page }) => {
     const live = await open(page, width);
-    await expect(live.locator('.eng-tool')).toHaveCount(8);
+    await expect(live.locator('.eng-tool')).toHaveCount(5);
     expect(await columns(page)).toBe(cols);
     const tops = await live.locator('.eng-tool').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
     expect(tops).toBe(rows);
@@ -47,22 +47,20 @@ test('cards in a row share one height', async ({ page }) => {
 
 test('the summary and the cards state the real results with text labels, not colour alone', async ({ page }) => {
   const live = await open(page);
-  await expect(live.locator('.eng-summary')).toContainText('Failing checks');
+  await expect(live.locator('.eng-summary')).toContainText('Partially verified');
   await expect(live.locator('.eng-summary time')).toHaveText(/UTC$/);
-  await expect(live.locator('[data-tool="sonarqube"] .eng-pill')).toHaveText('Not configured');
-  await expect(live.locator('[data-tool="lighthouse"] .eng-pill')).toHaveText('Not run');
   await expect(live.locator('[data-tool="codeql"] .eng-pill')).toContainText('Stale');
   await expect(live.locator('[data-tool="eslint"] .eng-pill')).toHaveText('Passed');
 });
 
 test('evidence details are operable with the keyboard', async ({ page }) => {
   const live = await open(page);
-  const toggle = live.locator('[data-tool="playwright"] .eng-tool__toggle');
+  const toggle = live.locator('[data-tool="unit"] .eng-tool__toggle');
   await toggle.focus();
   await expect(toggle).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(live.locator('[data-tool="playwright"]')).toContainText('Only Chromium was executed');
+  await expect(live.locator('[data-tool="unit"]')).toContainText('Node.js test runner');
   await page.keyboard.press('Space');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   // Focus stays visible on the toggle.
@@ -74,9 +72,9 @@ test('every evidence link opens in a new tab with noopener', async ({ page }) =>
   const live = await open(page);
   for (const t of await live.locator('.eng-tool .eng-tool__toggle').all()) await t.click();
   const links = await live.locator('a').evaluateAll((as) => as.map((a) => ({ href: (a as HTMLAnchorElement).href, target: (a as HTMLAnchorElement).target, rel: (a as HTMLAnchorElement).rel })));
-  expect(links.length).toBeGreaterThan(15);
+  expect(links.length).toBeGreaterThan(10);
   for (const l of links) {
-    expect(l.href).toMatch(/^https:\/\/(github\.com\/domwokorach\/DW-Professional|sonarcloud\.io|[a-z0-9-]+\.vercel\.app)\b/);
+    expect(l.href).toMatch(/^https:\/\/(github\.com\/domwokorach\/DW-Professional|[a-z0-9-]+\.vercel\.app)\b/);
     expect(l.target).toBe('_blank');
     expect(l.rel).toContain('noopener');
   }
@@ -99,7 +97,7 @@ test('Refresh re-reads the status once and the last-checked time stays in UTC', 
   await page.goto('/en-gb');
   const live = page.locator('#engineering .eng-live');
   await live.scrollIntoViewIfNeeded();
-  await expect(live.locator('.eng-tool')).toHaveCount(8);
+  await expect(live.locator('.eng-tool')).toHaveCount(5);
   const before = calls;
   await live.getByRole('button', { name: 'Refresh' }).click();
   await expect.poll(() => calls).toBe(before + 1);

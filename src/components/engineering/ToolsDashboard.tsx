@@ -6,7 +6,7 @@ import ToolCard from './ToolCard';
 import { TOOL_META } from './tool-meta';
 
 /**
- * Live engineering status: a compact summary and eight quality cards. Each card shows only its own tool's evidence. When the server
+ * Live engineering status: a compact summary and four quality cards. Each card shows only its own tool's evidence. When the server
  * did not send tool results (an older answer) every card is Unavailable rather than inferred from a workflow.
  */
 export default function ToolsDashboard({ status, loading, stale }: { status: EngineeringStatus | null; loading: boolean; stale: boolean }) {

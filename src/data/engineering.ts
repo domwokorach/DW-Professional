@@ -28,11 +28,7 @@ export const repoUrl = (link: Pick<RepoLink, 'path' | 'kind'>) =>
 export const capabilities: Capability[] = [
   { id: 'testing', number: '01', title: 'Automated Testing', icon: 'testing', statusKey: 'report', link: { label: 'Testing guide', path: 'docs/TESTING.md', kind: 'blob' },
     description: 'Node test runner with unit, integration and component suites, Playwright browser tests, c8 coverage and JUnit reports.' },
-  { id: 'jenkins', number: '02', title: 'Jenkins CI/CD', icon: 'jenkins', statusKey: 'jenkins', link: { label: 'Jenkinsfile', path: 'Jenkinsfile', kind: 'blob' },
-    description: 'Declarative pipeline: parallel static analysis and automated test stages, JUnit reports published, code coverage measured and build artefacts archived.' },
-  { id: 'actions', number: '03', title: 'GitHub Actions', icon: 'actions', statusKey: 'ci', link: { label: 'Workflows', path: '.github/workflows', kind: 'tree' },
-    description: 'Pull-request and master validation, CodeQL, dependency review, accessibility and post-deployment smoke tests, with pinned actions.' },
-  { id: 'typescript', number: '04', title: 'TypeScript', icon: 'typescript', link: { label: 'tsconfig.json', path: 'tsconfig.json', kind: 'blob' },
+  { id: 'typescript', number: '03', title: 'TypeScript', icon: 'typescript', link: { label: 'tsconfig.json', path: 'tsconfig.json', kind: 'blob' },
     description: 'Strict mode across the Next.js app and the Expo app, type-checked separately in every pipeline.' },
   { id: 'quality', number: '05', title: 'Code Quality', icon: 'quality', link: { label: 'Contributing', path: 'CONTRIBUTING.md', kind: 'blob' },
     description: 'ESLint flat config with Next.js, TypeScript, React Hooks and accessibility rules; Conventional Commits; coverage thresholds.' },

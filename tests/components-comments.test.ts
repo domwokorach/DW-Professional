@@ -1,4 +1,5 @@
 // "What people are saying": the feed, the Add a comment form, avatar upload and every submit outcome.
+// Also covers CommentsCarousel: autoplay, navigation and interaction state.
 // fetch is stubbed; the real routes are covered in admin-comments.
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, test } from 'node:test';
@@ -169,5 +170,91 @@ describe('CommentsBoard', () => {
     await dom.waitFor(() => assert.equal(document.getElementById('cm-avatar-error')?.textContent, 'That image is too large.'));
     assert.ok(!f.calls.some((c) => c.url === '/api/comments' && c.init?.method === 'POST'));
     f.restore();
+  });
+});
+
+describe('CommentsCarousel', () => {
+  let dom: Awaited<ReturnType<typeof setupDom>>;
+  let Carousel: typeof import('../src/components/comments/CommentsCarousel').default;
+
+  const item = (id: string, comment = 'Great work.') => ({
+    id, fullName: 'Grace Hopper', company: 'US Navy', comment,
+    avatarUrl: null, createdAt: '2026-06-01T12:00:00.000Z', isVerified: false, isItalic: false,
+  });
+  const itemVerified = { ...item('c2', 'Exceptional developer.'), isVerified: true };
+  const itemAvatar = { ...item('c3', 'Excellent engineer.'), avatarUrl: 'https://example.com/avatar.jpg' };
+
+  before(async () => {
+    dom = await setupDom();
+    Carousel = (await import('../src/components/comments/CommentsCarousel')).default;
+  });
+  after(() => dom.close());
+  afterEach(() => dom.cleanup());
+
+  const text = () => document.body.textContent ?? '';
+  const mount = (items = [item('c1')]) => dom.render(e(Carousel, { items }));
+
+  test('renders a single comment with no navigation controls', async () => {
+    mount([item('c1')]);
+    await dom.waitFor(() => assert.ok(text().includes('Grace Hopper')));
+    assert.ok(text().includes('Great work.'));
+    assert.ok(!dom.screen.queryByRole('button', { name: /previous/i }));
+  });
+
+  test('shows navigation controls when there are multiple items', async () => {
+    mount([item('c1'), item('c2', 'Second comment.'), item('c3', 'Third comment.')]);
+    await dom.waitFor(() => assert.ok(dom.screen.queryByRole('button', { name: /previous/i })));
+    assert.ok(dom.screen.queryByRole('button', { name: /next/i }));
+    assert.ok(dom.screen.queryByRole('button', { name: /pause autoplay|resume autoplay/i }));
+  });
+
+  test('renders a verified comment with the verified badge landmark', async () => {
+    mount([itemVerified]);
+    await dom.waitFor(() => assert.ok(text().includes('Exceptional developer.')));
+  });
+
+  test('renders a comment with an avatar image', async () => {
+    mount([itemAvatar]);
+    await dom.waitFor(() => assert.ok(document.querySelector('[alt*="Avatar of"]')));
+  });
+
+  test('renders an italic comment with italic class', async () => {
+    mount([{ ...item('c5', 'Italic text.'), isItalic: true }]);
+    await dom.waitFor(() => assert.ok(document.querySelector('.cm-text--italic')));
+  });
+
+  test('previous and next buttons navigate between comments', async () => {
+    mount([item('c1', 'First comment.'), item('c2', 'Second comment.'), item('c3', 'Third comment.')]);
+    await dom.waitFor(() => assert.ok(dom.screen.queryByRole('button', { name: /next/i })));
+    dom.fireEvent.click(dom.screen.getByRole('button', { name: /next comment/i }));
+    await dom.waitFor(() => assert.ok(document.querySelectorAll('.cm-slide.is-active').length === 1));
+  });
+
+  test('keyboard ArrowRight and ArrowLeft navigate the carousel', async () => {
+    mount([item('c1', 'Alpha.'), item('c2', 'Beta.'), item('c3', 'Gamma.')]);
+    await dom.waitFor(() => assert.ok(dom.screen.queryByRole('button', { name: /next/i })));
+    const viewport = document.querySelector('.cm-viewport')!;
+    dom.fireEvent.keyDown(viewport, { key: 'ArrowRight' });
+    await dom.waitFor(() => assert.ok(document.querySelectorAll('.cm-slide').length > 0));
+    dom.fireEvent.keyDown(viewport, { key: 'ArrowLeft' });
+    dom.fireEvent.keyDown(viewport, { key: 'Home' });
+    dom.fireEvent.keyDown(viewport, { key: 'End' });
+  });
+
+  test('pause button toggles autoplay label', async () => {
+    mount([item('c1'), item('c2', 'Second.')]);
+    await dom.waitFor(() => assert.ok(dom.screen.queryByRole('button', { name: /pause autoplay|resume autoplay/i })));
+    const btn = dom.screen.getByRole('button', { name: /pause autoplay|resume autoplay/i });
+    const before = btn.getAttribute('aria-label');
+    dom.fireEvent.click(btn);
+    const after = btn.getAttribute('aria-label');
+    assert.ok(before !== after, 'autoplay label should toggle');
+  });
+
+  test('renders an empty item list without crashing', async () => {
+    mount([]);
+    await new Promise<void>((resolve) => setTimeout(resolve, 10));
+    // No crash; body text just shows nothing specific
+    assert.ok(typeof text() === 'string');
   });
 });

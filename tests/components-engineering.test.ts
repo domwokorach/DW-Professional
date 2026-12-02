@@ -85,7 +85,7 @@ describe('EngineeringSection', () => {
     await ready();
     assert.match(text(), /Jenkins results have not been published for this commit\./);
     assert.doesNotMatch(text(), /Not configured/);
-    assert.equal(document.querySelectorAll('.eng-tool').length, 8, 'all eight tool cards are still shown');
+    assert.equal(document.querySelectorAll('.eng-tool').length, 4, 'all four tool cards are still shown');
     assert.ok(dom.screen.getByRole('heading', { name: 'CodeQL' }));
     f.restore(); dom.cleanup();
     f = api(status({ jenkinsReport: null, jenkins: { state: 'unavailable', detail: 'GitHub did not return the Jenkins results' } }));

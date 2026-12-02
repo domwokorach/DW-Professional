@@ -1,4 +1,4 @@
-// The eight Live engineering status tools: each one's state, numbers and attribution come from its own job, step, commit
+// The seven Live engineering status tools: each one's state, numbers and attribution come from its own job, step, commit
 // status or API answer. A workflow passing never makes a tool pass, and a pass for an older commit is Stale.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
@@ -27,7 +27,6 @@ const workflows = (over: Partial<Record<WorkflowKey, WorkflowEvidence | null>> =
   security: ev('security', run(3), []),
   codeql: ev('codeql', run(4), [job(41, 'Analyze (javascript-typescript)', [])]),
   deployment: ev('deployment', run(5), [job(51, 'Smoke test', [])]),
-  lighthouse: ev('lighthouse', run(6), [job(61, 'Lighthouse audit of the production build', [])]),
   ...over,
 });
 
@@ -40,24 +39,21 @@ const inputs = (over: Partial<ToolInputs> = {}): ToolInputs => ({
       st(CONTEXTS.eslint, 'errors=0 warnings=14 files=310'),
       st(CONTEXTS.playwright, 'total=64 passed=62 failed=0 skipped=2 flaky=1 secs=180 projects=chromium,mobile'),
       st(CONTEXTS.axeCi, 'pages=20 violations=0 critical=0 serious=0 moderate=0 minor=0'),
-      st(CONTEXTS.lighthouseMobile, 'perf=91 a11y=100 bp=96 seo=100 lcp=2100 tbt=120 fcp=1300 cls=0.012'),
-      st(CONTEXTS.lighthouseDesktop, 'perf=99 a11y=100 bp=96 seo=100 lcp=800 tbt=10 fcp=500 cls=0.001'),
     ],
     [sha('b')]: [st(CONTEXTS.axeProduction, 'pages=10 violations=2 critical=0 serious=1 moderate=1 minor=0 target=www.dominicwokorach.me')],
   },
-  sonar: { outcome: 'ok', gate: 'OK', analysedAt: '2026-12-01T10:20:00Z', revision: sha('a'), url: 'https://sonarcloud.io/dashboard?id=x', measures: { reliability_rating: '1.0', security_rating: '1.0', sqale_rating: '2.0', coverage: '71.2', duplicated_lines_density: '1.4', code_smells: '33', security_hotspots: '0' } },
   codeScanning: { outcome: 'ok', open: 3, critical: 0, high: 0, url: `${REPO}/security/code-scanning` },
   ...over,
 });
 const by = (tools: ToolStatus[]) => Object.fromEntries(tools.map((t) => [t.id, t])) as Record<ToolStatus['id'], ToolStatus>;
 const metric = (t: ToolStatus, key: string) => t.metrics.find((m) => m.key === key)?.value;
 
-describe('eight tools, in order', () => {
-  test('buildTools returns exactly the eight tools with their own names and categories', () => {
+describe('six tools, in order', () => {
+  test('buildTools returns exactly the six tools with their own names and categories', () => {
     const tools = buildTools(inputs());
     assert.deepEqual(tools.map((t) => t.id), TOOL_ORDER);
-    assert.deepEqual(tools.map((t) => t.name), ['ESLint', 'TypeScript', UNIT_FRAMEWORK, 'Playwright', 'axe-core', 'CodeQL', 'SonarQube', 'Lighthouse CI']);
-    assert.deepEqual(tools.map((t) => t.category), ['Static analysis', 'Type checking', 'Unit & integration', 'E2E, browser & API', 'Accessibility', 'Security', 'Code quality', 'Performance']);
+    assert.deepEqual(tools.map((t) => t.name), ['ESLint', 'TypeScript', UNIT_FRAMEWORK, 'Playwright', 'axe-core', 'CodeQL']);
+    assert.deepEqual(tools.map((t) => t.category), ['Static analysis', 'Type checking', 'Unit & integration', 'E2E, browser & API', 'Accessibility', 'Security']);
   });
   test('the unit card is named after the framework actually used, never Jest or Vitest', () => {
     const t = by(buildTools(inputs())).unit;
@@ -139,9 +135,8 @@ describe('stale commits, running and failed workflows', () => {
     assert.equal(by(buildTools(inputs({ workflows: workflows({ ci: failed }) }))).unit.state, 'failed');
   });
   test('workflows GitHub could not answer for make their tools Unavailable', () => {
-    const t = by(buildTools(inputs({ workflows: workflows({ ci: null, codeql: null, lighthouse: null }) })));
-    for (const id of ['eslint', 'typescript', 'unit', 'playwright', 'codeql', 'lighthouse'] as const) assert.equal(t[id].state, 'unavailable', id);
-    assert.equal(t.sonarqube.state, 'passed', 'SonarQube does not depend on the Actions workflows');
+    const t = by(buildTools(inputs({ workflows: workflows({ ci: null, codeql: null }) })));
+    for (const id of ['eslint', 'typescript', 'unit', 'playwright', 'codeql'] as const) assert.equal(t[id].state, 'unavailable', id);
   });
 });
 
@@ -253,77 +248,19 @@ describe('CodeQL never turns a green workflow into zero vulnerabilities', () => 
   });
 });
 
-describe('SonarQube is read from SonarQube, not from the workflow', () => {
-  test('a passing gate for the latest commit is Passed with real ratings, coverage and duplication', () => {
-    const t = by(buildTools(inputs())).sonarqube;
-    assert.equal(t.state, 'passed');
-    assert.deepEqual(['reliability', 'security', 'maintainability', 'coverage', 'duplication', 'smells', 'hotspots'].map((k) => metric(t, k)), ['A', 'A', 'B', '71.2%', '1.4%', '33', '0']);
-    assert.equal(t.sha, sha('a'));
-    assert.equal(t.reportUrl, 'https://sonarcloud.io/dashboard?id=x');
-  });
-  test('an analysis of an older commit is Stale', () => {
-    assert.equal(by(buildTools(inputs({ head: ref('c') }))).sonarqube.state, 'stale');
-  });
-  test('a failed gate is Failed', () => {
-    const base = inputs().sonar;
-    assert.equal(by(buildTools(inputs({ sonar: { ...base!, gate: 'ERROR' } }))).sonarqube.state, 'failed');
-  });
-  test('not configured, not run and unavailable are each reported as such, with no scores', () => {
-    for (const outcome of ['not_configured', 'not_run', 'unavailable'] as const) {
-      const t = by(buildTools(inputs({ sonar: { outcome, url: 'https://sonarcloud.io/x', reason: 'because' } }))).sonarqube;
-      assert.equal(t.state, outcome);
-      assert.deepEqual(t.metrics, []);
-      assert.equal(t.reason, 'because');
-    }
-    assert.equal(by(buildTools(inputs({ sonar: null }))).sonarqube.state, 'unavailable');
-  });
-  test('a measure Sonar did not return reads Not published', () => {
-    const base = inputs().sonar!;
-    const t = by(buildTools(inputs({ sonar: { ...base, measures: {} } }))).sonarqube;
-    assert.equal(metric(t, 'coverage'), 'Not published');
-    assert.equal(metric(t, 'reliability'), 'Not published');
-  });
-});
-
-describe('Lighthouse CI', () => {
-  test('scores and Core Web Vitals come from the published profiles; mobile leads', () => {
-    const t = by(buildTools(inputs())).lighthouse;
-    assert.equal(t.state, 'passed');
-    assert.deepEqual(['perf', 'a11y', 'bp', 'seo', 'lcp', 'cls', 'tbt', 'fcp'].map((k) => metric(t, k)), ['91', '100', '96', '100', '2,100 ms', '0.012', '120 ms', '1,300 ms']);
-    assert.deepEqual(t.items.map((i) => i.id), ['mobile', 'desktop']);
-    assert.match(t.target ?? '', /production build of the commit/i);
-  });
-  test('a workflow that has never run is Not run: an npm script is not execution evidence', () => {
-    const t = by(buildTools(inputs({ workflows: workflows({ lighthouse: ev('lighthouse', null, null) }) }))).lighthouse;
-    assert.equal(t.state, 'not_run');
-    assert.deepEqual(t.metrics, []);
-  });
-  test('a passing run whose scores were not published shows none', () => {
-    const i = inputs();
-    i.statuses[sha('a')] = [];
-    const t = by(buildTools(i)).lighthouse;
-    assert.ok(t.metrics.every((m) => m.value === 'Not published'));
-    assert.match(t.notes.join(' '), /scores for this run were not published/);
-  });
-});
-
 describe('summary', () => {
   const green = () => {
     const i = inputs();
     i.statuses[sha('b')] = [st(CONTEXTS.axeProduction, 'pages=10 violations=0 critical=0 serious=0 moderate=0 minor=0 target=www.dominicwokorach.me')];
     return i;
   };
-  test('every tool passing verifies eight of eight', () => {
+  test('every tool passing verifies six of six', () => {
     const s = summariseTools(buildTools(green()));
-    assert.deepEqual([s.verified, s.total, s.state, s.label], [8, 8, 'passed', 'All checks verified']);
+    assert.deepEqual([s.verified, s.total, s.state, s.label], [6, 6, 'passed', 'All checks verified']);
   });
   test('one failing tool makes the overall status Failing and the count excludes it', () => {
     const s = summariseTools(buildTools(inputs()));
-    assert.deepEqual([s.verified, s.state, s.label], [7, 'failed', 'Failing checks']);
-  });
-  test('an unconfigured tool leaves the overall status partial, not passed', () => {
-    const s = summariseTools(buildTools({ ...green(), sonar: { outcome: 'not_configured', url: 'u' } }));
-    assert.deepEqual([s.verified, s.state, s.label], [7, 'stale', 'Partially verified']);
+    assert.deepEqual([s.verified, s.state, s.label], [5, 'failed', 'Failing checks']);
   });
   test('stale results verify nothing', () => {
     const codeql = ev('codeql', run(4), [job(41, 'Analyze (javascript-typescript)', [])], ref('c'));
@@ -338,7 +275,7 @@ describe('summary', () => {
     assert.deepEqual([s.state, s.label], ['running', 'Running']);
   });
   test('no evidence at all is Unavailable', () => {
-    const tools = buildTools({ ...green(), workflows: workflows({ ci: null, codeql: null, lighthouse: null, accessibility: null }), sonar: null });
+    const tools = buildTools({ ...green(), workflows: workflows({ ci: null, codeql: null, accessibility: null }) });
     const s = summariseTools(tools);
     assert.equal(s.state, 'unavailable');
   });

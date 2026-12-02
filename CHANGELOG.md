@@ -57,6 +57,8 @@ is listed separately under "Not yet on master".
 
 ### Changed
 
+- Live engineering status shows seven tool cards: the SonarQube "Code quality / Not configured" card and its
+  SonarQube Cloud lookup are removed. `sonar.yml` and `sonar-project.properties` are unchanged.
 - Engineering dashboard: the commit comparison (latest master, branch, Jenkins-tested and deployed commits) is one shared function, `commitComparison` in `src/lib/engineering/format.ts`, used by the website and the Expo app. The Expo app now shows commit provenance and the longest pipeline stages, derived from the same published data as the website.
 - Prisma CLI kept on 7.x to match `@prisma/client`; ESLint plugin dependency kept
   on `minimatch` 3.

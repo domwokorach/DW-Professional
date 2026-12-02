@@ -20,7 +20,6 @@ export const WORKFLOWS: WorkflowDef[] = [
   { key: 'security', file: 'security.yml', name: 'Security', compare: 'master' },
   { key: 'codeql', file: 'codeql.yml', name: 'CodeQL', compare: 'master' },
   { key: 'deployment', file: 'deployment-verification.yml', name: 'Deployment verification', compare: 'production' },
-  { key: 'lighthouse', file: 'lighthouse.yml', name: 'Lighthouse CI', compare: 'master' },
 ];
 export const workflowUrl = (file: string) => `${REPO_URL}/actions/workflows/${file}`;
 
@@ -149,8 +148,7 @@ export function workflowEvidence(def: WorkflowDef, run: RunLike | null, ctx: Run
     : def.key === 'security' ? rowsFrom(SECURITY_ROWS, jobs)
       : def.key === 'codeql' ? singleJob('JavaScript and TypeScript analysis', jobs.find((j) => /Analyze/.test(j.name ?? '')) ?? jobs[0])
         : def.key === 'accessibility' ? singleJob('axe-core audit of the live site', jobs[0])
-          : def.key === 'lighthouse' ? singleJob('Lighthouse audit of the commit\'s production build', jobs[0])
-            : singleJob('Smoke tests', jobs[0]);
+          : singleJob('Smoke tests', jobs[0]);
   // Rows only describe what a finished or running run reports; with no jobs at all there is nothing to list.
   const reported = jobs.length > 0 ? checks : [];
 

@@ -165,10 +165,9 @@ describe('server fetcher', () => {
       { id: 12, name: 'Unit, integration and component tests', status: 'completed', conclusion: 'success', runner_name: 'r', steps: [step('Tests with coverage (enforces thresholds in .c8rc.json)')] },
       { id: 13, name: 'Build and browser tests (Playwright, axe)', status: 'completed', conclusion: 'success', runner_name: 'r', steps: [step('Production build'), step('E2E and accessibility tests')] },
     ] };
-    const gitHub = (calls: string[], sonar: (url: string) => Response) => (async (input: RequestInfo | URL) => {
+    const gitHub = (calls: string[]) => (async (input: RequestInfo | URL) => {
       const url = String(input);
       calls.push(url);
-      if (url.includes('sonarcloud.io')) return sonar(url);
       if (url.includes('/code-scanning/alerts')) return json([{ rule: { security_severity_level: 'high' } }, { rule: { security_severity_level: 'medium' } }]);
       if (url.includes('/actions/runs/1/jobs')) return json(ciJobs);
       if (url.includes('/actions/workflows/ci.yml/runs')) return json({ workflow_runs: [{ ...run('success'), head_sha: SHA_A, id: 1, head_branch: 'master', event: 'push' }] });
@@ -184,49 +183,27 @@ describe('server fetcher', () => {
     }) as typeof fetch;
     const load = async (tag: string) => (await import(`../src/lib/engineering/status.server?${tag}`)) as typeof import('../src/lib/engineering/status.server');
     const by = (tools: NonNullable<EngineeringStatus['tools']>) => Object.fromEntries(tools.map((t) => [t.id, t]));
-    afterEach(() => { delete process.env.GITHUB_TOKEN; delete process.env.SONAR_TOKEN; });
+    afterEach(() => { delete process.env.GITHUB_TOKEN; });
 
-    test('each tool carries its own evidence: steps, published statuses, SonarQube and code scanning', async () => {
+    test('each tool carries its own evidence: steps, published statuses and code scanning', async () => {
       process.env.GITHUB_TOKEN = 'ghp_secret_value';
-      process.env.SONAR_TOKEN = 'sonar_secret_value';
       const calls: string[] = [];
-      const measures = { component: { measures: [{ metric: 'coverage', value: '71.2' }, { metric: 'reliability_rating', value: '1.0' }] } };
-      globalThis.fetch = gitHub(calls, (url) => (url.includes('project_status') ? json({ projectStatus: { status: 'OK' } }) : url.includes('project_analyses') ? json({ analyses: [{ date: '2026-01-02T00:30:00+0000', revision: SHA_A }] }) : json(measures)));
+      globalThis.fetch = gitHub(calls);
       const status = await (await load('tools-ok')).getEngineeringStatus();
       const t = by(status.tools ?? []);
-      assert.deepEqual(Object.keys(t), ['eslint', 'typescript', 'unit', 'playwright', 'axe', 'codeql', 'sonarqube', 'lighthouse']);
+      assert.deepEqual(Object.keys(t), ['eslint', 'typescript', 'unit', 'playwright', 'axe', 'codeql']);
       assert.equal(t.eslint.state, 'passed');
       assert.equal(t.eslint.metrics.find((m) => m.key === 'warnings')?.value, '14');
       assert.equal(t.eslint.jobId, 11);
       assert.equal(t.playwright.metrics.find((m) => m.key === 'browsers')?.value, 'Chromium');
       assert.equal(t.unit.metrics.find((m) => m.key === 'total')?.value, '3');
-      assert.equal(t.sonarqube.state, 'passed');
-      assert.equal(t.sonarqube.sha, SHA_A);
       assert.equal(t.codeql.state, 'not_run', 'no CodeQL run exists in this fixture');
-      assert.equal(t.lighthouse.state, 'not_run', 'a workflow that never ran is Not run, not passed');
-      const sonarCall = calls.find((u) => u.includes('project_status'));
-      assert.ok(sonarCall && !sonarCall.includes('secret'), 'the token is sent as a header, never in a URL');
-      assert.ok(!JSON.stringify(status).includes('secret_value'), 'no credential appears in the response');
-    });
-
-    test('SonarQube without a project is Not configured, with no scores, and the rest of the dashboard is unaffected', async () => {
-      globalThis.fetch = gitHub([], () => new Response('{}', { status: 404 }));
-      const t = by((await (await load('tools-sonar-404')).getEngineeringStatus()).tools ?? []);
-      assert.equal(t.sonarqube.state, 'not_configured');
-      assert.deepEqual(t.sonarqube.metrics, []);
-      assert.equal(t.eslint.state, 'passed');
-    });
-
-    test('SonarQube with a project but no analysis is Not run; an unreachable service is Unavailable', async () => {
-      globalThis.fetch = gitHub([], () => json({ projectStatus: { status: 'NONE' } }));
-      assert.equal(by((await (await load('tools-sonar-none')).getEngineeringStatus()).tools ?? []).sonarqube.state, 'not_run');
-      globalThis.fetch = gitHub([], () => { throw new TypeError('fetch failed'); });
-      assert.equal(by((await (await load('tools-sonar-down')).getEngineeringStatus()).tools ?? []).sonarqube.state, 'unavailable');
+            assert.ok(!JSON.stringify(status).includes('secret_value'), 'no credential appears in the response');
     });
 
     test('without a server-side token the CodeQL finding counts are unavailable, never zero', async () => {
       const calls: string[] = [];
-      globalThis.fetch = gitHub(calls, () => new Response('{}', { status: 404 }));
+      globalThis.fetch = gitHub(calls);
       await (await load('tools-no-token')).getEngineeringStatus();
       assert.ok(!calls.some((u) => u.includes('/code-scanning/')), 'code scanning is not requested without a token');
     });

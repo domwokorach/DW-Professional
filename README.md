@@ -235,9 +235,9 @@ The Engineering section of the site (and the Expo app) reads one server-side end
 | Jenkins CI/CD | Its own build, tests, coverage and stages, published to GitHub as `engineering/jenkins*` statuses (or read live from a local controller in development) | Same route, separate fields (`jenkins`, `jenkinsReport`); shown in a collapsible "Jenkins CI/CD · independent evidence" section |
 | Vercel | The production deployment and the commit it runs | GitHub Deployments API (`deployment`, `provenance.deployed`) |
 
-### The eight quality cards
+### The seven quality cards
 
-The Live engineering status section shows a compact summary (overall status, verified checks out of eight, latest `master` commit, latest successful CI run, production deployment, last-checked time in UTC) above eight cards. Each card reads **its own tool's evidence**; a green workflow never turns a card green. Results come from `tools` in the status response, built by `src/lib/engineering/tools.ts`.
+The Live engineering status section shows a compact summary (overall status, verified checks out of seven, latest `master` commit, latest successful CI run, production deployment, last-checked time in UTC) above seven cards. Each card reads **its own tool's evidence**; a green workflow never turns a card green. Results come from `tools` in the status response, built by `src/lib/engineering/tools.ts`.
 
 | Card | Evidence | Notes |
 |---|---|---|
@@ -247,7 +247,6 @@ The Live engineering status section shows a compact summary (overall status, ver
 | Playwright | The `E2E and accessibility tests` step; `engineering/playwright` (counts, flaky, projects run) | Categories and "cross-browser" are reported only when their projects ran |
 | axe-core | `engineering/axe-ci` (commit check) and `engineering/axe-production` (scheduled audit of the live site), shown as separate items | Automated checks do not establish WCAG conformance |
 | CodeQL | `codeql.yml` job; open code-scanning alerts (needs a server-side `GITHUB_TOKEN` with code scanning access) | A passing analysis is never shown as zero findings |
-| SonarQube | SonarQube Cloud's own quality gate, analysis and measures (`SONAR_PROJECT_KEY`, optional `SONAR_TOKEN`) | No project = Not configured; no analysis = Not run; unreachable = Unavailable |
 | Lighthouse CI | `lighthouse.yml` job; `engineering/lighthouse-mobile` and `-desktop` statuses | Audits the commit's production build on the runner; Not run until the workflow has run on `master` |
 
 `scripts/ci/tool-evidence.mjs` turns the real report files into the one-line statuses (and refuses to print anything when a report is missing). Statuses are published on `master` pushes only.

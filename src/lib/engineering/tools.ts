@@ -1,4 +1,4 @@
-// Pure mapping from real evidence to the eight tools of the Live engineering status dashboard. No I/O, so it is unit-tested with
+// Pure mapping from real evidence to the six tools of the Live engineering status dashboard. No I/O, so it is unit-tested with
 // real payload shapes. A tool is Passed only when its own job, step, commit status or API answer says so for the commit shown:
 // the overall workflow conclusion never stands in for an individual tool, and a missing piece reads as unavailable, never as zero.
 import { combineStates } from './actions';
@@ -6,18 +6,6 @@ import { REPO_URL, type CheckState, type CommitRef, type Freshness, type TestRep
 
 /** A commit status as the GitHub API returns it (newest first). */
 export interface StatusRecord { context: string; state?: string; description: string | null; created_at?: string; target_url?: string | null }
-
-/** SonarQube Cloud answer, already reduced by the server fetcher. */
-export interface SonarEvidence {
-  outcome: 'ok' | 'not_configured' | 'not_run' | 'unavailable';
-  /** Quality gate status as Sonar reports it. */
-  gate?: string;
-  analysedAt?: string | null;
-  revision?: string | null;
-  measures?: Record<string, string>;
-  url: string;
-  reason?: string;
-}
 
 /** Open GitHub code-scanning alerts on master. Needs a token with security_events; without one the answer is unavailable. */
 export interface CodeScanningEvidence { outcome: 'ok' | 'unavailable'; open?: number; critical?: number; high?: number; reason?: string; url: string }
@@ -28,11 +16,10 @@ export interface ToolInputs {
   /** Commit statuses by commit SHA, for the commits the tool results were published on. */
   statuses: Record<string, StatusRecord[]>;
   report: TestReport | null;
-  sonar: SonarEvidence | null;
   codeScanning: CodeScanningEvidence | null;
 }
 
-export const TOOL_ORDER: ToolId[] = ['eslint', 'typescript', 'unit', 'playwright', 'axe', 'codeql', 'sonarqube', 'lighthouse'];
+export const TOOL_ORDER: ToolId[] = ['eslint', 'typescript', 'unit', 'playwright', 'axe', 'codeql'];
 
 /** Commit-status contexts CI publishes (see scripts/ci/tool-evidence.mjs). */
 export const CONTEXTS = {
@@ -40,8 +27,6 @@ export const CONTEXTS = {
   playwright: 'engineering/playwright',
   axeCi: 'engineering/axe-ci',
   axeProduction: 'engineering/axe-production',
-  lighthouseMobile: 'engineering/lighthouse-mobile',
-  lighthouseDesktop: 'engineering/lighthouse-desktop',
 } as const;
 
 /** The framework the web application really uses. Changes only when an authorised Jest or Vitest suite replaces it. */
@@ -300,65 +285,9 @@ function codeql(i: ToolInputs): ToolStatus {
   return tool;
 }
 
-const RATING = ['', 'A', 'B', 'C', 'D', 'E'];
-const rating = (v: string | undefined) => RATING[Math.round(Number(v))] || null;
+const BUILDERS: Record<ToolId, (i: ToolInputs) => ToolStatus> = { eslint, typescript, unit, playwright, axe, codeql };
 
-function sonarqube(i: ToolInputs): ToolStatus {
-  const base = { ...blank('sonarqube', 'SonarQube', 'Code quality'), source: 'sonarqube-cloud' as const, environment: 'service' as const };
-  const s = i.sonar;
-  if (!s) return { ...base, state: 'unavailable', reason: 'The SonarQube Cloud answer could not be retrieved.' };
-  const tool: ToolStatus = { ...base, reportUrl: s.url, jobUrl: s.url };
-  if (s.outcome !== 'ok') return { ...tool, state: s.outcome, reason: s.reason ?? null, notes: ['No quality score is shown without a real analysis.'] };
-
-  const gate = s.gate?.toUpperCase();
-  const freshness = freshnessOf(s.revision, i.head);
-  const state: CheckState = gate === 'OK' ? 'passed' : gate === 'ERROR' || gate === 'WARN' ? 'failed' : 'not_run';
-  const m = s.measures ?? {};
-  const pct = (k: string) => (m[k] !== undefined && Number.isFinite(Number(m[k])) ? `${Number(m[k]).toFixed(1)}` : null);
-  return {
-    ...tool,
-    state: freshen(state, freshness),
-    label: gate === 'OK' ? 'Quality gate passed' : gate === 'ERROR' || gate === 'WARN' ? 'Quality gate failed' : undefined,
-    sha: s.revision ?? null,
-    shortSha: s.revision ? s.revision.slice(0, 7) : null,
-    executedAt: s.analysedAt ?? null,
-    freshness,
-    reason: state === 'passed' && freshness === 'stale' ? `Analysed ${s.revision?.slice(0, 7)}; master is now at ${i.head?.shortSha}. This does not verify the latest commit.` : null,
-    metrics: [
-      metric('gate', 'Quality gate', gate === 'OK' ? 'Passed' : gate === 'ERROR' || gate === 'WARN' ? 'Failed' : null),
-      metric('reliability', 'Reliability', rating(m.reliability_rating)), metric('security', 'Security', rating(m.security_rating)), metric('maintainability', 'Maintainability', rating(m.sqale_rating)),
-      metric('coverage', 'Coverage', pct('coverage'), '%'), metric('duplication', 'Duplication', pct('duplicated_lines_density'), '%'),
-      metric('smells', 'Code smells', num(m.code_smells)), metric('hotspots', 'Security hotspots', num(m.security_hotspots)),
-    ],
-    notes: ['Read from SonarQube Cloud\'s own analysis and quality gate. The GitHub Actions workflow passing does not prove an analysis ran.'],
-  };
-}
-
-function lighthouse(i: ToolInputs): ToolStatus {
-  const base = blank('lighthouse', 'Lighthouse CI', 'Performance');
-  const wf = i.workflows.lighthouse;
-  if (!wf) return noWorkflow(base);
-  if (!wf.sha) return { ...base, state: 'not_run', reason: 'Lighthouse CI has not run on master yet.', source: 'github-actions', reportUrl: wf.workflowUrl };
-  const tool = fromRun(base, wf, wf.checks[0], i.head);
-  tool.target = 'Production build of the commit, served on the CI runner (/en-gb)';
-  const profiles = (['mobile', 'desktop'] as const).map((form) => ({ form, p: parsePairs(statusFor(i.statuses, wf.sha, form === 'mobile' ? CONTEXTS.lighthouseMobile : CONTEXTS.lighthouseDesktop)?.description) })).filter((x) => Object.keys(x.p).length > 0);
-  const detail = (p: Record<string, string>): ToolMetric[] => [
-    metric('perf', 'Performance', num(p.perf)), metric('a11y', 'Accessibility', num(p.a11y)), metric('bp', 'Best practices', num(p.bp)), metric('seo', 'SEO', num(p.seo)),
-    metric('lcp', 'Largest Contentful Paint', num(p.lcp), ' ms'), metric('cls', 'Cumulative Layout Shift', num(p.cls)), metric('tbt', 'Total Blocking Time', num(p.tbt), ' ms'), metric('fcp', 'First Contentful Paint', num(p.fcp), ' ms'),
-  ];
-  const head = profiles[0];
-  tool.metrics = detail(head?.p ?? {});
-  tool.items = profiles.map((x) => ({ id: x.form, label: `${x.form[0].toUpperCase()}${x.form.slice(1)} profile`, state: tool.state, metrics: detail(x.p) }));
-  if (!head) tool.notes.push('The scores for this run were not published, so none are shown.');
-  else tool.notes.push(`Headline scores are the ${head.form} profile.`);
-  tool.reportUrl = wf.runUrl;
-  tool.notes.push('The HTML and JSON reports are kept in the run\'s lighthouse-reports artefact. The audit runs against the commit\'s own production build, not the deployed site.');
-  return tool;
-}
-
-const BUILDERS: Record<ToolId, (i: ToolInputs) => ToolStatus> = { eslint, typescript, unit, playwright, axe, codeql, sonarqube, lighthouse };
-
-/** The eight tools, in dashboard order. */
+/** The six tools, in dashboard order. */
 export const buildTools = (i: ToolInputs): ToolStatus[] => TOOL_ORDER.map((id) => BUILDERS[id](i));
 
 export interface ToolSummary { verified: number; total: number; state: CheckState; label: string }

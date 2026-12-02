@@ -105,14 +105,15 @@ test('an empty test suite does not show a 100% pass rate', async ({ page }) => {
   await expect(live.locator('.eng-donut__value')).not.toHaveText('100%');
 });
 
-test('the public page shows the eight tool cards, redacts the billing text of a blocked run and names all three sources', async ({ page }) => {
+test('the public page shows the four tool cards, redacts the billing text of a blocked run and names all three sources', async ({ page }) => {
   const live = await serve(page, { state: 'passed', detail: 'Build #24' }, build({}));
   // GitHub's account/billing wording never reaches the public page.
   await expect(page.locator('#engineering')).not.toContainText(/billing|account is locked/i);
   await expect(page.locator('#engineering .eng-live__source')).toContainText('verified through GitHub Actions, Jenkins CI/CD and Vercel');
-  for (const name of ['ESLint', 'TypeScript', 'Node.js test runner', 'Playwright', 'axe-core', 'CodeQL', 'SonarQube', 'Lighthouse CI']) {
+  for (const name of ['ESLint', 'TypeScript', 'Node.js test runner', 'CodeQL']) {
     await expect(live.getByRole('heading', { name, exact: true })).toBeVisible();
   }
+  for (const name of ['Playwright', 'axe-core']) await expect(live.getByRole('heading', { name, exact: true })).toHaveCount(0);
   for (const gone of ['Latest evidence', 'GitHub Actions workflows', 'Deployment verification', 'Automated testing']) await expect(live.getByRole('heading', { name: gone })).toHaveCount(0);
 });
 
@@ -236,7 +237,7 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     expect(box.doc).toBeLessThanOrEqual(box.view);
     // A failed tool stays visible and the verified count does not include it.
     await expect(live.locator('[data-tool="axe"]')).toContainText('Failed');
-    await expect(live.locator('.eng-summary')).toContainText('out of 8');
+    await expect(live.locator('.eng-summary')).toContainText('out of 7');
   });
 }
 

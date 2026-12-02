@@ -150,6 +150,5 @@ const SOURCE: Record<ToolStatus['source'], string> = {
   'github-actions': 'GitHub Actions job and published report',
   'github-status': 'GitHub commit status',
   'github-code-scanning': 'GitHub code scanning',
-  'sonarqube-cloud': 'SonarQube Cloud',
   none: 'No evidence found',
 };

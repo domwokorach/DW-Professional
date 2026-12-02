@@ -96,7 +96,7 @@ export interface Provenance {
 }
 
 /** The GitHub Actions workflows the dashboard reports on, each independently. */
-export type WorkflowKey = 'ci' | 'accessibility' | 'security' | 'codeql' | 'deployment' | 'lighthouse';
+export type WorkflowKey = 'ci' | 'accessibility' | 'security' | 'codeql' | 'deployment';
 
 /** One job or step of a workflow run, as GitHub reports it. */
 export interface WorkflowCheck {
@@ -174,7 +174,7 @@ export interface EngineeringStatus {
   report: TestReport | null;
   /** Independently attributed GitHub Actions evidence (absent in answers served by older instances). */
   actions?: ActionsEvidence | null;
-  /** The eight engineering quality tools, each from its own evidence (absent in answers served by older instances). */
+  /** The seven engineering quality tools, each from its own evidence (absent in answers served by older instances). */
   tools?: ToolStatus[];
   /** Which systems contributed to this answer. */
   sources?: { githubActions: boolean; jenkins: boolean; vercel: boolean };
@@ -196,11 +196,11 @@ export const STATUS_LABELS: Record<CheckState, string> = {
   unavailable: 'Unavailable',
 };
 
-/** The eight tools of the Live engineering status dashboard. */
-export type ToolId = 'eslint' | 'typescript' | 'unit' | 'playwright' | 'axe' | 'codeql' | 'sonarqube' | 'lighthouse';
+/** The seven tools of the Live engineering status dashboard. */
+export type ToolId = 'eslint' | 'typescript' | 'unit' | 'playwright' | 'axe' | 'codeql';
 
 /** Where a tool's result was read from. */
-export type ToolSource = 'github-actions' | 'github-status' | 'github-code-scanning' | 'sonarqube-cloud' | 'none';
+export type ToolSource = 'github-actions' | 'github-status' | 'github-code-scanning' | 'none';
 
 /** Whether the result belongs to the latest master commit. `unknown` when either commit could not be confirmed. */
 export type Freshness = 'current' | 'stale' | 'unknown';
