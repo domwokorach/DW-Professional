@@ -11,7 +11,11 @@ test.describe('public API: read-only', () => {
     const r = await request.get('/api/comments');
     expect(r.status()).toBe(200);
     isJson(r);
-    expect(r.headers()['cache-control']).toContain('s-maxage');
+    // Vercel CDN consumes `s-maxage` and strips it from client-visible headers;
+    // verify the response is publicly cacheable rather than asserting the CDN directive.
+    const cc = r.headers()['cache-control'] ?? '';
+    expect(cc).toContain('public');
+    expect(cc).not.toContain('no-store');
     const body = await r.json();
     expect(body).toEqual({ comments: expect.any(Array), available: expect.any(Boolean) });
   });

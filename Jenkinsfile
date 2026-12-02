@@ -43,11 +43,9 @@ pipeline {
     skipDefaultCheckout(true)
   }
 
-  // GitHub cannot reach a local Jenkins, so webhooks are not an option here: poll instead. Behind a tunnel, add
-  // githubPush() and drop this line. Pull requests need a multibranch job (CHANGE_ID is set there); this job builds one branch.
-  triggers {
-    pollSCM('H/5 * * * *')
-  }
+  // No automatic triggers. Run via Build Now or Build with Parameters only.
+  // To add webhook support: expose Jenkins over HTTPS, then replace this comment with githubPush().
+  // To add SCM polling: add triggers { pollSCM('H/5 * * * *') }.
 
   parameters {
     string(name: 'TEST_DATABASE_URL', defaultValue: '', description: 'Throwaway Postgres URL for integration tests (leave empty to skip them)')

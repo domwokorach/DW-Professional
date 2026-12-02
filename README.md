@@ -175,11 +175,14 @@ The token is bound with `withCredentials`, is sent only to `api.github.com` and 
 
 ### Build triggers and webhook
 
-The job polls Git every five minutes (`pollSCM('H/5 * * * *')`). A **GitHub webhook is not configured**: a webhook needs a URL GitHub can reach, and the recorded controller is local and private. To switch to webhooks, expose Jenkins over HTTPS (for example a hosted controller or a tunnel), then:
+The `triggers` block has been removed. **The job runs manually only** — via **Build Now** or **Build with Parameters** in the Jenkins UI. No SCM polling, no scheduled builds, no webhook and no upstream trigger is active. `disableConcurrentBuilds(abortPrevious: true)` remains in `options` so a second manual run aborts any still-running predecessor.
 
-1. In the repository, **Settings → Webhooks → Add webhook**: payload URL `https://<your-jenkins-host>/github-webhook/`, content type `application/json`, event *Just the push event*.
-2. In the `Jenkinsfile`, replace `pollSCM('H/5 * * * *')` with `githubPush()` (the comment above the `triggers` block says the same).
-3. Check **Recent Deliveries** in the webhook settings for a `200` response, then push a commit and confirm a build starts.
+To re-enable automatic triggering in future:
+
+- **SCM polling:** add `triggers { pollSCM('H/5 * * * *') }` back to the `Jenkinsfile`.
+- **Webhook:** expose Jenkins over HTTPS, then replace the comment at the top of the `triggers` block with `triggers { githubPush() }` and configure the webhook in **Settings → Webhooks** (payload URL `https://<host>/github-webhook/`, content type `application/json`, event *Just the push event*).
+
+GitHub Actions and Vercel deployments are unaffected; they are triggered by Git pushes independently of Jenkins.
 
 ### Pipeline stages
 
@@ -219,7 +222,7 @@ A **live Jenkins badge is not provided**: the controller is private, so badge en
 Verified against the controller on 2026-12-01:
 
 - **`github-status-token` is rejected by GitHub (HTTP 401)** in build #39, so no Jenkins status is currently published. Regenerate the token and update the credential.
-- **No webhook is configured** (polling only; see above).
+- **No automatic triggers are configured** (manual builds only; see above).
 - **Build #39 failed** at `npm ci` on `70772c1` (lockfile `minimatch@11.0.9` against `11.0.10`), so no tests ran. Builds #23 and #24 on `6cbcbd6` are the last successful records.
 - No Jenkins build exists for `master` (`726021c`) or the release commit `d850e53`.
 
