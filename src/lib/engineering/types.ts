@@ -210,6 +210,62 @@ export interface ToolMetric { key: string; label: string; value: string }
 /** A named part of a tool's result with its own state (a Playwright category, an axe audit, a Lighthouse profile). */
 export interface ToolItem { id: string; label: string; state: CheckState; note?: string; metrics?: ToolMetric[]; url?: string }
 
+// ─── API Endpoint registry ────────────────────────────────────────────────────
+
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';
+export type EndpointCategory = 'engineering' | 'github' | 'auth' | 'companies' | 'comments' | 'contact' | 'resume' | 'portfolio-access' | 'admin' | 'upload' | 'csp' | 'health';
+/** none = public, unauthenticated; session = admin/user session cookie; token = one-time token; rate-limited = public but throttled */
+export type EndpointAuth = 'none' | 'session' | 'token' | 'rate-limited';
+
+export interface ApiEndpoint {
+  path: string;
+  methods: HttpMethod[];
+  category: EndpointCategory;
+  description: string;
+  auth: EndpointAuth;
+  public: boolean;
+}
+
+export interface ApiEndpointProbe {
+  path: string;
+  /** healthy = 200-299, protected = 401/403/405, degraded = 5xx, unavailable = network error */
+  state: 'healthy' | 'protected' | 'degraded' | 'unavailable' | 'checking';
+  statusCode?: number;
+  responseTimeMs?: number;
+  contentType?: string;
+  checkedAt: string;
+}
+
+// ─── API Health ───────────────────────────────────────────────────────────────
+
+export type HealthState = 'healthy' | 'degraded' | 'unhealthy' | 'unavailable' | 'not_configured';
+
+export interface HealthCheck {
+  name: string;
+  state: HealthState;
+  responseTimeMs: number;
+  detail?: string;
+  checkedAt: string;
+}
+
+export interface ApiHealthResult {
+  overall: HealthState;
+  responseTimeMs: number;
+  checkedAt: string;
+  checks: HealthCheck[];
+}
+
+// ─── Design system ────────────────────────────────────────────────────────────
+
+export interface DesignSystemStatus {
+  packageName: string;
+  version: string;
+  published: boolean;
+  themeConsistency: 'consistent' | 'inconsistent' | 'unchecked';
+  tokenCount: number;
+  cssFile: string;
+}
+
 /** One tool, normalised. Every field comes from a job, step, commit status or API answer; nothing is filled in. */
 export interface ToolStatus {
   id: ToolId;

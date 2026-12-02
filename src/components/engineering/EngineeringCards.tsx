@@ -9,6 +9,11 @@ import EngineeringIcon from './EngineeringIcon';
 import JenkinsPanel from './JenkinsPanel';
 import ToolsDashboard from './ToolsDashboard';
 import StatusPill from './StatusPill';
+import CiCdPanel from './CiCdPanel';
+import RestGraphQlPanel from './RestGraphQlPanel';
+import RestApiPanel from './RestApiPanel';
+import ApiHealthPanel from './ApiHealthPanel';
+import DesignSystemPanel from './DesignSystemPanel';
 import { reveal } from '@/components/animations/Reveal';
 
 const NEW_TAB = <span className="sr-only"> (opens in a new tab)</span>;
@@ -76,6 +81,12 @@ export default function EngineeringCards({ origin = '' }: { origin?: string }) {
           {status && !canRefresh && !refreshing && ' Results are cached; refresh is available again shortly.'}
         </p>
       </section>
+
+      <CiCdPanel status={status} loading={state.phase === 'loading'} stale={stale} />
+      <RestGraphQlPanel status={status} />
+      <RestApiPanel origin={origin} />
+      <ApiHealthPanel origin={origin} />
+      <DesignSystemPanel />
 
       <nav className="eng-actions" aria-label="Engineering links">
         <ul>
