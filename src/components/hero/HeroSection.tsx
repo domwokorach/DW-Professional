@@ -3,10 +3,12 @@
 import EncryptedText from '@/components/animations/EncryptedText';
 import { revealOnLoad } from '@/components/animations/Reveal';
 import { DownloadIcon } from '@/components/animate-ui/icons/download';
+import { LinkIcon } from '@/components/animate-ui/icons/link';
 import { BriefcaseBusinessIcon } from '@/components/ui/briefcase-business';
 import { SendIcon } from '@/components/ui/send';
 import IconButton from '@/components/ui/IconButton';
-import { ResumeButton } from '@/components/resume';
+import IconLink from '@/components/ui/IconLink';
+import { RESUME_CV_PATH, RESUME_VIEW_PATH } from '@/config/resume';
 import { scrollToSection } from '@/lib/scroll';
 import HeroPortrait from './HeroPortrait';
 import type { AvatarAssets } from './avatar/config';
@@ -31,7 +33,8 @@ export default function HeroSection({ heroAvatar }: { heroAvatar?: AvatarAssets 
       <div className="hero-actions" {...revealOnLoad(3)}>
         <IconButton className="primary" icon={BriefcaseBusinessIcon} onClick={() => scrollToSection('Work')}>Explore work</IconButton>
         <IconButton icon={SendIcon} onClick={() => scrollToSection('Contact')}>Let&apos;s talk</IconButton>
-        <ResumeButton icon={DownloadIcon}>Resume</ResumeButton>
+        <IconLink href={RESUME_VIEW_PATH} target="_blank" rel="noopener noreferrer" icon={LinkIcon}>View Resume</IconLink>
+        <IconLink href={RESUME_CV_PATH} icon={DownloadIcon}>Download CV</IconLink>
       </div>
       <button className="scroll-mark" {...revealOnLoad(4)} onClick={() => scrollToSection('About')} aria-label="Scroll to about">⌄</button>
     </section>

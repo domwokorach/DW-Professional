@@ -1,6 +1,6 @@
 export const SITE_URL = 'https://www.dominicwokorach.me/en-gb';
 export const CONTACT_URL = `${SITE_URL}#contact`;
-export const RESUME_URL = `${SITE_URL}#about`;
+export const RESUME_URL = 'https://drive.google.com/file/d/1YWKRLMAINetV9M3bRRHIk8Z7tphtbTXu/view?usp=sharing';
 
 // Absolute production addresses encoded in the Developer ID QR codes (same paths as src/config/portfolio-access.ts).
 // A phone scanning the card is away from the app, so these cannot be relative or point at localhost.

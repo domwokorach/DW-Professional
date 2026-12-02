@@ -9,14 +9,15 @@ const req = (headers: Record<string, string | undefined> = {}) =>
     headers: Object.fromEntries(Object.entries(headers).filter(([, v]) => v !== undefined) as [string, string][]),
   });
 
-const origVercel = process.env.VERCEL;
-const origTrust = process.env.TRUST_PROXY_HEADERS;
-const origNodeEnv = process.env.NODE_ENV;
+const env = process.env as Record<string, string | undefined>;
+const origVercel = env.VERCEL;
+const origTrust = env.TRUST_PROXY_HEADERS;
+const origNodeEnv = env.NODE_ENV;
 
 afterEach(() => {
-  process.env.VERCEL = origVercel;
-  process.env.TRUST_PROXY_HEADERS = origTrust;
-  process.env.NODE_ENV = origNodeEnv;
+  env.VERCEL = origVercel;
+  env.TRUST_PROXY_HEADERS = origTrust;
+  env.NODE_ENV = origNodeEnv;
 });
 
 describe('clientIp', () => {
@@ -182,7 +183,7 @@ describe('trustedClientIp', () => {
     delete process.env.TRUST_PROXY_HEADERS;
   });
   test('returns null when environment is not trusted', () => {
-    process.env.NODE_ENV = 'test';
+    env.NODE_ENV = 'test';
     delete process.env.VERCEL;
     delete process.env.TRUST_PROXY_HEADERS;
     assert.equal(trustedClientIp(req({ 'x-real-ip': '1.2.3.4' })), null);
@@ -197,9 +198,9 @@ describe('trustedClientIp', () => {
     assert.equal(trustedClientIp(req({ 'x-real-ip': '10.0.0.1' })), '10.0.0.1');
   });
   test('returns IP when NODE_ENV=development', () => {
-    delete process.env.VERCEL;
-    delete process.env.TRUST_PROXY_HEADERS;
-    process.env.NODE_ENV = 'development';
+    delete env.VERCEL;
+    delete env.TRUST_PROXY_HEADERS;
+    env.NODE_ENV = 'development';
     assert.equal(trustedClientIp(req({ 'x-forwarded-for': '192.168.1.1' })), '192.168.1.1');
   });
   test('returns null when IP format is invalid', () => {
