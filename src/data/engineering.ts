@@ -60,10 +60,8 @@ export interface PipelineTool {
 export const pipelineTools: PipelineTool[] = [
   { tool: 'ESLint', purpose: 'Static analysis and code quality', reportingSource: 'GitHub Actions' },
   { tool: 'TypeScript', purpose: 'Type checking', reportingSource: 'GitHub Actions' },
-  { tool: 'Node.js', purpose: 'Unit, integration and component testing', reportingSource: 'GitHub Actions' },
-  { tool: 'Playwright', purpose: 'Browser, end-to-end and responsive testing', reportingSource: 'GitHub Actions' },
-  { tool: 'axe-core', purpose: 'Automated accessibility testing', reportingSource: 'GitHub Actions' },
+  { tool: 'Node.js test runner', purpose: 'Unit, integration and component testing', reportingSource: 'GitHub Actions' },
   { tool: 'CodeQL', purpose: 'Security and code-scanning analysis', reportingSource: 'GitHub Actions' },
   { tool: 'SonarQube', purpose: 'Code quality and quality-gate analysis', reportingSource: 'GitHub Actions' },
-  { tool: 'Lighthouse', purpose: 'Performance and production readiness', reportingSource: 'GitHub Actions' },
+  { tool: 'Lighthouse CI', purpose: 'Mobile and desktop performance and accessibility audits', reportingSource: 'GitHub Actions' },
 ];

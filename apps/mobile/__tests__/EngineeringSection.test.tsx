@@ -118,8 +118,6 @@ const status: EngineeringStatus = {
       { key: 'skipped', label: 'Skipped', value: '2' },
       { key: 'lines', label: 'Lines', value: '71.2%' },
     ]),
-    tool('playwright', 'Playwright'),
-    tool('axe', 'axe-core'),
     tool('codeql', 'CodeQL'),
     tool('sonar', 'SonarQube'),
     tool('lighthouse', 'Lighthouse CI'),

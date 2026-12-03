@@ -62,7 +62,13 @@ export async function setupDom(url = 'https://www.dominicwokorach.me/') {
   define('IS_REACT_ACT_ENVIRONMENT', true);
 
   const rtl = await import('@testing-library/react');
-  return { ...rtl, dom, nav, close: () => { rtl.cleanup(); win.close(); } };
+  return {
+    ...rtl,
+    screen: rtl.within(win.document.body),
+    dom,
+    nav,
+    close: () => { rtl.cleanup(); win.close(); },
+  };
 }
 
 /** Replaces fetch with a handler and records the calls. */

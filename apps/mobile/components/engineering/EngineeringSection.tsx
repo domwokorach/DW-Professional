@@ -11,21 +11,17 @@ import { Body, H2, SectionTag } from '~/components/ui';
 const toolIds: Record<string, ToolId> = {
   ESLint: 'eslint',
   TypeScript: 'typescript',
-  'Node.js': 'unit',
-  Playwright: 'playwright',
-  'axe-core': 'axe',
+  'Node.js test runner': 'unit',
   CodeQL: 'codeql',
   SonarQube: 'sonar',
-  Lighthouse: 'lighthouse',
+  'Lighthouse CI': 'lighthouse',
 };
 
 const coverageKeys = new Set(['statements', 'branches', 'functions', 'lines']);
 const workflowRows: { key: WorkflowKey; title: string }[] = [
   { key: 'ci', title: 'Continuous Integration' },
-  { key: 'accessibility', title: 'Accessibility Audit' },
   { key: 'security', title: 'Security & Dependency Audit' },
   { key: 'codeql', title: 'CodeQL Analysis' },
-  { key: 'deployment', title: 'Deployment Verification' },
   { key: 'lighthouse', title: 'Lighthouse CI' },
   { key: 'sonar', title: 'SonarQube' },
 ];

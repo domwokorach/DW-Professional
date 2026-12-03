@@ -11,10 +11,10 @@ import { Counter, Ring } from './JenkinsEvidence';
 
 const WORKFLOWS: { key: WorkflowKey; title: string; summary: string }[] = [
   { key: 'ci', title: 'CI', summary: 'Lint, type checks, tests, browser tests, production build, Expo bundles and the design-token build.' },
-  { key: 'accessibility', title: 'Accessibility', summary: 'Standalone axe-core audit of the live site, separate from the axe checks that run inside CI.' },
   { key: 'security', title: 'Security', summary: 'Dependency audit, repository hygiene and dependency review.' },
   { key: 'codeql', title: 'CodeQL', summary: 'Static analysis of JavaScript and TypeScript. A passing run is not proof that no vulnerabilities exist.' },
-  { key: 'deployment', title: 'Deployment verification', summary: 'Smoke tests against the deployed site after Vercel reports a successful production deployment.' },
+  { key: 'lighthouse', title: 'Lighthouse CI', summary: 'Mobile and desktop performance and accessibility audits.' },
+  { key: 'sonar', title: 'SonarQube', summary: 'Code quality analysis and quality-gate result.' },
 ];
 
 const METRICS = ['lines', 'branches', 'functions', 'statements'] as const;
@@ -113,7 +113,6 @@ export default function ActionsEvidence({ status, stale, thresholds }: { status:
   const report = selectTestReport(status);
   const overall = report ? testBreakdown(report.tests) : null;
   const passing = actions ? Object.values(actions.workflows).filter((w) => w?.check.state === 'passed').length : 0;
-  const axeInCi = actions?.workflows.ci?.checks.find((c) => c.id === 'browser') ?? null;
   const h = (text: string) => <Text accessibilityRole="header" style={{ marginTop: 18, fontFamily: mono, fontSize: 11.5, letterSpacing: 2, textTransform: 'uppercase', color: t.text2 }}>{text}</Text>;
   const fact = (term: string, value: string) => (
     <View key={term} accessible accessibilityLabel={`${term}: ${value}`} style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: t.line }}>
@@ -140,9 +139,7 @@ export default function ActionsEvidence({ status, stale, thresholds }: { status:
 
       {h('GitHub Actions workflows')}
       {WORKFLOWS.map((w) => (
-        <WorkflowRow key={w.key} w={w} evidence={actions?.workflows[w.key] ?? null}>
-          {w.key === 'accessibility' && axeInCi ? <Text maxFontSizeMultiplier={maxScale.body} style={{ fontSize: 13, lineHeight: 19, color: t.text2 }}>Also inside CI, separately: {axeInCi.label} · {STATUS_LABELS[axeInCi.state]}.</Text> : null}
-        </WorkflowRow>
+        <WorkflowRow key={w.key} w={w} evidence={actions?.workflows[w.key] ?? null} />
       ))}
 
       {h('Automated testing')}
