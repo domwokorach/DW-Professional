@@ -97,7 +97,7 @@ export interface CommitComparison {
 }
 
 /**
- * Side-by-side commit comparison shared by the website and the Expo app: latest master, latest branch, the commit Jenkins
+ * Side-by-side commit comparison for the website: latest master, latest branch, the commit Jenkins
  * tested and the commit production runs. Ancestry is not published, so commits are compared, not drawn as an invented graph.
  */
 export function commitComparison(report: JenkinsReport, prov: Provenance | null | undefined, now = Date.now()): CommitComparison {

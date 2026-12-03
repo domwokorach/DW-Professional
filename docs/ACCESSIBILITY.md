@@ -37,7 +37,7 @@ The same suite runs weekly against production (`accessibility.yml`).
   documented exception. Fix: enlarge the hit area or provide an alternative control.
 - 64 ESLint warnings remain (breakdown in docs/TESTING.md); none is a jsx-a11y error.
 - Not yet covered by automation: screen-reader announcement quality, 200% zoom / 400% reflow (SC 1.4.4, 1.4.10),
-  text-spacing overrides (SC 1.4.12), the admin area and the Expo app.
+  text-spacing overrides (SC 1.4.12) and the admin area.
 
 ## Manual testing (VoiceOver, TalkBack)
 

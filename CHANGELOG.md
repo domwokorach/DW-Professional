@@ -13,6 +13,14 @@ part of that draft release. The deployed production build is `d850e53`
 (`master`, merge of #31). Work that exists only on a branch or open pull request
 is listed separately under "Not yet on master".
 
+### Removed
+
+- Retired the companion application workspace and its app-specific dependencies,
+  configuration, tests and pipeline stages. Responsive browser emulation remains
+  for the website.
+- Removed the separate c8 test-runner and coverage summary card from the live
+  engineering dashboard. CI coverage generation and Jenkins test evidence remain.
+
 ### Added
 
 - Live engineering status redesigned as a compact summary plus eight tool cards (ESLint,
@@ -22,8 +30,7 @@ is listed separately under "Not yet on master".
   Passed is never inferred from a workflow conclusion, older commits are Stale, and missing
   data reads Not published, Not run, Not configured or Unavailable. The previous workflow cards
   and "Latest evidence" group are removed; Jenkins evidence is kept. New `lighthouse.yml`
-  workflow, `scripts/ci/tool-evidence.mjs` and `/api/engineering/status` `tools` field. The Expo
-  app's native card list is not yet ported (recorded in `apps/mobile/README.md`).
+  workflow, `scripts/ci/tool-evidence.mjs` and `/api/engineering/status` `tools` field.
 - Live engineering status now reports GitHub Actions as the primary public source:
   CI, Accessibility, Security, CodeQL and Deployment verification cards built from
   each workflow's real jobs and steps, master's HEAD read independently of any run
@@ -32,8 +39,7 @@ is listed separately under "Not yet on master".
   (lines, branches, functions, statements) with thresholds read from `.c8rc.json`.
   `/api/engineering/status` gains independently attributed `actions` and `sources`
   fields; Jenkins moves to its own collapsible section and is never merged with
-  GitHub Actions counts. The Expo app (native and web) uses the same shared model,
-  and `scripts/report-summary.mjs` now also publishes statements coverage.
+  GitHub Actions counts. `scripts/report-summary.mjs` now also publishes statements coverage.
 - Report-only `Content-Security-Policy-Report-Only` header with a `/api/csp-report`
   endpoint (reports are scrubbed of query strings) and a
   `/.well-known/security.txt` endpoint (both verified live on 2026-12-01).
@@ -52,14 +58,14 @@ is listed separately under "Not yet on master".
 - README: live GitHub Actions badges, a GitHub Actions CI/CD section with workflow
   reference, pipeline diagram, run evidence and release verification, plus archived
   run summaries under `docs/evidence/github-actions/`.
-- Browser-testing Jenkins stages (Playwright matrix, responsive, axe, visual,
-  Lighthouse) and Expo export validation in the `Jenkinsfile`.
+- Browser-testing Jenkins stages (Playwright matrix, responsive, axe, visual and
+  Lighthouse) in the `Jenkinsfile`.
 
 ### Changed
 
 - Live engineering status shows seven tool cards: the SonarQube "Code quality / Not configured" card and its
   SonarQube Cloud lookup are removed. `sonar.yml` and `sonar-project.properties` are unchanged.
-- Engineering dashboard: the commit comparison (latest master, branch, Jenkins-tested and deployed commits) is one shared function, `commitComparison` in `src/lib/engineering/format.ts`, used by the website and the Expo app. The Expo app now shows commit provenance and the longest pipeline stages, derived from the same published data as the website.
+- Engineering dashboard: the commit comparison (latest master, branch, Jenkins-tested and deployed commits) is one shared function, `commitComparison` in `src/lib/engineering/format.ts`, used by the website.
 - Prisma CLI kept on 7.x to match `@prisma/client`; ESLint plugin dependency kept
   on `minimatch` 3.
 - Documentation overhaul: `AGENTS.md` is now the shared agent rulebook,
@@ -76,11 +82,7 @@ is listed separately under "Not yet on master".
 - CI: test fixtures no longer use an AWS-key-shaped placeholder, so the repository hygiene scan passes without being weakened.
 - Deployment verification: the Vercel automation bypass header is sent only to this project's own deployment hosts, with traces and video off, and the reports are scanned for the secret before upload.
 - End-to-end specs: the reveal and education specs match the merged timeline, marquee and education data.
-- Expo Go on iOS no longer crashes on launch: web-only modules are kept out of
-  native bundles (`761b742`).
 - HSTS override removed so Vercel's `Strict-Transport-Security` applies (#22).
-- Engineering status accuracy, an Expo asset path and accessibility and test
-  stability findings from an internal audit (`6d19bae`).
 
 ### Security
 
@@ -121,9 +123,9 @@ Nothing from `feature/projects-3d-marquee`: this merge brings it to `master`. Op
 ## [1.1.0-rc.1] — 2026-11-29
 
 Release candidate for the first minor release after `v1.0.0`. It covers 306 commits
-and 699 changed files, and introduces the Expo companion application, a shared
-design-token package, an Engineering status section, automated test and CI/CD
-infrastructure, and a substantially rebuilt portfolio front end.
+and 699 changed files, and introduces a shared design-token package, an Engineering
+status section, automated test and CI/CD infrastructure, and a substantially rebuilt
+portfolio front end.
 
 Target commit: [`cd054cb`](https://github.com/domwokorach/DW-Professional/commit/cd054cb1b8ad0550a2f01d2c313ca40f6aff2c85) on `master`.
 
@@ -137,8 +139,6 @@ Target commit: [`cd054cb`](https://github.com/domwokorach/DW-Professional/commit
 
 ### Added
 
-- **Expo companion application** for iOS and Android via Expo Go, sharing content
-  and design tokens with the website, plus an Expo web export target (#12).
 - **`@domwokorach/dw-professional-design-tokens`** package generated from the
   canonical CSS source, with motion, radius and z-index tokens and a
   champagne-gold accent shared between web and mobile.
@@ -146,7 +146,7 @@ Target commit: [`cd054cb`](https://github.com/domwokorach/DW-Professional/commit
   (`/api/engineering/status`) reporting the latest commit, GitHub Actions, Vercel
   deployment and Jenkins state, test and coverage reports, last successful build
   and explicit stale-result detection (#15).
-- **GitHub contributions calendar** for the website and the Expo application,
+- **GitHub contributions calendar** for the website,
   backed by `/api/github/contributions`, with per-year selection, statistics,
   a legend and a loading skeleton.
 - **Employer History** content from the CV, with an active timeline highlight,
@@ -155,9 +155,9 @@ Target commit: [`cd054cb`](https://github.com/domwokorach/DW-Professional/commit
   JUnit output, c8 coverage with enforced thresholds measured over all of
   `src/**`, and Playwright projects for end-to-end, mobile, accessibility
   (axe-core) and post-deployment smoke testing.
-- **Declarative Jenkins pipeline** (`Jenkinsfile`) running linting, web and Expo
-  type-checking, a dependency audit, test suites, coverage, a Next.js production
-  build, Playwright and axe runs, the Expo web export and the design-token build.
+- **Declarative Jenkins pipeline** (`Jenkinsfile`) running linting, type-checking,
+  a dependency audit, test suites, coverage, a Next.js production build, Playwright
+  and axe runs, and the design-token build.
 - **Security and supply-chain configuration**: Dependabot for npm and GitHub
   Actions, CodeQL analysis, a blocking
   `npm audit --omit=dev --audit-level=critical` gate, `npm audit signatures`,
@@ -225,10 +225,6 @@ Target commit: [`cd054cb`](https://github.com/domwokorach/DW-Professional/commit
   response header of `/api/engineering/status`. The route sets it, but Vercel's
   CDN consumes the directive and returns `cache-control: public`, so the
   assertion fails against any CDN-fronted URL.
-- **Six production dependency vulnerabilities remain** (3 high, 3 moderate):
-  `effect` via `@prisma/config` via `prisma`, and `expo`, `@expo/fingerprint` and
-  `minimatch`. Both fixes offered are breaking downgrades. See the "Known issues
-  and gaps" section of `SECURITY.md`.
 - **Version metadata still reads 1.0.1** in `package.json`,
   `packages/design-tokens/package.json` and `README.md`. These must be raised to
   `1.1.0` and merged before a stable `v1.1.0` is tagged.

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, test } from 'node:test';
 import { createElement as e } from 'react';
 import { setupDom, stubFetch } from './helpers/dom';
+import type { PublicComment } from '../src/lib/comments';
 
 type Handler = (url: string, init?: RequestInit) => Response | undefined;
 const feedItem = { id: 'c1', fullName: 'Ada Lovelace', company: 'Analytical Engines', comment: 'Wonderful to work with.', avatarUrl: null, createdAt: '2026-05-01T10:00:00.000Z', isVerified: true, isItalic: false };
@@ -177,7 +178,7 @@ describe('CommentsCarousel', () => {
   let dom: Awaited<ReturnType<typeof setupDom>>;
   let Carousel: typeof import('../src/components/comments/CommentsCarousel').default;
 
-  const item = (id: string, comment = 'Great work.') => ({
+  const item = (id: string, comment = 'Great work.'): PublicComment => ({
     id, fullName: 'Grace Hopper', company: 'US Navy', comment,
     avatarUrl: null, createdAt: '2026-06-01T12:00:00.000Z', isVerified: false, isItalic: false,
   });
@@ -202,10 +203,10 @@ describe('CommentsCarousel', () => {
   });
 
   test('shows navigation controls when there are multiple items', async () => {
-    mount([item('c1'), item('c2', 'Second comment.'), item('c3', 'Third comment.')]);
-    await dom.waitFor(() => assert.ok(dom.screen.queryByRole('button', { name: /previous/i })));
-    assert.ok(dom.screen.queryByRole('button', { name: /next/i }));
-    assert.ok(dom.screen.queryByRole('button', { name: /pause autoplay|resume autoplay/i }));
+    const view = mount([item('c1'), item('c2', 'Second comment.'), item('c3', 'Third comment.')]);
+    await dom.waitFor(() => assert.ok(view.queryByRole('button', { name: /previous/i })));
+    assert.ok(view.queryByRole('button', { name: /next/i }));
+    assert.ok(view.queryByRole('button', { name: /pause autoplay|resume autoplay/i }));
   });
 
   test('renders a verified comment with the verified badge landmark', async () => {
@@ -224,15 +225,15 @@ describe('CommentsCarousel', () => {
   });
 
   test('previous and next buttons navigate between comments', async () => {
-    mount([item('c1', 'First comment.'), item('c2', 'Second comment.'), item('c3', 'Third comment.')]);
-    await dom.waitFor(() => assert.ok(dom.screen.queryByRole('button', { name: /next/i })));
-    dom.fireEvent.click(dom.screen.getByRole('button', { name: /next comment/i }));
+    const view = mount([item('c1', 'First comment.'), item('c2', 'Second comment.'), item('c3', 'Third comment.')]);
+    await dom.waitFor(() => assert.ok(view.queryByRole('button', { name: /next/i })));
+    dom.fireEvent.click(view.getByRole('button', { name: /next comment/i }));
     await dom.waitFor(() => assert.ok(document.querySelectorAll('.cm-slide.is-active').length === 1));
   });
 
   test('keyboard ArrowRight and ArrowLeft navigate the carousel', async () => {
-    mount([item('c1', 'Alpha.'), item('c2', 'Beta.'), item('c3', 'Gamma.')]);
-    await dom.waitFor(() => assert.ok(dom.screen.queryByRole('button', { name: /next/i })));
+    const view = mount([item('c1', 'Alpha.'), item('c2', 'Beta.'), item('c3', 'Gamma.')]);
+    await dom.waitFor(() => assert.ok(view.queryByRole('button', { name: /next/i })));
     const viewport = document.querySelector('.cm-viewport')!;
     dom.fireEvent.keyDown(viewport, { key: 'ArrowRight' });
     await dom.waitFor(() => assert.ok(document.querySelectorAll('.cm-slide').length > 0));
@@ -242,9 +243,9 @@ describe('CommentsCarousel', () => {
   });
 
   test('pause button toggles autoplay label', async () => {
-    mount([item('c1'), item('c2', 'Second.')]);
-    await dom.waitFor(() => assert.ok(dom.screen.queryByRole('button', { name: /pause autoplay|resume autoplay/i })));
-    const btn = dom.screen.getByRole('button', { name: /pause autoplay|resume autoplay/i });
+    const view = mount([item('c1'), item('c2', 'Second.')]);
+    await dom.waitFor(() => assert.ok(view.queryByRole('button', { name: /pause autoplay|resume autoplay/i })));
+    const btn = view.getByRole('button', { name: /pause autoplay|resume autoplay/i });
     const before = btn.getAttribute('aria-label');
     dom.fireEvent.click(btn);
     const after = btn.getAttribute('aria-label');

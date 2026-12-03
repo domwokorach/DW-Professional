@@ -81,8 +81,3 @@ test('the shared viewport rule arrives on a fifth, caps for tall sections, and r
   assert.equal(revealGeometry({ top: -320, height: 300 }, viewport, 0).from, 'above');
   assert.equal(revealGeometry({ top: 820, height: 300 }, viewport, 0).from, 'below');
 });
-
-test('the shared rule is marked as a worklet, so the native app runs it on the UI thread', () => {
-  const source = readFileSync('src/lib/reveal-geometry.ts', 'utf8');
-  assert.equal(source.match(/'worklet';/g)?.length, 2);
-});

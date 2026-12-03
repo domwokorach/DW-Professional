@@ -53,7 +53,6 @@ The `v1.0.0` source remains available at that tag and was published with the MIT
 ## Consistency check (2026-12-01)
 
 - `package.json` and `packages/design-tokens/package.json`: `"license": "SEE LICENSE IN LICENSE.md"`. `packages/design-tokens/LICENSE.md` repeats the proprietary notice.
-- `apps/mobile/package.json` has **no** `license` field. Adding the same value would align it; this has not been done because it is licence metadata.
 - GitHub reports the repository licence as "Other" (`NOASSERTION`), which is expected for a custom licence.
 - Both the MIT file and this notice name the owner differently ("Dominic Wokorach" and "Dominic Wokorach Olanya"). The holder should confirm the intended legal name.
 

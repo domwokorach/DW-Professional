@@ -5,7 +5,7 @@ import { clientIp, createRateLimit } from '@/lib/rate-limit.server';
  * GET /api/engineering/status
  * Live engineering status for the portfolio (latest CI run, last successful build, commit, deployment, test and
  * coverage numbers published by CI, Jenkins when reachable). Read server-side; no credential reaches a client and
- * upstream error details are never returned. Used by the website and the Expo app. Read-only.
+ * upstream error details are never returned. Used by the website. Read-only.
  */
 const rateLimited = createRateLimit({ windowMs: 60 * 1000, max: 30 });
 

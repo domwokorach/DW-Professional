@@ -1,6 +1,6 @@
 /**
- * Live projects shown under the Freelance role's Achievements. Platform-neutral (no DOM, React or React Native) so the
- * website, Expo web and native builds share one list. Screenshots are real captures of the live URLs
+ * Live projects shown under the Freelance role's Achievements. Platform-neutral (no DOM or React) for the website.
+ * Screenshots are real captures of the live URLs
  * (`npm run capture:featured`); a project whose capture is missing renders an honest "preview unavailable" frame.
  */
 

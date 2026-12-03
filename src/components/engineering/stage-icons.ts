@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import {
-  Archive, CodeXml, Database, FileJson, GitBranch, Layers, Package, PackageCheck, Send, ShieldCheck, Smartphone,
-  FlaskConical, Upload, Workflow, Wrench, type LucideIcon,
+  Archive, CodeXml, Database, FileJson, GitBranch, Layers, Package, PackageCheck, Send, ShieldCheck,
+  FlaskConical, Workflow, Wrench, type LucideIcon,
 } from 'lucide-react';
 
 /** Icon per stage label from jenkins-stages.json. Unknown stages fall back to a neutral icon; nothing is hidden. */
@@ -11,12 +11,10 @@ const ICONS: Record<string, LucideIcon> = {
   'Environment validation': ShieldCheck,
   'Dependency installation': Package,
   'Quality gates': Layers,
-  'Web and mobile': CodeXml,
+  'Web quality': CodeXml,
   'Data and security': ShieldCheck,
   'Web type-checking': CodeXml,
   'Next.js build': PackageCheck,
-  'Mobile type-checking': Smartphone,
-  'Expo web export': Upload,
   'Security audit': ShieldCheck,
   'PostgreSQL container': Database,
   'Database migrations': Database,

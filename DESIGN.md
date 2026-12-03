@@ -12,7 +12,7 @@ This document records the visual and interaction rules already implemented by th
 
 ## Source of truth and shared tokens
 
-`src/styles/base.css` is the source of truth. `packages/design-tokens` (`@domwokorach/dw-professional-design-tokens`, built by `npm run package:build` into `dist/tokens.css`) and `apps/mobile/theme` mirror its colour, motion, radius and z-index tokens so that Next.js, Expo Web, iOS and Android share one palette. Styling is **plain CSS per section**; there is no Tailwind.
+`src/styles/base.css` is the source of truth. `packages/design-tokens` (`@domwokorach/dw-professional-design-tokens`, built by `npm run package:build` into `dist/tokens.css`) packages its colour, motion, radius and z-index tokens for reuse. Styling is **plain CSS per section**; there is no Tailwind.
 
 Mode-independent tokens (all in `base.css`):
 
@@ -134,7 +134,7 @@ Add a breakpoint only when content demonstrates a layout failure. Prefer extendi
 
 ## Animation and motion
 
-Verified library use (2026-12-01): **Motion** (`motion` 14, imported in dozens of web components) for entrance, scroll-triggered, slide-in/slide-out and spring transitions; `@react-spring/web` in two files; **Base UI** (`@base-ui/react`) in the combobox and progress primitives; `three` with `@react-three/fiber` for 3D scenes; plain CSS and SVG animation elsewhere. In the Expo app **React Native Reanimated 4.7** drives native animation (23 files). Aceternity UI, Animate UI, Magic UI, shadcn/ui and similar sources are adapted by hand, not installed as packages.
+Verified library use (2026-12-01): **Motion** (`motion` 14, imported in dozens of web components) for entrance, scroll-triggered, slide-in/slide-out and spring transitions; `@react-spring/web` in two files; **Base UI** (`@base-ui/react`) in the combobox and progress primitives; `three` with `@react-three/fiber` for 3D scenes; plain CSS and SVG animation elsewhere. Aceternity UI, Animate UI, Magic UI, shadcn/ui and similar sources are adapted by hand, not installed as packages.
 
 Timing follows the motion tokens: micro 140ms, control 200ms, base 280ms, reveal 480ms, cinematic 800ms. Spring transitions are reserved for interactive elements (cards, toggles, the hero head). Scroll-triggered reveals run once. Career-timeline entries slide in and out in the direction of scroll, with shorter travel at tablet widths. SVG animation (pipeline graph, coverage chart, stage icons) components reference reduced-motion handling (the engineering charts, pipeline graph and status cards each do).
 
@@ -189,7 +189,7 @@ Status as of 2026-12-01. "Branch only" means present on `feature/projects-3d-mar
 
 | Pattern | Location | Status |
 |---|---|---|
-| Hero with head-following character | `src/components/hero`, `apps/mobile/components/hero` | Implemented (mouse on web, touch on mobile) |
+| Hero with head-following character | `src/components/hero` | Implemented (mouse and touch input) |
 | Developer profile / Developer ID card | `src/components/developer-id` | Implemented; simplified flip card on mobile |
 | Professional Journey and Employer History | `src/components/experience` | Implemented |
 | Education and qualifications | `src/components/education` | Implemented; qualification-progression preview is branch only |
@@ -200,7 +200,7 @@ Status as of 2026-12-01. "Branch only" means present on `feature/projects-3d-mar
 | GitHub contribution calendar | `src/components/github` | Implemented; needs `GITHUB_TOKEN` |
 | Company autocomplete (combobox) | `src/components/contact/CompanyField.tsx`, `src/components/ui/motion/combobox.tsx` | Implemented; behaviour update branch only |
 | Contact, comment and résumé forms | `src/components/contact`, `comments`, `resume` | Implemented |
-| Mobile navigation | `src/components/layout`, `apps/mobile/components/portfolio` | Implemented |
+| Responsive navigation | `src/components/layout` | Implemented |
 | Dialogs and drawers | `ExpandedProjectDialog`, `ResumeDialog`, `ScanConfirmation` | Implemented; no component named or styled as a drawer was found |
 
 ## Accessibility and animation evidence

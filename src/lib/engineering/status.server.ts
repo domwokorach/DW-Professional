@@ -7,7 +7,7 @@ import { DEFAULT_BRANCH, REPO_NAME, REPO_OWNER, REPO_URL } from './types';
 import type { ActionsEvidence, Check, CommitRef, CoverageThresholds, EngineeringStatus, JenkinsReport, Provenance, TestReport, WorkflowEvidence, WorkflowKey } from './types';
 
 // Server-only. GITHUB_TOKEN (optional, raises the rate limit) and the Jenkins credentials are read here and nowhere
-// else, so they never reach a browser bundle, the Expo app, the HTML or a log line. Everything is read-only.
+// else, so they never reach a browser bundle, the HTML or a log line. Everything is read-only.
 const API = 'https://api.github.com';
 const TIMEOUT_MS = 5000;
 /** Status changes on pushes and runs; five minutes keeps us far below GitHub's unauthenticated limit. */

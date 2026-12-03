@@ -1,6 +1,6 @@
 /**
  * Approved professional profile. The single source for the About copy, site and social metadata, JSON-LD,
- * the native app and the GitHub bio, so wording is never maintained in more than one place.
+ * the GitHub bio, so wording is never maintained in more than one place.
  */
 export const profile = {
   name: 'Dominic Wokorach Olanya',

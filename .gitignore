@@ -52,11 +52,6 @@ uploads/
 *.sqlite
 *.db
 
-# Expo app
-apps/mobile/dist/
-apps/mobile/.expo/
-apps/mobile/.expo/
-apps/mobile/expo-env.d.ts
 
 # Test, coverage and browser-test output (generated)
 reports/

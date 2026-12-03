@@ -1,4 +1,4 @@
-// Server-only: GITHUB_TOKEN is read here and nowhere else, so it never reaches a browser bundle, the Expo app, the
+// Server-only: GITHUB_TOKEN is read here and nowhere else, so it never reaches a browser bundle or the
 // HTML or a log line. Uses GitHub's official GraphQL API (user → contributionsCollection → contributionCalendar);
 // nothing is scraped and no third-party contribution API is involved.
 import { GITHUB_LOGIN, GITHUB_PROFILE_URL } from './types';

@@ -16,7 +16,8 @@ const origNodeEnv = process.env.NODE_ENV;
 afterEach(() => {
   process.env.VERCEL = origVercel;
   process.env.TRUST_PROXY_HEADERS = origTrust;
-  process.env.NODE_ENV = origNodeEnv;
+  if (origNodeEnv === undefined) Reflect.deleteProperty(process.env, 'NODE_ENV');
+  else Object.assign(process.env, { NODE_ENV: origNodeEnv });
 });
 
 describe('clientIp', () => {
@@ -182,7 +183,7 @@ describe('trustedClientIp', () => {
     delete process.env.TRUST_PROXY_HEADERS;
   });
   test('returns null when environment is not trusted', () => {
-    process.env.NODE_ENV = 'test';
+    Object.assign(process.env, { NODE_ENV: 'test' });
     delete process.env.VERCEL;
     delete process.env.TRUST_PROXY_HEADERS;
     assert.equal(trustedClientIp(req({ 'x-real-ip': '1.2.3.4' })), null);
@@ -199,7 +200,7 @@ describe('trustedClientIp', () => {
   test('returns IP when NODE_ENV=development', () => {
     delete process.env.VERCEL;
     delete process.env.TRUST_PROXY_HEADERS;
-    process.env.NODE_ENV = 'development';
+    Object.assign(process.env, { NODE_ENV: 'development' });
     assert.equal(trustedClientIp(req({ 'x-forwarded-for': '192.168.1.1' })), '192.168.1.1');
   });
   test('returns null when IP format is invalid', () => {

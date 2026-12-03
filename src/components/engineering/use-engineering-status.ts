@@ -27,7 +27,7 @@ const fetchStatus = (origin: string, signal: AbortSignal) =>
     .then((res) => (res.ok ? (res.json() as Promise<EngineeringStatus>) : Promise.reject(new Error('status'))));
 
 /**
- * Reads the server-side status route. `origin` is '' on the website and the site origin in the Expo web build.
+ * Reads the server-side status route from the website origin.
  * A failed manual refresh keeps the last good answer on screen rather than blanking the dashboard.
  */
 export function useEngineeringStatus(origin = ''): EngineeringStatusHook {
@@ -39,7 +39,7 @@ export function useEngineeringStatus(origin = ''): EngineeringStatusHook {
 
   const [refreshFailed, setRefreshFailed] = useState(false);
 
-  // Name check rather than `instanceof DOMException`: the Expo native runtime has no DOMException.
+  // Name check rather than `instanceof DOMException` keeps the check portable across browser runtimes.
   const aborted = (error: unknown) => (error as { name?: string } | null)?.name === 'AbortError';
 
   useEffect(() => {

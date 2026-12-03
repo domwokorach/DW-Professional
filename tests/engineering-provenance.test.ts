@@ -170,7 +170,7 @@ describe('automated testing status', () => {
   });
 });
 
-describe('commit comparison shared by the website and the Expo app', () => {
+describe('commit comparison shown by the website', () => {
   const ref = (sha: string) => ({ sha, shortSha: sha.slice(0, 7), url: `https://example.test/${sha}` });
   const A = 'a'.repeat(40);
   const B = 'b'.repeat(40);
