@@ -226,7 +226,9 @@ Verified against the controller on 2026-12-01:
 
 ## Live engineering status — reporting architecture
 
-The Engineering section reads one server-side endpoint, `GET /api/engineering/status`, and renders three independently attributed sources. **GitHub Actions is the primary public reporting source**; Jenkins CI/CD is a separate, secondary integration and Vercel reports the deployment.
+The Engineering section reads `GET /api/engineering/status` for GitHub Actions, Jenkins CI/CD and Vercel evidence. **GitHub Actions is the primary public reporting source.**
+
+The Google PageSpeed Insights panel reads `GET /api/engineering/pagespeed` when opened and on Refresh. Google runs mobile and desktop Lighthouse lab analyses of `https://www.dominicwokorach.me/en-gb`, separately from the GitHub Lighthouse CI workflow. Enable the PageSpeed Insights API in Google Cloud, restrict a key to that API, and save it as the server-only `PAGESPEED_API_KEY` secret in Vercel Production (and Preview if needed) before deployment. The endpoint reuses successful results for one hour per server instance, coalesces concurrent requests and waits five minutes between attempts after a failure. Refresh respects these windows. The public route allows six requests per minute per address per instance. Configure a Google Cloud quota for a project-wide cap.
 
 | Source | What it supplies | How it is read |
 |---|---|---|

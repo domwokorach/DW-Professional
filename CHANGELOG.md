@@ -18,11 +18,13 @@ is listed separately under "Not yet on master".
 - Retired the companion application workspace and its app-specific dependencies,
   configuration, tests and pipeline stages. Responsive browser emulation remains
   for the website.
+
 - Removed the separate c8 test-runner and coverage summary card from the live
   engineering dashboard. CI coverage generation and Jenkins test evidence remain.
 
 ### Added
 
+- Added a Google PageSpeed Insights panel to Live Engineering Status with separate mobile and desktop lab results for the production site.
 - Live engineering status redesigned as a compact summary plus eight tool cards (ESLint,
   TypeScript, Node.js test runner, Playwright, axe-core, CodeQL, SonarQube, Lighthouse CI).
   Each card reads its own evidence (job step, `engineering/*` commit status, SonarQube Cloud,
