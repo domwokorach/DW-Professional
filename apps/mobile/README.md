@@ -65,7 +65,7 @@ Platforms: iOS, Android and web (`react-native-web`). The app has no `babel.conf
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `EXPO_PUBLIC_API_ORIGIN` | Origin of the website API used by the GitHub and Engineering sections (the Engineering section renders the same GitHub Actions, Jenkins and Vercel evidence as the website, via `components/engineering/ActionsEvidence.tsx` and `JenkinsEvidence.tsx`) | `https://www.dominicwokorach.me` |
+| `EXPO_PUBLIC_API_ORIGIN` | Origin of the website API used by the GitHub and Engineering sections. Engineering results are read server-side from GitHub Actions; production deployment evidence remains separate | `https://www.dominicwokorach.me` |
 | `EXPO_PUBLIC_SITE_URL` | Base URL the Expo Web link shim (`web/shims/next-link.tsx`) uses for site links | `https://www.dominicwokorach.me` |
 | `EXPO_PUBLIC_BISECT` | Launch-crash bisection (below) | unset |
 
@@ -147,7 +147,7 @@ This is a set of nine pose images, not a 3D model: it does not blend continuousl
 | Résumé verification flow, contact form | Buttons that open the website |
 | Developer ID card (QR/NFC, 3D) | Simplified flip card (`components/developer-id`) |
 | Live 3D avatar (12 MB GLB) | Not included; the layered 2D character is used |
-| Live engineering status: summary and eight tool cards (`tools` in `/api/engineering/status`) | Not yet ported. The Expo app keeps its existing engineering section; the shared model already carries `tools`, so a native card list can read it without API changes |
+| Live engineering reporting: eight tool results, commit attribution, workflow history and coverage | Native list of the eight tool results with status, published metrics, duration, SHA, branch, timestamp and evidence links; Actions-only coverage; manual and 60-second refresh |
 | Light/dark toggle | Follows the system theme (adjustable in `settings.tsx`) |
 
 Expo Go covers everything used here. Anything needing custom native code would require a development build (`npx expo run:ios|android`).

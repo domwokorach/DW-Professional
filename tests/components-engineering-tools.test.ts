@@ -1,35 +1,55 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, test } from 'node:test';
 import { createElement as e } from 'react';
-import { setupDom } from './helpers/dom';
+import { ENGINEERING_STATUS } from './fixtures/engineering-tools';
+import { setupDom, stubFetch } from './helpers/dom';
 
-describe('Engineering CI/CD table', () => {
+describe('GitHub Actions testing and quality table', () => {
   let dom: Awaited<ReturnType<typeof setupDom>>;
   let Cards: typeof import('../src/components/engineering/EngineeringCards').default;
+  let restoreFetch: (() => void) | undefined;
 
   before(async () => {
     dom = await setupDom();
     Cards = (await import('../src/components/engineering/EngineeringCards')).default;
   });
   after(() => dom.close());
-  afterEach(() => dom.cleanup());
+  afterEach(() => {
+    restoreFetch?.();
+    restoreFetch = undefined;
+    dom.cleanup();
+  });
 
-  test('uses the requested three-column table shape', () => {
+  const renderCards = () => {
+    restoreFetch = stubFetch(() => new Response(JSON.stringify(ENGINEERING_STATUS), { status: 200 })).restore;
     dom.render(e(Cards));
-    const table = document.querySelector('table.eng-cicd-table');
+  };
+
+  test('shows the result fields for each of the eight tracked tools', async () => {
+    renderCards();
+    await dom.screen.findByRole('heading', { name: 'Testing and quality tools' });
+
+    const table = document.querySelector('table.eng-actions-table');
     assert.ok(table);
     assert.deepEqual(
       [...table.querySelectorAll('thead th')].map((cell) => cell.textContent),
-      ['Testing tool', 'Purpose', 'Reporting source'],
+      ['Tool', 'Status', 'Test results', 'Coverage', 'Duration', 'Commit', 'Branch', 'Last execution', 'Evidence'],
     );
     assert.equal(table.querySelectorAll('tbody tr').length, 8);
+    assert.match(table.textContent ?? '', /120/);
+    assert.match(table.textContent ?? '', /65 s/);
+    assert.match(table.textContent ?? '', /aaaaaaa/);
+    assert.match(table.textContent ?? '', /master/);
   });
 
-  test('does not render live status, tool cards or redundant navigation', () => {
-    dom.render(e(Cards));
-    assert.equal(document.querySelector('.eng-live'), null);
+  test('shows the manual refresh control and excludes Jenkins reporting', async () => {
+    renderCards();
+    await dom.screen.findByRole('heading', { name: 'Testing and quality tools' });
+
+    assert.ok(dom.screen.getByRole('button', { name: /Refresh GitHub Actions evidence/ }));
+    assert.match(document.body.textContent ?? '', /Reporting source: GitHub Actions/);
+    assert.doesNotMatch(document.body.textContent ?? '', /Jenkins/);
     assert.equal(document.querySelector('.eng-tool'), null);
     assert.equal(document.querySelector('.eng-card'), null);
-    assert.equal(document.querySelector('.eng-actions'), null);
   });
 });

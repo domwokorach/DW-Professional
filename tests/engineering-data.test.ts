@@ -34,7 +34,7 @@ describe('engineering section content', () => {
     }
     assert.equal(repoUrl({ path: 'Jenkinsfile', kind: 'blob' }), 'https://github.com/domwokorach/DW-Professional/blob/master/Jenkinsfile');
     assert.deepEqual(engineeringLinks.map((l) => l.label), [
-      'View GitHub Source Code', 'View CI/CD Pipelines', 'Explore Automated Tests', 'View Jenkins Pipeline', 'View Engineering Documentation',
+      'View GitHub Source Code', 'View CI/CD Pipelines', 'Explore Automated Tests', 'View Engineering Documentation',
     ]);
   });
 });

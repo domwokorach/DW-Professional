@@ -6,7 +6,7 @@ interface WorkflowRun {
   conclusion?: string | null;
   html_url?: string;
   updated_at?: string;
-  run_started_at?: string;
+  run_started_at?: string | null;
 }
 
 /** GitHub Actions run → state. `status` is queued/in_progress/completed; `conclusion` only exists once completed. */

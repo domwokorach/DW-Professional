@@ -27,6 +27,8 @@ const workflows = (over: Partial<Record<WorkflowKey, WorkflowEvidence | null>> =
   security: ev('security', run(3), []),
   codeql: ev('codeql', run(4), [job(41, 'Analyze (javascript-typescript)', [])]),
   deployment: ev('deployment', run(5), [job(51, 'Smoke test', [])]),
+  lighthouse: ev('lighthouse', run(6), [job(61, 'Lighthouse CI', [])]),
+  sonar: ev('sonar', run(7), [job(71, 'SonarQube quality gate', [])]),
   ...over,
 });
 
@@ -48,12 +50,12 @@ const inputs = (over: Partial<ToolInputs> = {}): ToolInputs => ({
 const by = (tools: ToolStatus[]) => Object.fromEntries(tools.map((t) => [t.id, t])) as Record<ToolStatus['id'], ToolStatus>;
 const metric = (t: ToolStatus, key: string) => t.metrics.find((m) => m.key === key)?.value;
 
-describe('six tools, in order', () => {
-  test('buildTools returns exactly the six tools with their own names and categories', () => {
+describe('eight tools, in order', () => {
+  test('buildTools returns exactly the eight tools with their own names and categories', () => {
     const tools = buildTools(inputs());
     assert.deepEqual(tools.map((t) => t.id), TOOL_ORDER);
-    assert.deepEqual(tools.map((t) => t.name), ['ESLint', 'TypeScript', UNIT_FRAMEWORK, 'Playwright', 'axe-core', 'CodeQL']);
-    assert.deepEqual(tools.map((t) => t.category), ['Static analysis', 'Type checking', 'Unit & integration', 'E2E, browser & API', 'Accessibility', 'Security']);
+    assert.deepEqual(tools.map((t) => t.name), ['ESLint', 'TypeScript', UNIT_FRAMEWORK, 'Playwright', 'axe-core', 'CodeQL', 'SonarQube', 'Lighthouse CI']);
+    assert.deepEqual(tools.map((t) => t.category), ['Static analysis', 'Type checking', 'Unit & integration', 'E2E, browser & API', 'Accessibility', 'Security', 'Code quality', 'Performance & accessibility']);
   });
   test('the unit card is named after the framework actually used, never Jest or Vitest', () => {
     const t = by(buildTools(inputs())).unit;
@@ -254,13 +256,13 @@ describe('summary', () => {
     i.statuses[sha('b')] = [st(CONTEXTS.axeProduction, 'pages=10 violations=0 critical=0 serious=0 moderate=0 minor=0 target=www.dominicwokorach.me')];
     return i;
   };
-  test('every tool passing verifies six of six', () => {
+  test('every tool passing verifies eight of eight', () => {
     const s = summariseTools(buildTools(green()));
-    assert.deepEqual([s.verified, s.total, s.state, s.label], [6, 6, 'passed', 'All checks verified']);
+    assert.deepEqual([s.verified, s.total, s.state, s.label], [8, 8, 'passed', 'All checks verified']);
   });
   test('one failing tool makes the overall status Failing and the count excludes it', () => {
     const s = summariseTools(buildTools(inputs()));
-    assert.deepEqual([s.verified, s.state, s.label], [5, 'failed', 'Failing checks']);
+    assert.deepEqual([s.verified, s.state, s.label], [7, 'failed', 'Failing checks']);
   });
   test('stale results verify nothing', () => {
     const codeql = ev('codeql', run(4), [job(41, 'Analyze (javascript-typescript)', [])], ref('c'));
@@ -275,7 +277,7 @@ describe('summary', () => {
     assert.deepEqual([s.state, s.label], ['running', 'Running']);
   });
   test('no evidence at all is Unavailable', () => {
-    const tools = buildTools({ ...green(), workflows: workflows({ ci: null, codeql: null, accessibility: null }) });
+    const tools = buildTools({ ...green(), workflows: workflows({ ci: null, codeql: null, accessibility: null, sonar: null, lighthouse: null }) });
     const s = summariseTools(tools);
     assert.equal(s.state, 'unavailable');
   });

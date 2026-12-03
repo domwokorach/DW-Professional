@@ -1,50 +1,49 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, test } from 'node:test';
 import { createElement as e } from 'react';
-import { setupDom } from './helpers/dom';
+import { ENGINEERING_STATUS } from './fixtures/engineering-tools';
+import { setupDom, stubFetch } from './helpers/dom';
 
 describe('EngineeringSection', () => {
   let dom: Awaited<ReturnType<typeof setupDom>>;
   let Section: typeof import('../src/components/engineering/EngineeringSection').default;
+  let restoreFetch: (() => void) | undefined;
 
   before(async () => {
     dom = await setupDom();
     Section = (await import('../src/components/engineering/EngineeringSection')).default;
   });
   after(() => dom.close());
-  afterEach(() => dom.cleanup());
-
-  test('shows the GitHub Actions and Jenkins table without live dashboard sections', () => {
-    dom.render(e(Section));
-    const text = document.body.textContent ?? '';
-
-    assert.ok(dom.screen.getByRole('heading', { name: /GitHub Actions and Jenkins/ }));
-    assert.match(text, /Automated continuous integration and delivery pipelines/);
-    assert.ok(document.querySelector('table.eng-cicd-table'));
-    assert.match(text, /ESLint/);
-    assert.match(text, /TypeScript/);
-    assert.match(text, /Node\.js/);
-    assert.match(text, /Playwright/);
-    assert.match(text, /axe-core/);
-    assert.match(text, /CodeQL/);
-    assert.match(text, /SonarQube/);
-    assert.match(text, /Lighthouse/);
-    assert.equal(dom.screen.queryByRole('heading', { name: /Live engineering status/i }), null);
-    assert.equal(document.querySelector('.eng-live'), null);
-    assert.equal(document.querySelector('.eng-jenkins-details'), null);
-    assert.equal(document.querySelector('.restgql'), null);
-    assert.equal(document.querySelector('.api-health'), null);
-    assert.equal(document.querySelector('.eng-design-system'), null);
+  afterEach(() => {
+    restoreFetch?.();
+    restoreFetch = undefined;
+    dom.cleanup();
   });
 
-  test('links to GitHub Actions and the Jenkins pipeline securely', () => {
+  const renderSection = () => {
+    restoreFetch = stubFetch(() => new Response(JSON.stringify(ENGINEERING_STATUS), { status: 200 })).restore;
     dom.render(e(Section));
+  };
+
+  test('shows live GitHub Actions results and all eight tool rows', async () => {
+    renderSection();
+    await dom.screen.findByRole('heading', { name: 'Testing and quality tools' });
+
+    const table = document.querySelector('table.eng-actions-table');
+    assert.ok(table);
+    assert.equal(table.querySelectorAll('tbody tr').length, 8);
+    assert.match(document.body.textContent ?? '', /GitHub Actions Reporting/);
+    assert.match(document.body.textContent ?? '', /Reporting source: GitHub Actions/);
+    assert.doesNotMatch(document.body.textContent ?? '', /Jenkins/);
+    assert.ok(dom.screen.getByRole('button', { name: /Refresh GitHub Actions evidence/ }));
+  });
+
+  test('links to GitHub Actions and uses safe external-link attributes', async () => {
+    renderSection();
+    await dom.screen.findByRole('heading', { name: 'Testing and quality tools' });
+
     const links = [...document.querySelectorAll<HTMLAnchorElement>('a.eng-link')];
     assert.ok(links.some((link) => link.textContent?.includes('GitHub Actions')));
-    assert.ok(links.some((link) => link.textContent?.includes('Jenkins pipeline')));
-    for (const link of links) {
-      assert.equal(link.target, '_blank');
-      assert.match(link.rel, /noopener/);
-    }
+    assert.ok(links.every((link) => link.target === '_blank' && /noopener/.test(link.rel)));
   });
 });

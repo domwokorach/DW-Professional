@@ -1,4 +1,4 @@
-// Pure mapping from real evidence to the six tools of the Live engineering status dashboard. No I/O, so it is unit-tested with
+// Pure mapping from real evidence to the eight tools of the Live engineering status dashboard. No I/O, so it is unit-tested with
 // real payload shapes. A tool is Passed only when its own job, step, commit status or API answer says so for the commit shown:
 // the overall workflow conclusion never stands in for an individual tool, and a missing piece reads as unavailable, never as zero.
 import { combineStates } from './actions';
@@ -12,14 +12,14 @@ export interface CodeScanningEvidence { outcome: 'ok' | 'unavailable'; open?: nu
 
 export interface ToolInputs {
   head: CommitRef | null;
-  workflows: Record<WorkflowKey, WorkflowEvidence | null>;
+  workflows: Partial<Record<WorkflowKey, WorkflowEvidence | null>>;
   /** Commit statuses by commit SHA, for the commits the tool results were published on. */
   statuses: Record<string, StatusRecord[]>;
   report: TestReport | null;
   codeScanning: CodeScanningEvidence | null;
 }
 
-export const TOOL_ORDER: ToolId[] = ['eslint', 'typescript', 'unit', 'playwright', 'axe', 'codeql'];
+export const TOOL_ORDER: ToolId[] = ['eslint', 'typescript', 'unit', 'playwright', 'axe', 'codeql', 'sonar', 'lighthouse'];
 
 /** Commit-status contexts CI publishes (see scripts/ci/tool-evidence.mjs). */
 export const CONTEXTS = {
@@ -67,7 +67,7 @@ const metric = (key: string, label: string, value: string | number | null | unde
 });
 
 const blank = (id: ToolId, name: string, category: string): ToolStatus => ({
-  id, name, category, state: 'unavailable', source: 'none', sha: null, shortSha: null, runId: null, jobId: null, executedAt: null, durationMs: null,
+  id, name, category, state: 'unavailable', source: 'none', sha: null, shortSha: null, branch: null, runId: null, jobId: null, executedAt: null, durationMs: null,
   target: null, environment: null, reportUrl: null, jobUrl: null, runUrl: null, metrics: [], items: [], freshness: 'unknown', reason: null, notes: [],
 });
 
@@ -82,6 +82,7 @@ function fromRun(tool: ToolStatus, wf: WorkflowEvidence, row: WorkflowCheck | un
     source: 'github-actions',
     sha: wf.sha,
     shortSha: wf.shortSha,
+    branch: wf.branch,
     runId: runIdOf(wf.runUrl),
     jobId: row?.jobId ?? null,
     executedAt: row?.completedAt ?? row?.startedAt ?? wf.updatedAt,
@@ -142,7 +143,7 @@ function unit(i: ToolInputs): ToolStatus {
       metric('functions', 'Functions', pct(r.coverage.functions), '%'), metric('lines', 'Lines', pct(r.coverage.lines), '%'),
     ];
     if (!sameCommit) tool.notes.push(`These counts were published for ${r.sha.slice(0, 7)}, not for ${ci.shortSha}.`);
-    tool.reportUrl = r.runUrl ?? ci.runUrl;
+    tool.reportUrl = r.artifactUrl ?? r.runUrl ?? ci.runUrl;
   } else {
     tool.metrics = [['total', 'Total tests'], ['passed', 'Passed'], ['failed', 'Failed'], ['skipped', 'Skipped'], ['statements', 'Statements'], ['branches', 'Branches'], ['functions', 'Functions'], ['lines', 'Lines']].map(([k, l]) => metric(k, l, null));
     tool.notes.push('No test and coverage report has been published for this commit.');
@@ -265,7 +266,7 @@ function codeql(i: ToolInputs): ToolStatus {
   const row = wf.checks[0];
   const tool = fromRun(base, wf, row, i.head);
   // The workflow's own verdict carries the stale and blocked rules; the job only supplies the timing and link.
-  tool.state = wf.check.state;
+  tool.state = freshen(wf.check.state, tool.freshness);
   const languages = /\(([^)]+)\)/.exec(row?.jobName ?? '')?.[1]?.split(',').map((l) => l.trim()).filter(Boolean) ?? [];
   const cs = i.codeScanning;
   const critical = cs?.outcome === 'ok' ? cs.critical ?? 0 : null;
@@ -285,7 +286,63 @@ function codeql(i: ToolInputs): ToolStatus {
   return tool;
 }
 
-const BUILDERS: Record<ToolId, (i: ToolInputs) => ToolStatus> = { eslint, typescript, unit, playwright, axe, codeql };
+function sonar(i: ToolInputs): ToolStatus {
+  const base = blank('sonar', 'SonarQube', 'Code quality');
+  const wf = i.workflows.sonar;
+  if (!wf) return noWorkflow(base);
+  const tool = fromRun(base, wf, wf.checks[0], i.head);
+  tool.state = freshen(wf.check.state, tool.freshness);
+  tool.reportUrl = wf.runUrl;
+  tool.reason = wf.check.detail ?? null;
+  tool.notes.push('The SonarQube workflow waits for its own quality gate. Detailed findings remain in the SonarQube analysis, not in GitHub test counts.');
+  return tool;
+}
+
+function lighthouse(i: ToolInputs): ToolStatus {
+  const base = blank('lighthouse', 'Lighthouse CI', 'Performance & accessibility');
+  const wf = i.workflows.lighthouse;
+  if (!wf) return noWorkflow(base);
+  const tool = fromRun(base, wf, wf.checks[0], i.head);
+  const profiles = (['mobile', 'desktop'] as const).map((profile) => {
+    const status = statusFor(i.statuses, wf.sha, `engineering/lighthouse-${profile}`);
+    const values = parsePairs(status?.description);
+    const state: CheckState = status
+      ? status.state === 'success' ? 'passed' : status.state === 'failure' || status.state === 'error' ? 'failed' : status.state === 'pending' ? 'pending' : 'unavailable'
+      : 'unavailable';
+    const suffix = profile === 'mobile' ? 'Mobile' : 'Desktop';
+    const metrics = [
+      metric(`${profile}-performance`, `${suffix} performance`, num(values.perf), '%'),
+      metric(`${profile}-accessibility`, `${suffix} accessibility`, num(values.a11y), '%'),
+      metric(`${profile}-best-practices`, `${suffix} best practices`, num(values.bp), '%'),
+      metric(`${profile}-seo`, `${suffix} SEO`, num(values.seo), '%'),
+      metric(`${profile}-lcp`, `${suffix} LCP`, num(values.lcp), ' ms'),
+      metric(`${profile}-tbt`, `${suffix} TBT`, num(values.tbt), ' ms'),
+      metric(`${profile}-fcp`, `${suffix} FCP`, num(values.fcp), ' ms'),
+      metric(`${profile}-cls`, `${suffix} CLS`, values.cls),
+    ];
+    return {
+      state,
+      metrics,
+      item: {
+        id: profile,
+        label: `${suffix} Lighthouse audit`,
+        state,
+        note: status ? undefined : 'This profile has not published a GitHub commit status.',
+        ...(status?.target_url ? { url: status.target_url } : {}),
+        metrics,
+      } satisfies ToolItem,
+    };
+  });
+  tool.state = combineStates([freshen(wf.check.state, tool.freshness), ...profiles.map((profile) => profile.state).filter((state) => state !== 'unavailable')]);
+  tool.metrics = profiles.flatMap((profile) => profile.metrics);
+  tool.items = profiles.map((profile) => profile.item);
+  tool.reportUrl = wf.reportUrl ?? wf.runUrl;
+  tool.reason = wf.check.detail ?? null;
+  tool.notes.push('Mobile and desktop scores come from Lighthouse reports published by the workflow. Missing profile metrics are shown as not published.');
+  return tool;
+}
+
+const BUILDERS: Record<ToolId, (i: ToolInputs) => ToolStatus> = { eslint, typescript, unit, playwright, axe, codeql, sonar, lighthouse };
 
 /** The six tools, in dashboard order. */
 export const buildTools = (i: ToolInputs): ToolStatus[] => TOOL_ORDER.map((id) => BUILDERS[id](i));

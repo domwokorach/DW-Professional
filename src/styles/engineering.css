@@ -61,6 +61,35 @@
 .eng-cicd-links{max-width:1200px;margin:20px auto 0;display:flex;flex-wrap:wrap;gap:14px}
 @media(max-width:720px){.eng-cicd-table th,.eng-cicd-table td{padding:14px 12px}.eng-cicd-table tbody th{width:auto}.eng-cicd-links{flex-direction:column}}
 
+.eng-actions-table-section{max-width:1200px;margin:clamp(24px,3.4vw,36px) auto 0;padding:clamp(18px,2.6vw,32px);border:1px solid var(--line);border-radius:var(--eng-radius);background:var(--white)}
+.eng-actions-table__header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:16px}
+.eng-actions-table__header h3{margin:0 0 8px;font-family:Georgia,serif;font-size:clamp(24px,2.4vw,30px);font-weight:400;color:var(--ink)}
+.eng-actions-table__header p{max-width:660px;margin:0;color:var(--eng-body);font-size:14px;line-height:1.55}
+.eng-actions-refresh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:var(--radius-pill);background:var(--white);color:var(--ink);font:inherit;cursor:pointer}
+.eng-actions-refresh:disabled{cursor:default;color:var(--eng-muted);opacity:.7}
+.eng-actions-refresh:focus-visible,.eng-actions-table-wrap:focus-visible{outline:var(--focus-ring);outline-offset:3px}
+.eng-actions-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--white);scrollbar-color:var(--gold-ink) var(--cream2);scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.eng-actions-table{width:100%;min-width:1120px;border-collapse:collapse;text-align:left}
+.eng-actions-table caption{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.eng-actions-table th,.eng-actions-table td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.eng-actions-table thead th{font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--eng-muted);background:var(--cream2);white-space:nowrap}
+.eng-actions-table tbody th{min-width:150px;text-align:left;font-size:13px;font-weight:600;color:var(--ink)}
+.eng-actions-table tbody td{font-size:12px;line-height:1.5;color:var(--eng-body)}
+.eng-actions-table tbody tr:last-child th,.eng-actions-table tbody tr:last-child td{border-bottom:0}
+.eng-actions-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--ink) 2%,transparent)}
+.eng-actions-table__name,.eng-actions-table__category{display:block}
+.eng-actions-table__category{margin-top:3px;font-size:11px;font-weight:400;color:var(--eng-muted)}
+.eng-actions-table__metrics{display:grid;gap:3px;margin:0;min-width:112px}
+.eng-actions-table__metrics>div{display:grid;grid-template-columns:auto auto;gap:0 10px}
+.eng-actions-table__metrics dt{color:var(--eng-muted)}
+.eng-actions-table__metrics dd{margin:0;text-align:right;font-family:var(--font-mono);font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.eng-actions-table__missing{font-size:11px;color:var(--eng-muted)}
+.eng-actions-table__links{display:flex;flex-wrap:wrap;gap:4px 10px;min-width:72px}
+.eng-actions-table__source{margin:12px 0 0;font-family:var(--font-mono);font-size:11px;line-height:1.6;color:var(--eng-muted)}
+.eng-actions-notice{margin:0 0 10px;color:var(--eng-muted);font-size:13px;line-height:1.5}
+@media(hover:hover){.eng-actions-refresh:not(:disabled):hover{border-color:var(--gold)}}
+@media(max-width:720px){.eng-actions-table__header{flex-direction:column}.eng-actions-refresh{width:100%}.eng-actions-table-section{padding:16px}.eng-actions-table-wrap{margin-right:-2px}}
+
 .coverage-summary{max-width:1200px;margin:clamp(24px,3.4vw,36px) auto 0;padding:clamp(18px,2.6vw,32px);border:1px solid var(--line);border-radius:var(--eng-radius);background:var(--white)}
 .coverage-summary__header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:20px}
 .coverage-summary__header h3{margin:4px 0 8px;font-family:Georgia,serif;font-size:clamp(25px,2.5vw,32px);font-weight:400;color:var(--ink)}
@@ -509,6 +538,20 @@
 .cicd-expand{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 10px;border:1px solid var(--line);border-radius:var(--radius-pill);background:var(--eng-surface);color:var(--ink);font:inherit;font-size:12px;cursor:pointer;transition:border-color var(--dur-control) ease}
 .cicd-expand:focus-visible{outline:var(--focus-ring);outline-offset:3px}
 @media(hover:hover){.cicd-expand:hover{border-color:var(--gold)}}
+
+/* Recent workflow history keeps prior failures visible without crowding the current run list. */
+.cicd-history{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.cicd-history>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink)}
+.cicd-history>summary:focus-visible{outline:var(--focus-ring);outline-offset:3px;border-radius:6px}
+.cicd-history__wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;scrollbar-color:var(--gold-ink) var(--eng-surface);scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.cicd-history__table{width:100%;min-width:780px;border-collapse:collapse;text-align:left;font-size:12px}
+.cicd-history__table caption{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.cicd-history__table th,.cicd-history__table td{padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:middle}
+.cicd-history__table thead th{font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--eng-muted);background:var(--eng-surface)}
+.cicd-history__table tbody th{text-align:left;font-weight:600;color:var(--ink)}
+.cicd-history__table tbody td{color:var(--eng-body);white-space:nowrap}
+.cicd-history__table tbody tr:last-child th,.cicd-history__table tbody tr:last-child td{border-bottom:0}
+.cicd-history .eng-muted{margin:8px 0;color:var(--eng-muted);font-size:13px}
 
 /* CI/CD step list */
 .cicd-steps{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}

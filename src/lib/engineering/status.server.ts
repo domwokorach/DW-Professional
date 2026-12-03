@@ -5,13 +5,14 @@ import { coverageFromArtifacts, coverageThresholdState, hasCompleteCoverageMetri
 import { WORKFLOWS, workflowEvidence, type JobLike, type RunContext, type RunLike } from './actions';
 import { buildTools, type CodeScanningEvidence, type StatusRecord } from './tools';
 import { DEFAULT_BRANCH, REPO_NAME, REPO_OWNER, REPO_URL } from './types';
-import type { ActionsEvidence, Check, CheckState, CommitRef, CoverageDashboard, CoverageEvidence, CoverageThresholds, EngineeringStatus, JenkinsReport, Provenance, TestReport, WorkflowEvidence, WorkflowKey } from './types';
+import type { ActionsEvidence, Check, CheckState, CommitRef, CoverageDashboard, CoverageEvidence, CoverageThresholds, EngineeringStatus, JenkinsReport, Provenance, TestReport, WorkflowEvidence, WorkflowHistoryItem, WorkflowKey } from './types';
 import { getVercelProductionEvidence } from './vercel.server';
 
 // Server-only. GITHUB_TOKEN (optional, raises the rate limit) and the Jenkins credentials are read here and nowhere
 // else, so they never reach a browser bundle, the Expo app, the HTML or a log line. Everything is read-only.
 const API = 'https://api.github.com';
 const TIMEOUT_MS = 5000;
+export const GITHUB_CACHE_TAG = 'engineering-github-actions';
 /** Authenticated GitHub reads can refresh each minute; anonymous reads stay cached to respect the 60/hour limit. */
 export const REVALIDATE_SECONDS = process.env.GITHUB_TOKEN ? 60 : 300;
 /** CI publishes real report numbers under this commit-status context (see .github/workflows/ci.yml). */
@@ -20,6 +21,8 @@ export const REPORT_CONTEXT = 'engineering/test-report';
 export const COVERAGE_CONTEXT = 'engineering/coverage';
 /** How many recent commits are searched for Jenkins statuses (each costs one GitHub call). */
 const RECENT_COMMITS = 4;
+const WORKFLOW_RUN_PAGE_SIZE = 100;
+const WORKFLOW_HISTORY_PER_WORKFLOW = 5;
 
 /** Jenkins having no build for the commit is a fact about Jenkins, not a global "not configured" verdict. */
 export const JENKINS_NOT_PUBLISHED = 'Jenkins results have not been published for this commit.';
@@ -32,7 +35,7 @@ class Upstream extends Error {}
 async function github<T>(path: string): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'dw-professional-engineering-status' };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const res = await fetch(`${API}${path}`, { headers, signal: AbortSignal.timeout(TIMEOUT_MS), next: { revalidate: REVALIDATE_SECONDS } });
+  const res = await fetch(`${API}${path}`, { headers, signal: AbortSignal.timeout(TIMEOUT_MS), next: { revalidate: REVALIDATE_SECONDS, tags: [GITHUB_CACHE_TAG] } });
   if (res.status === 403 || res.status === 429) {
     const reset = Number(res.headers.get('x-ratelimit-reset'));
     const retryAfter = Number(res.headers.get('retry-after'));
@@ -43,9 +46,7 @@ async function github<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-interface Run {
-  id: number; head_sha: string; status: string | null; conclusion: string | null; html_url: string; updated_at: string;
-  head_branch?: string | null;
+interface Run extends RunLike {
   head_commit?: { message?: string; timestamp?: string } | null;
 }
 
@@ -231,7 +232,7 @@ interface ActionsPart {
 function stateFromStatus(state: string | undefined): CheckState {
   if (state === 'success') return 'passed';
   if (state === 'failure' || state === 'error') return 'failed';
-  if (state === 'pending') return 'running';
+  if (state === 'pending') return 'pending';
   return 'unavailable';
 }
 
@@ -253,7 +254,7 @@ function jenkinsCoverage(report: JenkinsReport | null): CoverageEvidence | null 
   };
 }
 
-function actionsCoverage(run: Run, statuses: { context: string; state?: string; description: string | null; created_at?: string; target_url?: string | null }[]): CoverageEvidence | null {
+function actionsCoverage(run: Run, statuses: StatusRecord[], artifactUrl: string | null): CoverageEvidence | null {
   const coverage = statuses.find((item) => item.context === COVERAGE_CONTEXT);
   const metrics = parseCoverageDescription(coverage?.description);
   if (!coverage || !metrics || !hasCompleteCoverageMetrics(metrics) || !usesConfiguredCoverageThresholds(metrics, THRESHOLDS)) return null;
@@ -268,47 +269,76 @@ function actionsCoverage(run: Run, statuses: { context: string; state?: string; 
     suite: 'Unit, integration and component tests',
     timestamp: coverage.created_at ?? run.updated_at,
     runUrl,
-    reportUrl: runUrl,
+    reportUrl: artifactUrl ?? runUrl,
     metrics,
     coverageState: verifiedCoverageState(metrics, coverage.state),
     testState: stateFromStatus(report?.state),
   };
 }
 
+async function commitStatuses(repo: string, sha: string): Promise<StatusRecord[]> {
+  const result = await github<{ statuses?: StatusRecord[] }>(`${repo}/commits/${sha}/status`);
+  return Array.isArray(result.statuses) ? result.statuses : [];
+}
+
+async function runArtifactUrl(repo: string, runId: number, name: string): Promise<string | null> {
+  const { artifacts } = await github<{ artifacts?: { id: number; name: string; expired: boolean }[] }>(`${repo}/actions/runs/${runId}/artifacts`);
+  const report = artifacts?.find((artifact) => artifact.name === name && !artifact.expired);
+  return report ? `${REPO_URL}/actions/runs/${runId}/artifacts/${report.id}` : null;
+}
+
+function runIdFromUrl(url: string | null | undefined): number | null {
+  const match = /^https:\/\/github\.com\/domwokorach\/DW-Professional\/actions\/runs\/(\d+)$/.exec(url ?? '');
+  return match ? Number(match[1]) : null;
+}
+
+/** One rate-limited GitHub Actions query supplies the latest runs and recent history for every tracked workflow. */
+async function workflowRunList(repo: string): Promise<Run[]> {
+  const result = await github<{ workflow_runs: Run[] }>(`${repo}/actions/runs?branch=${DEFAULT_BRANCH}&exclude_pull_requests=true&per_page=${WORKFLOW_RUN_PAGE_SIZE}`);
+  return result.workflow_runs;
+}
+
 /** GitHub Actions and the test report CI published. Fails on its own: a Jenkins or Vercel problem never touches it. */
-async function actionsPart(repo: string): Promise<ActionsPart> {
-  const runs = `${repo}/actions/workflows/ci.yml/runs?branch=${DEFAULT_BRANCH}&exclude_pull_requests=true&per_page=1`;
-  const [latest, success, recent] = await Promise.all([
-    github<{ workflow_runs: Run[] }>(runs),
-    github<{ workflow_runs: Run[] }>(`${runs}&status=success`),
-    github<{ workflow_runs: Run[] }>(runs.replace('per_page=1', 'per_page=5')),
-  ]);
-  const run = latest.workflow_runs[0] ?? null;
-  const good = success.workflow_runs[0] ?? null;
+async function actionsPart(repo: string, allRuns: Run[]): Promise<ActionsPart> {
+  const ciRuns = allRuns.filter((item) => item.path === '.github/workflows/ci.yml' || (!item.path && item.name === 'CI'));
+  const run = ciRuns[0] ?? null;
+  const good = ciRuns.find((item) => item.conclusion === 'success') ?? null;
   const candidates = [...new Map(
-    [run, good, ...recent.workflow_runs]
+    [run, good, ...ciRuns.slice(0, WORKFLOW_HISTORY_PER_WORKFLOW)]
       .filter((item): item is Run => Boolean(item))
       .map((item) => [item.head_sha, item]),
   ).values()];
   const statusesBySha = new Map(await Promise.all(candidates.map(async (candidate) => {
-    const statuses = await github<{ context: string; state?: string; description: string | null; created_at?: string; target_url?: string | null }[]>(
-      `${repo}/commits/${candidate.head_sha}/statuses?per_page=30`,
-    ).catch(() => []);
+    const statuses = await commitStatuses(repo, candidate.head_sha).catch(() => []);
     return [candidate.head_sha, statuses] as const;
   })));
 
   // The report belongs to the commit CI ran for. Look on the latest run first so a newer failing run is never hidden by
   // an older success; fall back to the latest successful run only when the latest one published nothing.
   let report: TestReport | null = null;
+  let reportRunId: number | null = null;
   for (const candidate of [run, good]) {
     if (!candidate || report) continue;
     const statuses = statusesBySha.get(candidate.head_sha) ?? [];
     const published = statuses.find((s) => s.context === REPORT_CONTEXT);
-    if (published) report = parseReportDescription(published.description, candidate.head_sha, published.created_at ?? candidate.updated_at, { state: published.state, targetUrl: published.target_url });
+    if (published) {
+      report = parseReportDescription(published.description, candidate.head_sha, published.created_at ?? candidate.updated_at, { state: published.state, targetUrl: published.target_url });
+      if (report) reportRunId = runIdFromUrl(published.target_url) ?? candidate.id;
+    }
     if (candidate === good) break;
   }
+  const currentCoverageStatus = run ? statusesBySha.get(run.head_sha)?.find((s) => s.context === COVERAGE_CONTEXT) : undefined;
+  const coverageRunId = runIdFromUrl(currentCoverageStatus?.target_url) ?? run?.id ?? null;
+  const artifactRunId = reportRunId ?? coverageRunId;
+  const artifactUrl = artifactRunId ? await runArtifactUrl(repo, artifactRunId, 'test-reports').catch(() => null) : null;
+  if (report) report = { ...report, artifactUrl: reportRunId === artifactRunId ? artifactUrl : null };
   const coverageHistory = candidates
-    .map((candidate) => actionsCoverage(candidate, statusesBySha.get(candidate.head_sha) ?? []))
+    .map((candidate) => {
+      const statuses = statusesBySha.get(candidate.head_sha) ?? [];
+      const coverageStatus = statuses.find((item) => item.context === COVERAGE_CONTEXT);
+      const candidateCoverageRunId = runIdFromUrl(coverageStatus?.target_url) ?? candidate.id;
+      return actionsCoverage(candidate, statuses, candidateCoverageRunId === artifactRunId ? artifactUrl : null);
+    })
     .filter((item): item is CoverageEvidence => item !== null)
     .sort((a, b) => Date.parse(b.timestamp ?? '') - Date.parse(a.timestamp ?? ''))
     .slice(0, 5);
@@ -348,34 +378,51 @@ async function masterHead(repo: string): Promise<HeadCommit | null> {
   }
 }
 
-interface RawWorkflow { key: WorkflowKey; run: RunLike | null; ctx: RunContext; ok: boolean }
+interface RawWorkflow { key: WorkflowKey; run: RunLike | null; ctx: RunContext; history: WorkflowHistoryItem[]; reportUrl: string | null; ok: boolean }
 
-/** Latest master run of each workflow plus its jobs. Each workflow fails on its own; one answering badly never hides another. */
-async function workflowRuns(repo: string): Promise<RawWorkflow[]> {
+function historyItem(def: (typeof WORKFLOWS)[number], run: RunLike, masterSha: string | null): WorkflowHistoryItem {
+  const start = run.run_started_at ? Date.parse(run.run_started_at) : NaN;
+  const end = Date.parse(run.updated_at);
+  const runState = checkFromRun(run).state;
+  return {
+    key: def.key,
+    name: def.name,
+    state: def.compare === 'master' && runState === 'passed' && masterSha && masterSha !== run.head_sha ? 'stale' : runState,
+    sha: run.head_sha,
+    branch: run.head_branch ?? null,
+    runUrl: run.html_url,
+    startedAt: run.run_started_at ?? null,
+    updatedAt: run.updated_at,
+    durationMs: Number.isFinite(start) && Number.isFinite(end) && end >= start ? end - start : null,
+  };
+}
+
+/** Latest master run and the last five runs per workflow, plus job details for the latest run. */
+async function workflowRuns(repo: string, allRuns: Run[], masterSha: string | null): Promise<RawWorkflow[]> {
   return Promise.all(WORKFLOWS.map(async (def): Promise<RawWorkflow> => {
     try {
-      // Deployment verification is triggered by every deployment_status event, and the non-success ones (pending, in progress)
-      // finish as "skipped". Those say nothing about the deployment, so the newest run that actually ran is the evidence.
-      const deployment = def.key === 'deployment';
-      const branch = deployment ? '' : `branch=${DEFAULT_BRANCH}&`;
-      const { workflow_runs } = await github<{ workflow_runs: RunLike[] }>(`${repo}/actions/workflows/${def.file}/runs?${branch}exclude_pull_requests=true&per_page=${deployment ? 10 : 1}`);
-      const run = (deployment ? workflow_runs.find((r) => r.conclusion !== 'skipped') : workflow_runs[0]) ?? null;
-      if (!run) return { key: def.key, run: null, ctx: { jobs: null }, ok: true };
+      const recentRuns = allRuns
+        .filter((candidate) => candidate.path === `.github/workflows/${def.file}` || (!candidate.path && candidate.name === def.name))
+        .slice(0, WORKFLOW_HISTORY_PER_WORKFLOW);
+      const run = recentRuns[0] ?? null;
+      const history = recentRuns.map((candidate) => historyItem(def, candidate, masterSha));
+      if (!run) return { key: def.key, run: null, ctx: { jobs: null }, history, reportUrl: null, ok: true };
       const jobs = await github<{ jobs: JobLike[] }>(`${repo}/actions/runs/${run.id}/jobs?per_page=30`).then((j) => j.jobs, () => null);
+      const reportUrl = def.key === 'lighthouse' ? await runArtifactUrl(repo, run.id, 'lighthouse-reports').catch(() => null) : null;
       // Only GitHub's own annotation can confirm an account/billing block, and only when no job ever started.
       const first = jobs && run.status === 'completed' && run.conclusion === 'failure' && jobsNeverStarted(jobs) ? jobs[0]?.id : undefined;
       const annotations = first ? await github<{ message?: string | null }[]>(`${repo}/check-runs/${first}/annotations`).catch(() => []) : [];
-      return { key: def.key, run, ctx: { jobs, annotations }, ok: true };
+      return { key: def.key, run, ctx: { jobs, annotations }, history, reportUrl, ok: true };
     } catch {
-      return { key: def.key, run: null, ctx: { jobs: null }, ok: false };
+      return { key: def.key, run: null, ctx: { jobs: null }, history: [], reportUrl: null, ok: false };
     }
   }));
 }
 
 /** Commit statuses of the commits each tool's workflow ran for (one call per distinct commit), so tool numbers belong to their own commit. */
-async function toolStatuses(repo: string, workflows: Record<WorkflowKey, WorkflowEvidence | null>): Promise<Record<string, StatusRecord[]>> {
-  const shas = [...new Set((['ci', 'accessibility'] as const).map((k) => workflows[k]?.sha).filter((x): x is string => Boolean(x)))];
-  const entries = await Promise.all(shas.map(async (sha) => [sha, await github<StatusRecord[]>(`${repo}/commits/${sha}/statuses?per_page=100`).catch(() => [] as StatusRecord[])] as const));
+async function toolStatuses(repo: string, workflows: Partial<Record<WorkflowKey, WorkflowEvidence | null>>): Promise<Record<string, StatusRecord[]>> {
+  const shas = [...new Set((['ci', 'accessibility', 'sonar', 'lighthouse'] as const).map((k) => workflows[k]?.sha).filter((x): x is string => Boolean(x)))];
+  const entries = await Promise.all(shas.map(async (sha) => [sha, await commitStatuses(repo, sha).catch(() => [] as StatusRecord[])] as const));
   return Object.fromEntries(entries);
 }
 
@@ -386,7 +433,7 @@ async function codeScanningEvidence(repo: string): Promise<CodeScanningEvidence>
   try {
     const res = await fetch(`${API}${repo}/code-scanning/alerts?state=open&ref=refs/heads/${DEFAULT_BRANCH}&per_page=100`, {
       headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'dw-professional-engineering-status', Authorization: `Bearer ${process.env.GITHUB_TOKEN}` },
-      signal: AbortSignal.timeout(TIMEOUT_MS), next: { revalidate: REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(TIMEOUT_MS), next: { revalidate: REVALIDATE_SECONDS, tags: [GITHUB_CACHE_TAG] },
     });
     if (!res.ok) return { outcome: 'unavailable', url, reason: res.status === 403 || res.status === 404 ? 'the server-side token cannot read code scanning alerts' : `GitHub answered ${res.status}` };
     const alerts = (await res.json()) as { rule?: { security_severity_level?: string | null } }[];
@@ -402,14 +449,22 @@ const THRESHOLDS: CoverageThresholds = { lines: c8.lines, branches: c8.branches,
 async function fetchFresh(forceDeploymentRefresh = false): Promise<EngineeringStatus> {
   const repo = `/repos/${REPO_OWNER}/${REPO_NAME}`;
   // Each source is settled on its own: one failing is reported as that source being unavailable, never as a pass.
-  const [actions, deploy, jenkinsOutcome, headCommit, raw] = await Promise.all([
-    actionsPart(repo).then((v) => ({ ok: true as const, v }), () => ({ ok: false as const })),
+  const [runList, deploy, jenkinsOutcome, headCommit] = await Promise.all([
+    workflowRunList(repo).then((runs) => ({ ok: true as const, runs }), () => ({ ok: false as const, runs: [] as Run[] })),
     getVercelProductionEvidence(REVALIDATE_SECONDS, forceDeploymentRefresh)
       .then((v) => ({ ok: v.apiAvailable, v }), () => ({ ok: false as const, v: null })),
     jenkins(repo).then((v) => ({ ok: true as const, v }), () => ({ ok: false as const })),
     masterHead(repo),
-    workflowRuns(repo),
   ]);
+  const [actions, raw] = runList.ok
+    ? await Promise.all([
+        actionsPart(repo, runList.runs).then((v) => ({ ok: true as const, v }), () => ({ ok: false as const })),
+        workflowRuns(repo, runList.runs, headCommit?.ref.sha ?? null),
+      ])
+    : [
+        { ok: false as const },
+        WORKFLOWS.map((def): RawWorkflow => ({ key: def.key, run: null, ctx: { jobs: null }, history: [], reportUrl: null, ok: false })),
+      ] as const;
   // Nothing answered at all (outage or rate limit): let the caller serve the last good answer, flagged stale.
   if (!actions.ok && !deploy.ok && !raw.some((r) => r.ok) && (!jenkinsOutcome.ok || jenkinsOutcome.v.upstreamFailed)) throw new Upstream('no source answered');
   const master = headCommit?.ref ?? null;
@@ -430,9 +485,11 @@ async function fetchFresh(forceDeploymentRefresh = false): Promise<EngineeringSt
   const workflows = Object.fromEntries(WORKFLOWS.map((def) => {
     const r = raw.find((x) => x.key === def.key) as RawWorkflow;
     const reference = def.compare === 'production' ? deployed : def.compare === 'master' ? master : null;
-    return [def.key, r.ok ? workflowEvidence(def, r.run, r.ctx, reference) : null];
+    const reportUrl = r.reportUrl ?? (def.key === 'ci' && actions.ok ? actions.v.report?.artifactUrl ?? null : null);
+    return [def.key, r.ok ? { ...workflowEvidence(def, r.run, r.ctx, reference), reportUrl } : null];
   })) as Record<WorkflowKey, WorkflowEvidence | null>;
-  const evidence: ActionsEvidence = { head: master, workflows, unavailable: raw.filter((r) => !r.ok).map((r) => r.key), thresholds: THRESHOLDS, reportContext: REPORT_CONTEXT };
+  const history = raw.flatMap((item) => item.history).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const evidence: ActionsEvidence = { head: master, workflows, history, unavailable: raw.filter((r) => !r.ok).map((r) => r.key), thresholds: THRESHOLDS, reportContext: REPORT_CONTEXT };
 
   // Each tool's own evidence. A source failing leaves that tool unavailable and never touches the others.
   const [statuses, codeScanning] = await Promise.all([toolStatuses(repo, workflows).catch(() => ({})), codeScanningEvidence(repo)]);

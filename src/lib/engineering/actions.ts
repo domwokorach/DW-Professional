@@ -20,6 +20,8 @@ export const WORKFLOWS: WorkflowDef[] = [
   { key: 'security', file: 'security.yml', name: 'Security', compare: 'master' },
   { key: 'codeql', file: 'codeql.yml', name: 'CodeQL', compare: 'master' },
   { key: 'deployment', file: 'deployment-verification.yml', name: 'Deployment verification', compare: 'production' },
+  { key: 'lighthouse', file: 'lighthouse.yml', name: 'Lighthouse CI', compare: 'master' },
+  { key: 'sonar', file: 'sonar.yml', name: 'SonarQube', compare: 'master' },
 ];
 export const workflowUrl = (file: string) => `${REPO_URL}/actions/workflows/${file}`;
 
@@ -115,7 +117,7 @@ export function targetFromJobs(jobs: JobLike[]): string | null {
 
 export interface RunLike {
   id: number; head_sha: string; head_branch?: string | null; event?: string | null; status: string | null; conclusion: string | null;
-  html_url: string; run_started_at?: string | null; updated_at: string;
+  html_url: string; run_started_at?: string | null; updated_at: string; path?: string | null; name?: string | null;
 }
 
 /** The blocked-account annotation GitHub attaches when jobs never start; read separately because it needs one more call. */
@@ -128,7 +130,7 @@ export interface RunContext { jobs: JobLike[] | null; annotations?: { message?: 
 export function workflowEvidence(def: WorkflowDef, run: RunLike | null, ctx: RunContext, reference: CommitRef | null, now = Date.now()): WorkflowEvidence {
   const base = { key: def.key, name: def.name, workflowUrl: workflowUrl(def.file) };
   if (!run) {
-    return { ...base, check: { state: 'unavailable', detail: 'No workflow runs found' }, sha: null, shortSha: null, branch: null, event: null, runUrl: null, startedAt: null, updatedAt: null, checks: [], target: null, relation: { to: def.compare, reference, matches: null } };
+    return { ...base, check: { state: 'unavailable', detail: 'No workflow runs found' }, sha: null, shortSha: null, branch: null, event: null, runUrl: null, startedAt: null, updatedAt: null, durationMs: null, checks: [], target: null, relation: { to: def.compare, reference, matches: null } };
   }
   const jobs = ctx.jobs ?? [];
   const failedToRun = run.status === 'completed' && (run.conclusion === 'failure' || run.conclusion === 'startup_failure');
@@ -137,6 +139,12 @@ export function workflowEvidence(def: WorkflowDef, run: RunLike | null, ctx: Run
 
   const matches = def.compare === 'none' || !reference ? null : reference.sha === run.head_sha;
   const age = now - Date.parse(run.updated_at);
+  const startedAt = run.run_started_at ?? null;
+  const startedMs = startedAt ? Date.parse(startedAt) : NaN;
+  const updatedMs = Date.parse(run.updated_at);
+  const durationMs = run.status === 'completed' && Number.isFinite(startedMs) && Number.isFinite(updatedMs) && updatedMs >= startedMs
+    ? updatedMs - startedMs
+    : null;
   if (check.state === 'passed' && matches === false) {
     const against = def.compare === 'production' ? `production runs ${reference?.shortSha}` : `master is now at ${reference?.shortSha}`;
     check = { ...check, state: 'stale', detail: `Passed for ${run.head_sha.slice(0, 7)}; ${against}` };
@@ -148,7 +156,8 @@ export function workflowEvidence(def: WorkflowDef, run: RunLike | null, ctx: Run
     : def.key === 'security' ? rowsFrom(SECURITY_ROWS, jobs)
       : def.key === 'codeql' ? singleJob('JavaScript and TypeScript analysis', jobs.find((j) => /Analyze/.test(j.name ?? '')) ?? jobs[0])
         : def.key === 'accessibility' ? singleJob('axe-core audit of the live site', jobs[0])
-          : singleJob('Smoke tests', jobs[0]);
+          : def.key === 'deployment' ? singleJob('Smoke tests', jobs[0])
+            : singleJob(jobs[0]?.name ?? def.name, jobs[0]);
   // Rows only describe what a finished or running run reports; with no jobs at all there is nothing to list.
   const reported = jobs.length > 0 ? checks : [];
 
@@ -160,8 +169,9 @@ export function workflowEvidence(def: WorkflowDef, run: RunLike | null, ctx: Run
     branch: run.head_branch ?? null,
     event: run.event ?? null,
     runUrl: run.html_url,
-    startedAt: run.run_started_at ?? null,
+    startedAt,
     updatedAt: run.updated_at,
+    durationMs,
     checks: reported,
     target: def.compare === 'master' ? null : targetFromJobs(jobs),
     relation: { to: def.compare, reference, matches },
@@ -172,8 +182,8 @@ export function workflowEvidence(def: WorkflowDef, run: RunLike | null, ctx: Run
 export const ciAccessibilityCheck = (ci: WorkflowEvidence | null): WorkflowCheck | null => ci?.checks.find((c) => c.id === 'browser') ?? null;
 
 /** Passed workflows that verify the current commit, out of those the dashboard tracks. Stale and unavailable never count. */
-export function verifiedCount(workflows: Record<WorkflowKey, WorkflowEvidence | null>): { verified: number; total: number } {
-  const all = Object.values(workflows);
+export function verifiedCount(workflows: Partial<Record<WorkflowKey, WorkflowEvidence | null>>): { verified: number; total: number } {
+  const all = WORKFLOWS.map((definition) => workflows[definition.key] ?? null);
   return { verified: all.filter((w) => w?.check.state === 'passed').length, total: all.length };
 }
 
@@ -189,5 +199,5 @@ export function relationLabel(w: WorkflowEvidence): string {
 }
 
 /** Overall state of the GitHub Actions card: the worst workflow wins, so one failure is never averaged away. */
-export const overallState = (workflows: Record<WorkflowKey, WorkflowEvidence | null>): CheckState =>
-  combineStates(Object.values(workflows).map((w) => w?.check.state ?? 'unavailable'));
+export const overallState = (workflows: Partial<Record<WorkflowKey, WorkflowEvidence | null>>): CheckState =>
+  combineStates(WORKFLOWS.map((definition) => workflows[definition.key]?.check.state ?? 'unavailable'));

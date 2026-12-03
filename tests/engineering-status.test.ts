@@ -125,7 +125,7 @@ describe('server fetcher', () => {
     delete process.env.VERCEL_TEAM_ID;
   });
 
-  const run = (conclusion: string | null, status = 'completed') => ({ id: 1, head_sha: 'a'.repeat(40), status, conclusion, html_url: 'https://github.com/x/y/actions/runs/1', updated_at: '2026-01-02T00:00:00Z', head_commit: { message: 'feat: x\n\nbody', timestamp: '2026-01-02T00:00:00Z' } });
+  const run = (conclusion: string | null, status = 'completed', over: Record<string, unknown> = {}) => ({ id: 1, name: 'CI', path: '.github/workflows/ci.yml', head_sha: 'a'.repeat(40), head_branch: 'master', event: 'push', status, conclusion, run_started_at: '2026-01-02T00:00:00Z', html_url: 'https://github.com/x/y/actions/runs/1', updated_at: '2026-01-02T00:00:00Z', head_commit: { message: 'feat: x\n\nbody', timestamp: '2026-01-02T00:00:00Z' }, ...over });
   const json = (body: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' }, ...init });
 
   test('builds a status from GitHub, never calls Jenkins when unconfigured, and falls back to stale when rate-limited', async () => {
@@ -144,11 +144,17 @@ describe('server fetcher', () => {
         meta: { githubCommitSha: 'c'.repeat(40), githubCommitRef: 'master' },
       }] });
       if (url.includes('/v2/deployments/dpl_test/aliases')) return json({ aliases: [{ alias: 'www.dominicwokorach.me' }] });
-      if (url.includes('/actions/workflows/ci.yml/runs') && url.includes('status=success')) return json({ workflow_runs: [run('success')] });
-      if (url.includes('/actions/workflows/ci.yml/runs')) return json({ workflow_runs: [run(null, 'in_progress')] });
+      if (url.includes('/actions/runs?branch=master')) return json({ workflow_runs: [
+        run(null, 'in_progress'),
+        run('success', 'completed', { id: 2, html_url: 'https://github.com/x/y/actions/runs/2', updated_at: '2026-01-02T00:02:00Z' }),
+        run('failure', 'completed', { id: 3, head_sha: 'b'.repeat(40), html_url: 'https://github.com/x/y/actions/runs/3', updated_at: '2026-01-02T00:03:00Z' }),
+      ] });
       if (url.includes('/commits?sha=')) return json([]);
       if (url.endsWith('/commits/master')) return json({ sha: 'd'.repeat(40), commit: { message: 'feat: x\n\nbody', committer: { date: '2026-01-02T00:00:00Z' } } });
-      if (url.includes('/statuses?per_page=30')) return json([{ context: 'engineering/test-report', description: 'tests=3 passed=3 failed=0 skipped=0 lines=50.5 branches=60 functions=70', created_at: '2026-01-02T00:01:00Z' }]);
+      if (url.includes(`/commits/${'a'.repeat(40)}/status`)) return json({ statuses: [{ context: 'engineering/test-report', state: 'success', description: 'tests=3 passed=3 failed=0 skipped=0 lines=50.5 branches=60 functions=70 statements=55', target_url: 'https://github.com/domwokorach/DW-Professional/actions/runs/2', created_at: '2026-01-02T00:01:00Z' }] });
+      if (url.endsWith('/status')) return json({ statuses: [] });
+      if (url.includes('/actions/runs/2/artifacts')) return json({ artifacts: [{ id: 123, name: 'test-reports', expired: false }] });
+      if (url.includes('/actions/runs/1/jobs')) return json({ jobs: [] });
       return new Response('{}', { status: 404 });
     }) as typeof fetch;
 
@@ -170,6 +176,12 @@ describe('server fetcher', () => {
     assert.equal(fresh.actions?.head?.sha, 'd'.repeat(40));
     assert.equal(fresh.actions?.workflows.ci?.check.state, 'running');
     assert.equal(fresh.actions?.workflows.ci?.relation.matches, false, 'the CI run is for a different commit than HEAD');
+    assert.equal(fresh.report?.artifactUrl, 'https://github.com/domwokorach/DW-Professional/actions/runs/2/artifacts/123');
+    assert.equal(fresh.actions?.workflows.ci?.reportUrl, fresh.report?.artifactUrl);
+    assert.ok(fresh.actions?.history?.some((item) => item.state === 'failed' && item.sha === 'b'.repeat(40)));
+    assert.ok(calls.some((url) => url.includes('/actions/runs?branch=master&exclude_pull_requests=true')));
+    assert.ok(calls.some((url) => url.includes('/actions/runs/2/artifacts')));
+    assert.ok(calls.some((url) => url.endsWith(`/commits/${'a'.repeat(40)}/status`)));
     assert.equal(fresh.stale, false);
     assert.ok(!calls.some((u) => u.includes('jenkins')), 'Jenkins must not be contacted when it is not configured');
 
@@ -197,14 +209,14 @@ describe('server fetcher', () => {
       calls.push(url);
       if (url.includes('/code-scanning/alerts')) return json([{ rule: { security_severity_level: 'high' } }, { rule: { security_severity_level: 'medium' } }]);
       if (url.includes('/actions/runs/1/jobs')) return json(ciJobs);
-      if (url.includes('/actions/workflows/ci.yml/runs')) return json({ workflow_runs: [{ ...run('success'), head_sha: SHA_A, id: 1, head_branch: 'master', event: 'push' }] });
-      if (url.includes('/actions/workflows/')) return json({ workflow_runs: [] });
+      if (url.includes('/actions/runs?branch=master')) return json({ workflow_runs: [{ ...run('success'), head_sha: SHA_A, id: 1, head_branch: 'master', event: 'push' }] });
       if (url.endsWith('/commits/master')) return json({ sha: SHA_A, commit: { message: 'feat: x', committer: { date: '2026-01-02T00:00:00Z' } } });
-      if (url.includes(`/commits/${SHA_A}/statuses?per_page=100`)) return json([
+      if (url.endsWith(`/commits/${SHA_A}/status`)) return json({ statuses: [
         { context: 'engineering/eslint', description: 'errors=0 warnings=14 files=310', created_at: '2026-01-02T00:01:00Z' },
         { context: 'engineering/playwright', description: 'total=64 passed=62 failed=0 skipped=2 flaky=1 secs=180 projects=chromium,mobile', created_at: '2026-01-02T00:01:00Z' },
-      ]);
-      if (url.includes('/statuses?per_page=30')) return json([{ context: 'engineering/test-report', description: 'tests=3 passed=3 failed=0 skipped=0 lines=50.5 branches=60 functions=70 statements=55', created_at: '2026-01-02T00:01:00Z' }]);
+        { context: 'engineering/test-report', state: 'success', description: 'tests=3 passed=3 failed=0 skipped=0 lines=50.5 branches=60 functions=70 statements=55', target_url: 'https://github.com/domwokorach/DW-Professional/actions/runs/1', created_at: '2026-01-02T00:01:00Z' },
+      ] });
+      if (url.includes('/actions/runs/1/artifacts')) return json({ artifacts: [{ id: 321, name: 'test-reports', expired: false }] });
       if (url.includes('/deployments')) return json([]);
       return new Response('{}', { status: 404 });
     }) as typeof fetch;
@@ -218,14 +230,15 @@ describe('server fetcher', () => {
       globalThis.fetch = gitHub(calls);
       const status = await (await load('tools-ok')).getEngineeringStatus();
       const t = by(status.tools ?? []);
-      assert.deepEqual(Object.keys(t), ['eslint', 'typescript', 'unit', 'playwright', 'axe', 'codeql']);
+      assert.deepEqual(Object.keys(t), ['eslint', 'typescript', 'unit', 'playwright', 'axe', 'codeql', 'sonar', 'lighthouse']);
       assert.equal(t.eslint.state, 'passed');
       assert.equal(t.eslint.metrics.find((m) => m.key === 'warnings')?.value, '14');
       assert.equal(t.eslint.jobId, 11);
       assert.equal(t.playwright.metrics.find((m) => m.key === 'browsers')?.value, 'Chromium');
       assert.equal(t.unit.metrics.find((m) => m.key === 'total')?.value, '3');
       assert.equal(t.codeql.state, 'not_run', 'no CodeQL run exists in this fixture');
-            assert.ok(!JSON.stringify(status).includes('secret_value'), 'no credential appears in the response');
+      assert.equal(t.unit.reportUrl, 'https://github.com/domwokorach/DW-Professional/actions/runs/1/artifacts/321');
+      assert.ok(!JSON.stringify(status).includes('secret_value'), 'no credential appears in the response');
     });
 
     test('without a server-side token the CodeQL finding counts are unavailable, never zero', async () => {
@@ -239,9 +252,8 @@ describe('server fetcher', () => {
   test('a billing-locked run (failure, jobs never started) is reported UNAVAILABLE, not FAILED', async () => {
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes('/actions/runs?branch=master')) return json({ workflow_runs: [run('failure')] });
       if (url.includes('/actions/runs/1/jobs')) return json({ jobs: [{ runner_name: '', steps: [] }, { runner_name: '', steps: [] }] });
-      if (url.includes('/actions/workflows/ci.yml/runs') && url.includes('status=success')) return json({ workflow_runs: [] });
-      if (url.includes('/actions/workflows/ci.yml/runs')) return json({ workflow_runs: [run('failure')] });
       if (url.includes('/deployments')) return json([]);
       return new Response('{}', { status: 404 });
     }) as typeof fetch;
@@ -257,8 +269,7 @@ describe('server fetcher', () => {
       const url = String(input);
       if (url.includes('/check-runs/77/annotations')) return json([{ message: 'The job was not started because your account is locked due to a billing issue.' }]);
       if (url.includes('/actions/runs/1/jobs')) return json({ jobs: [{ id: 77, runner_name: '', steps: [] }] });
-      if (url.includes('/actions/workflows/ci.yml/runs') && url.includes('status=success')) return json({ workflow_runs: [] });
-      if (url.includes('/actions/workflows/ci.yml/runs')) return json({ workflow_runs: [run('failure')] });
+      if (url.includes('/actions/runs?branch=master')) return json({ workflow_runs: [run('failure')] });
       if (url.includes('/deployments')) return json([]);
       return new Response('{}', { status: 404 });
     }) as typeof fetch;
@@ -276,7 +287,7 @@ describe('server fetcher', () => {
     process.env.JENKINS_API_TOKEN = 'super-secret-token';
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       if (String(input).includes('localhost:8080')) throw new TypeError('fetch failed');
-      return json({ workflow_runs: [] });
+      return String(input).includes('/actions/runs?branch=master') ? json({ workflow_runs: [] }) : new Response('{}', { status: 404 });
     }) as typeof fetch;
     // A fresh module instance (the previous test left a cached "last good" and a rate-limit block).
     const specifier = '../src/lib/engineering/status.server?jenkins-unreachable';

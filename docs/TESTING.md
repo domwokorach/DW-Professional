@@ -44,8 +44,23 @@ scripts/run-tests.mjs  suite runner (always writes JUnit; optional coverage)
 | Playwright HTML report | `playwright-report/` | Playwright |
 | Failure screenshots and traces | `test-results/` | Playwright (`only-on-failure`, `retain-on-failure`) |
 
-All of these are git-ignored, uploaded as artefacts by CI, archived by Jenkins, and (for the numbers) published
-to the portfolio's live status panel from the real files.
+All of these are git-ignored and uploaded as artefacts by GitHub Actions. Jenkins may archive its own pipeline outputs separately.
+The portfolio's live engineering dashboard uses GitHub Actions evidence only; Jenkins results are not selected, merged or counted
+alongside Actions results.
+
+## Live engineering reporting
+
+The public Engineering section reports testing, coverage, code quality, security, accessibility, performance and deployment-verification
+results from GitHub Actions runs on `master`. The server reads workflow runs, their jobs, run artefacts and commit statuses from the
+GitHub REST API. Each result stays attached to the SHA and branch GitHub returned for that run; a passing result for an older master
+commit is labelled stale, and unavailable or unpublished values are never presented as zero or passed.
+
+Test counts and coverage summaries come from the commit statuses published by CI. JUnit, c8, LCOV, Playwright and Lighthouse artefacts
+are linked from their originating workflow run when GitHub has retained them. Recent workflow history keeps earlier failures visible.
+The website and companion app refresh automatically every 60 seconds; both provide a manual refresh. When a server-side GitHub token is
+configured, manual refresh invalidates the cached GitHub API evidence. Without a token, anonymous GitHub reads remain cached for up to
+five minutes to respect GitHub's lower API limit. GitHub credentials are used by the server only. Vercel production-alias verification
+is shown separately and is not mixed into Actions test or coverage metrics.
 
 ## Test database
 
@@ -81,7 +96,7 @@ CI does the same against a `postgres:16` service container that exists only for 
 | Functions | 797 / 946 | 84.24 % |
 | Lines | 17,874 / 22,056 | 81.03 % |
 
-Without `TEST_DATABASE_URL` the integration suites are skipped and coverage is lower, so `test:coverage` needs the database. A 100 % pass rate is not 100 % coverage. Jenkins reports a different scope (only files loaded by its run: 83.08 % lines for build #24), so those figures must not be compared with these.
+Without `TEST_DATABASE_URL` the integration suites are skipped and coverage is lower, so `test:coverage` needs the database. A 100 % pass rate is not 100 % coverage. Historical Jenkins reports used a different scope; they are not comparable with the Actions coverage data shown by the live dashboard.
 
 **Historical baseline (2026-11-28, superseded):** 15.72 % lines, 64.94 % branches, 35.22 % functions over `src/**` with no exclusions and 109 tests; thresholds were then 14 / 63 / 33 %.
 

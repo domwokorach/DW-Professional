@@ -59,6 +59,8 @@ export interface TestReport {
   verifiedAt: string;
   /** Workflow run that published the report (the status target_url), when it is a run of this repository. */
   runUrl?: string | null;
+  /** GitHub Actions artifact page containing the JUnit and coverage reports, when available. */
+  artifactUrl?: string | null;
   /** state of the `engineering/test-report` commit status: success only when the CI test job passed. */
   published?: 'success' | 'failure' | 'other';
 }
@@ -83,7 +85,7 @@ export type CoverageSummary = {
 export interface CoverageEvidence {
   source: 'github-actions' | 'jenkins';
   sha: string;
-  branch: string | null;
+  branch?: string | null;
   workflow: string;
   suite: string;
   timestamp: string | null;
@@ -161,7 +163,19 @@ export interface Provenance {
 }
 
 /** The GitHub Actions workflows the dashboard reports on, each independently. */
-export type WorkflowKey = 'ci' | 'accessibility' | 'security' | 'codeql' | 'deployment';
+export type WorkflowKey = 'ci' | 'accessibility' | 'security' | 'codeql' | 'deployment' | 'lighthouse' | 'sonar';
+
+export interface WorkflowHistoryItem {
+  key: WorkflowKey;
+  name: string;
+  state: CheckState;
+  sha: string;
+  branch: string | null;
+  runUrl: string;
+  startedAt: string | null;
+  updatedAt: string;
+  durationMs: number | null;
+}
 
 /** One job or step of a workflow run, as GitHub reports it. */
 export interface WorkflowCheck {
@@ -193,9 +207,13 @@ export interface WorkflowEvidence {
   branch: string | null;
   event: string | null;
   runUrl: string | null;
+  /** Downloadable workflow report artifact, when GitHub published one. */
+  reportUrl?: string | null;
   /** Run start and last update (ISO). */
   startedAt: string | null;
   updatedAt: string | null;
+  /** Duration from GitHub's run start and completion timestamps. */
+  durationMs?: number | null;
   /** Individual results derived from the run's real jobs and steps. */
   checks: WorkflowCheck[];
   /** URL the run tested (accessibility, deployment verification), read from the job or step name. */
@@ -214,7 +232,9 @@ export interface CoverageThresholds { lines: number; branches: number; functions
 /** GitHub Actions evidence, kept independent of Jenkins. `head` is read from the repository, never from a run. */
 export interface ActionsEvidence {
   head: CommitRef | null;
-  workflows: Record<WorkflowKey, WorkflowEvidence | null>;
+  workflows: Partial<Record<WorkflowKey, WorkflowEvidence | null>>;
+  /** Recent master-branch runs from GitHub Actions, including failures superseded by newer runs. */
+  history?: WorkflowHistoryItem[];
   /** Workflows GitHub could not answer for (as opposed to having no runs). */
   unavailable: WorkflowKey[];
   thresholds: CoverageThresholds;
@@ -257,15 +277,15 @@ export const STATUS_LABELS: Record<CheckState, string> = {
   stale: 'Stale',
   blocked: 'Blocked',
   unstable: 'Unstable',
-  cancelled: 'Aborted',
+  cancelled: 'Cancelled',
   not_run: 'Not run',
   not_applicable: 'Not applicable',
   not_configured: 'Not configured',
   unavailable: 'Unavailable',
 };
 
-/** The seven tools of the Live engineering status dashboard. */
-export type ToolId = 'eslint' | 'typescript' | 'unit' | 'playwright' | 'axe' | 'codeql';
+/** The eight tools of the Live engineering status dashboard. */
+export type ToolId = 'eslint' | 'typescript' | 'unit' | 'playwright' | 'axe' | 'codeql' | 'sonar' | 'lighthouse';
 
 /** Where a tool's result was read from. */
 export type ToolSource = 'github-actions' | 'github-status' | 'github-code-scanning' | 'none';
@@ -345,6 +365,7 @@ export interface ToolStatus {
   source: ToolSource;
   sha: string | null;
   shortSha: string | null;
+  branch?: string | null;
   runId: number | null;
   jobId: number | null;
   executedAt: string | null;

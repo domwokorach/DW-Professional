@@ -13,6 +13,8 @@ const WORKFLOW_LABELS: Record<WorkflowKey, string> = {
   security: 'Security & Dependency Audit',
   codeql: 'CodeQL Analysis',
   deployment: 'Deployment Verification',
+  lighthouse: 'Lighthouse CI',
+  sonar: 'SonarQube',
 };
 
 const WORKFLOW_DETAILS: Record<WorkflowKey, string> = {
@@ -21,10 +23,12 @@ const WORKFLOW_DETAILS: Record<WorkflowKey, string> = {
   security: 'npm audit, Dependabot alerts and dependency review on every pull request.',
   codeql: 'GitHub CodeQL static analysis for security vulnerabilities.',
   deployment: 'Production smoke tests after every Vercel deployment.',
+  lighthouse: 'Mobile and desktop performance reports published by the workflow.',
+  sonar: 'SonarQube analysis and quality-gate result.',
 };
 
 function durationLabel(ms: number | null | undefined): string {
-  if (!ms) return '';
+  if (ms == null || !Number.isFinite(ms) || ms < 0) return '';
   if (ms < 1000) return `${ms}ms`;
   const s = Math.round(ms / 1000);
   if (s < 60) return `${s}s`;
@@ -79,12 +83,23 @@ function WorkflowRow({ wkey, evidence }: { wkey: WorkflowKey; evidence: Workflow
           )}
           {evidence?.branch && <span className="cicd-row__branch"><GitBranch size={12} strokeWidth={1.75} aria-hidden="true" />{evidence.branch}</span>}
           {evidence?.updatedAt && <span className="cicd-row__when"><Clock size={12} strokeWidth={1.75} aria-hidden="true" />{formatWhen(evidence.updatedAt)}</span>}
+          <span className="cicd-row__when"><Timer size={12} strokeWidth={1.75} aria-hidden="true" />{durationLabel(evidence?.durationMs) || 'Duration not reported'}</span>
         </span>
         <span className="cicd-row__actions">
+          {evidence?.workflowUrl && (
+            <a className="eng-evidence" href={evidence.workflowUrl} target="_blank" rel="noopener noreferrer">
+              Workflow<ArrowUpRight size={12} strokeWidth={1.75} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
           {evidence?.runUrl && (
             <a className="eng-evidence" href={evidence.runUrl} target="_blank" rel="noopener noreferrer">
               View run<ArrowUpRight size={12} strokeWidth={1.75} aria-hidden="true" />
               <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
+          {evidence?.reportUrl && (
+            <a className="eng-evidence" href={evidence.reportUrl} target="_blank" rel="noopener noreferrer">
+              Report<ArrowUpRight size={12} strokeWidth={1.75} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
             </a>
           )}
           {hasSteps && (
@@ -104,6 +119,36 @@ function WorkflowRow({ wkey, evidence }: { wkey: WorkflowKey; evidence: Workflow
       <p className="cicd-row__detail">{WORKFLOW_DETAILS[wkey]}</p>
       {expanded && <WorkflowSteps checks={checks} />}
     </li>
+  );
+}
+
+function WorkflowHistory({ status }: { status: EngineeringStatus | null }) {
+  const history = status?.actions?.history ?? [];
+  return (
+    <details className="cicd-history">
+      <summary>Recent workflow history ({history.length} runs)</summary>
+      {history.length ? (
+        <div className="cicd-history__wrap">
+          <table className="cicd-history__table">
+            <caption>Recent GitHub Actions workflow runs on master</caption>
+            <thead><tr><th scope="col">Workflow</th><th scope="col">Status</th><th scope="col">Commit</th><th scope="col">Branch</th><th scope="col">Last execution</th><th scope="col">Duration</th><th scope="col">Evidence</th></tr></thead>
+            <tbody>
+              {history.map((item) => (
+                <tr key={`${item.key}-${item.runUrl}`}>
+                  <th scope="row">{WORKFLOW_LABELS[item.key]}</th>
+                  <td><StatusPill state={item.state} /></td>
+                  <td><a className="eng-evidence" href={`${REPO_URL}/commit/${item.sha}`} target="_blank" rel="noopener noreferrer"><code>{item.sha.slice(0, 7)}</code><span className="sr-only"> (opens in a new tab)</span></a></td>
+                  <td>{item.branch ?? 'Not reported'}</td>
+                  <td>{formatWhen(item.updatedAt)}</td>
+                  <td>{durationLabel(item.durationMs) || 'Not reported'}</td>
+                  <td><a className="eng-evidence" href={item.runUrl} target="_blank" rel="noopener noreferrer">Run<ArrowUpRight size={12} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <p className="eng-muted">No recent workflow runs were returned by GitHub Actions.</p>}
+    </details>
   );
 }
 
@@ -161,7 +206,7 @@ function VercelCard({ status }: { status: EngineeringStatus }) {
 
 export default function CiCdPanel({ status, loading, stale }: { status: EngineeringStatus | null; loading: boolean; stale: boolean }) {
   const workflows = status?.actions?.workflows;
-  const KEYS: WorkflowKey[] = ['ci', 'accessibility', 'security', 'codeql', 'deployment'];
+  const KEYS: WorkflowKey[] = ['ci', 'accessibility', 'security', 'codeql', 'deployment', 'lighthouse', 'sonar'];
 
   if (loading) {
     return (
@@ -180,12 +225,13 @@ export default function CiCdPanel({ status, loading, stale }: { status: Engineer
         <h3 id="cicd-heading" className="eng-panel__title">CI/CD Pipelines</h3>
         {stale && <span className="eng-pill eng-pill--stale"><span className="eng-pill__dot" aria-hidden="true" />Stale data</span>}
       </div>
-      <p className="eng-panel__intro">GitHub Actions workflows verified against the master branch, plus Vercel production deployment status.</p>
+      <p className="eng-panel__intro">GitHub Actions workflows verified against the master branch, plus separate Vercel production deployment evidence.</p>
       <ul className="cicd-list" role="list">
         {KEYS.map((k) => (
           <WorkflowRow key={k} wkey={k} evidence={workflows?.[k] ?? null} />
         ))}
       </ul>
+      <WorkflowHistory status={status} />
       {status && <VercelCard status={status} />}
     </section>
   );

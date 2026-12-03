@@ -1,10 +1,11 @@
-import { getEngineeringStatus, REVALIDATE_SECONDS, unavailableStatus } from '@/lib/engineering/status.server';
+import { revalidateTag } from 'next/cache';
+import { getEngineeringStatus, GITHUB_CACHE_TAG, REVALIDATE_SECONDS, unavailableStatus } from '@/lib/engineering/status.server';
 import { clientIp, createRateLimit } from '@/lib/rate-limit.server';
 
 /**
  * GET /api/engineering/status
- * Live engineering status for the portfolio (GitHub Actions, Vercel deployments, Jenkins when reachable, test and
- * coverage numbers published by CI). Read server-side; no credential reaches a client and upstream errors stay generic.
+ * Live engineering status for the portfolio. GitHub Actions is the reporting source for automated checks; production
+ * deployment evidence is separate. Read server-side; no credential reaches a client and upstream errors stay generic.
  * Used by the website and the Expo app. Read-only.
  */
 const rateLimited = createRateLimit({ windowMs: 60 * 1000, max: 30 });
@@ -14,9 +15,10 @@ export async function GET(request: Request) {
     return Response.json({ error: 'Too many requests.' }, { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '60' } });
   }
   try {
-    const forceDeploymentRefresh = new URL(request.url).searchParams.get('refresh') === '1';
-    const status = await getEngineeringStatus({ forceDeploymentRefresh });
-    const cacheControl = forceDeploymentRefresh
+    const forceRefresh = new URL(request.url).searchParams.get('refresh') === '1';
+    if (forceRefresh && process.env.GITHUB_TOKEN) revalidateTag(GITHUB_CACHE_TAG, { expire: 0 });
+    const status = await getEngineeringStatus({ forceDeploymentRefresh: forceRefresh });
+    const cacheControl = forceRefresh
       ? 'no-store'
       : status.stale ? 'public, s-maxage=60' : `public, s-maxage=${REVALIDATE_SECONDS}, stale-while-revalidate=600`;
     return Response.json(status, { headers: { 'Cache-Control': cacheControl } });

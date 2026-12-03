@@ -48,23 +48,22 @@ export const engineeringLinks: (RepoLink & { href?: string })[] = [
   { label: 'View GitHub Source Code', path: '', kind: 'tree' },
   { label: 'View CI/CD Pipelines', path: '', kind: 'tree', href: `${REPO_URL}/actions` },
   { label: 'Explore Automated Tests', path: 'tests', kind: 'tree' },
-  { label: 'View Jenkins Pipeline', path: 'Jenkinsfile', kind: 'blob' },
   { label: 'View Engineering Documentation', path: 'docs', kind: 'tree' },
 ];
 
 export interface PipelineTool {
   tool: string;
   purpose: string;
-  reportingSource: 'GitHub Actions / Jenkins' | 'GitHub Actions';
+  reportingSource: 'GitHub Actions';
 }
 
 export const pipelineTools: PipelineTool[] = [
-  { tool: 'ESLint', purpose: 'Static analysis and code quality', reportingSource: 'GitHub Actions / Jenkins' },
-  { tool: 'TypeScript', purpose: 'Type checking', reportingSource: 'GitHub Actions / Jenkins' },
-  { tool: 'Node.js', purpose: 'Unit, integration and component testing', reportingSource: 'GitHub Actions / Jenkins' },
-  { tool: 'Playwright', purpose: 'Browser, end-to-end and responsive testing', reportingSource: 'GitHub Actions / Jenkins' },
-  { tool: 'axe-core', purpose: 'Automated accessibility testing', reportingSource: 'GitHub Actions / Jenkins' },
+  { tool: 'ESLint', purpose: 'Static analysis and code quality', reportingSource: 'GitHub Actions' },
+  { tool: 'TypeScript', purpose: 'Type checking', reportingSource: 'GitHub Actions' },
+  { tool: 'Node.js', purpose: 'Unit, integration and component testing', reportingSource: 'GitHub Actions' },
+  { tool: 'Playwright', purpose: 'Browser, end-to-end and responsive testing', reportingSource: 'GitHub Actions' },
+  { tool: 'axe-core', purpose: 'Automated accessibility testing', reportingSource: 'GitHub Actions' },
   { tool: 'CodeQL', purpose: 'Security and code-scanning analysis', reportingSource: 'GitHub Actions' },
   { tool: 'SonarQube', purpose: 'Code quality and quality-gate analysis', reportingSource: 'GitHub Actions' },
-  { tool: 'Lighthouse', purpose: 'Performance and production readiness', reportingSource: 'GitHub Actions / Jenkins' },
+  { tool: 'Lighthouse', purpose: 'Performance and production readiness', reportingSource: 'GitHub Actions' },
 ];

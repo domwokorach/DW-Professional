@@ -21,7 +21,7 @@ export interface EngineeringStatusHook {
   refreshFailed: boolean;
 }
 
-/** Manual refreshes bypass cached Vercel deployment data; background reads use the normal shared cache. */
+/** Manual refreshes bypass the route cache; the server also revalidates cached GitHub data when a token is configured. */
 const fetchStatus = (origin: string, signal: AbortSignal, refresh = false) =>
   fetch(`${origin}/api/engineering/status${refresh ? '?refresh=1' : ''}`, { signal, cache: refresh ? 'no-store' : 'default' })
     .then((res) => (res.ok ? (res.json() as Promise<EngineeringStatus>) : Promise.reject(new Error('status'))));

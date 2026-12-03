@@ -313,18 +313,19 @@ describe('verifiedCount', () => {
     const result = verifiedCount({
       ci: makeEv('passed'), accessibility: makeEv('stale'),
       security: makeEv('passed'), codeql: makeEv('unavailable'), deployment: null,
+      lighthouse: makeEv('passed'), sonar: makeEv('pending'),
     } as Record<WorkflowKey, WorkflowEvidence | null>);
-    assert.equal(result.verified, 2);
-    assert.equal(result.total, 5);
+    assert.equal(result.verified, 3);
+    assert.equal(result.total, 7);
   });
 
   test('no passed workflows returns 0 verified', () => {
     const result = verifiedCount({
       ci: makeEv('failed'), accessibility: null, security: makeEv('stale'),
-      codeql: makeEv('unavailable'), deployment: null,
+      codeql: makeEv('unavailable'), deployment: null, lighthouse: null, sonar: null,
     } as Record<WorkflowKey, WorkflowEvidence | null>);
     assert.equal(result.verified, 0);
-    assert.equal(result.total, 5);
+    assert.equal(result.total, 7);
   });
 });
 
@@ -339,14 +340,14 @@ describe('overallState', () => {
   test('worst state across all workflows', () => {
     assert.equal(overallState({
       ci: makeEv('passed'), accessibility: makeEv('stale'), security: makeEv('failed'),
-      codeql: makeEv('unavailable'), deployment: makeEv('passed'),
+      codeql: makeEv('unavailable'), deployment: makeEv('passed'), lighthouse: null, sonar: null,
     } as Record<WorkflowKey, WorkflowEvidence | null>), 'failed');
   });
 
   test('null workflow contributes unavailable to the combine', () => {
     assert.equal(overallState({
       ci: makeEv('passed'), accessibility: null, security: makeEv('passed'),
-      codeql: makeEv('passed'), deployment: makeEv('passed'),
+      codeql: makeEv('passed'), deployment: makeEv('passed'), lighthouse: makeEv('passed'), sonar: makeEv('passed'),
     } as Record<WorkflowKey, WorkflowEvidence | null>), 'unavailable');
   });
 });

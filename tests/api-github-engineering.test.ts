@@ -9,6 +9,7 @@ class GitHubError extends Error {
 let contributions: (year: number | null) => Promise<unknown> = async () => ({});
 let engineering: (options?: { forceDeploymentRefresh?: boolean }) => Promise<unknown> = async () => ({});
 const engineeringOptions: Array<{ forceDeploymentRefresh?: boolean } | undefined> = [];
+const revalidatedTags: Array<{ tag: string; profile: string | { expire?: number } }> = [];
 const years: Array<number | null> = [];
 const mockModule = (name: string, exports: Record<string, unknown>) => mock.module(name, { exports } as unknown as Parameters<typeof mock.module>[1]);
 
@@ -19,12 +20,13 @@ describe('public status routes', () => {
   before(async () => {
     process.env.TRUST_PROXY_HEADERS = 'true';
     mockModule('../src/lib/github/contributions.server.ts', { GitHubError, REVALIDATE_SECONDS: 900, getContributions: (y: number | null) => { years.push(y); return contributions(y); } });
-    mockModule('../src/lib/engineering/status.server.ts', { REVALIDATE_SECONDS: 300, getEngineeringStatus: (options?: { forceDeploymentRefresh?: boolean }) => { engineeringOptions.push(options); return engineering(options); }, unavailableStatus: () => ({ fetchedAt: 'now', stale: true, ci: { state: 'unavailable' } }) });
+    mockModule('../src/lib/engineering/status.server.ts', { GITHUB_CACHE_TAG: 'engineering-github-actions', REVALIDATE_SECONDS: 300, getEngineeringStatus: (options?: { forceDeploymentRefresh?: boolean }) => { engineeringOptions.push(options); return engineering(options); }, unavailableStatus: () => ({ fetchedAt: 'now', stale: true, ci: { state: 'unavailable' } }) });
+    mockModule('next/cache', { revalidateTag: (tag: string, profile: string | { expire?: number }) => revalidatedTags.push({ tag, profile }) });
     gh = await import('../src/app/api/github/contributions/route');
     eng = await import('../src/app/api/engineering/status/route');
   });
   after(() => mock.reset());
-  beforeEach(() => { years.length = 0; engineeringOptions.length = 0; });
+  beforeEach(() => { years.length = 0; engineeringOptions.length = 0; revalidatedTags.length = 0; });
 
   let ip = 0;
   const get = (handler: (r: Request) => Promise<Response>, path: string, address?: string) =>
@@ -90,9 +92,30 @@ describe('public status routes', () => {
     });
     test('a manual refresh bypasses shared caching and requests fresh deployment evidence', async () => {
       engineering = async () => ({ stale: false, ci: { state: 'passed' } });
-      const res = await get(eng.GET, '/api/engineering/status?refresh=1');
-      assert.equal(res.headers.get('cache-control'), 'no-store');
-      assert.deepEqual(engineeringOptions.at(-1), { forceDeploymentRefresh: true });
+      const token = process.env.GITHUB_TOKEN;
+      delete process.env.GITHUB_TOKEN;
+      try {
+        const res = await get(eng.GET, '/api/engineering/status?refresh=1');
+        assert.equal(res.headers.get('cache-control'), 'no-store');
+        assert.deepEqual(engineeringOptions.at(-1), { forceDeploymentRefresh: true });
+        assert.equal(revalidatedTags.length, 0, 'anonymous GitHub API calls remain cached to respect the lower rate limit');
+      } finally {
+        if (token === undefined) delete process.env.GITHUB_TOKEN;
+        else process.env.GITHUB_TOKEN = token;
+      }
+    });
+    test('a manual refresh invalidates cached GitHub evidence when a server token is configured', async () => {
+      engineering = async () => ({ stale: false, ci: { state: 'passed' } });
+      const token = process.env.GITHUB_TOKEN;
+      process.env.GITHUB_TOKEN = 'test-token';
+      try {
+        const res = await get(eng.GET, '/api/engineering/status?refresh=1');
+        assert.equal(res.status, 200);
+        assert.deepEqual(revalidatedTags, [{ tag: 'engineering-github-actions', profile: { expire: 0 } }]);
+      } finally {
+        if (token === undefined) delete process.env.GITHUB_TOKEN;
+        else process.env.GITHUB_TOKEN = token;
+      }
     });
     test('when GitHub has never answered it reports "unavailable" honestly, as a 200 the dashboard can render', async () => {
       engineering = async () => { throw new Error('ECONNRESET token=abc'); };

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { STATUS_LABELS, type CheckState, type CoverageEvidence, type CoverageMetricKey, type CoverageMetrics, type EngineeringStatus } from '@/lib/engineering/types';
 import { formatWhen } from '@/lib/engineering/format';
-import { useEngineeringStatus } from './use-engineering-status';
 
 const METRICS: { key: CoverageMetricKey; label: string; short: string; colour: string }[] = [
   { key: 'statements', label: 'Statements', short: 'Statements', colour: 'statements' },
@@ -12,8 +11,8 @@ const METRICS: { key: CoverageMetricKey; label: string; short: string; colour: s
   { key: 'lines', label: 'Lines', short: 'Lines', colour: 'lines' },
 ];
 
-type SourceKey = 'githubActions' | 'jenkins';
-const SOURCE_LABEL: Record<SourceKey, string> = { githubActions: 'GitHub Actions', jenkins: 'Jenkins' };
+type SourceKey = 'githubActions';
+const SOURCE_LABEL: Record<SourceKey, string> = { githubActions: 'GitHub Actions' };
 
 function AnimatedNumber({ value, decimals = 0 }: { value: number; decimals?: number }) {
   const [shown, setShown] = useState(0);
@@ -50,18 +49,8 @@ function evidenceForSource(status: EngineeringStatus, key: SourceKey): CoverageE
   return status.coverage?.[key] ?? null;
 }
 
-function newestSource(status: EngineeringStatus): SourceKey | null {
-  const actions = status.coverage?.githubActions;
-  const jenkins = status.coverage?.jenkins;
-  if (!actions) return jenkins ? 'jenkins' : null;
-  if (!jenkins) return 'githubActions';
-  return Date.parse(actions.timestamp ?? '') >= Date.parse(jenkins.timestamp ?? '') ? 'githubActions' : 'jenkins';
-}
-
-function currentReference(status: EngineeringStatus, source: SourceKey, branch: string | null): string | null {
-  if (source === 'githubActions') return status.commit?.sha ?? null;
-  if (branch && branch === status.provenance?.reportBranch) return status.provenance?.branchHead?.sha ?? null;
-  return null;
+function currentReference(status: EngineeringStatus, source: SourceKey): string | null {
+  return source === 'githubActions' ? status.commit?.sha ?? null : null;
 }
 
 function difference(current: number, previous: number | undefined): string | null {
@@ -139,12 +128,9 @@ function MetricRow({ label, metric, previous }: { label: string; metric: Coverag
   );
 }
 
-export default function CoverageSummary() {
-  const { state, refresh, refreshing, canRefresh, refreshFailed } = useEngineeringStatus();
-  const [selectedSource, setSelectedSource] = useState<SourceKey | 'latest'>('latest');
+export default function CoverageSummary({ state, refreshFailed }: { state: { phase: 'loading' } | { phase: 'ready'; data: EngineeringStatus } | { phase: 'error' }; refreshFailed: boolean }) {
   const status = state.phase === 'ready' ? state.data : null;
-  const latest = status ? newestSource(status) : null;
-  const activeSource = selectedSource === 'latest' ? latest : selectedSource;
+  const activeSource: SourceKey | null = status?.coverage?.githubActions ? 'githubActions' : null;
   const evidence = status && activeSource ? evidenceForSource(status, activeSource) : null;
   const history = useMemo(() => {
     if (!status || !activeSource) return [];
@@ -156,12 +142,9 @@ export default function CoverageSummary() {
       .slice(0, 5);
   }, [activeSource, evidence, status]);
   const previous = evidence ? history.find((point) => point.sha !== evidence.sha) : undefined;
-  const referenceSha = status && evidence && activeSource ? currentReference(status, activeSource, evidence.branch) : null;
+  const referenceSha = status && evidence && activeSource ? currentReference(status, activeSource) : null;
   const stale = Boolean(status?.stale || (referenceSha && evidence && referenceSha !== evidence.sha));
-  const sources: SourceKey[] = status
-    ? (['githubActions', 'jenkins'] as const).filter((key) => status.coverage?.[key])
-    : [];
-  const noDataState: CheckState = status?.sources && !status.sources.githubActions && !status.sources.jenkins ? 'unavailable' : 'not_run';
+  const noDataState: CheckState = status?.sources && !status.sources.githubActions ? 'unavailable' : 'not_run';
 
   return (
     <section className="coverage-summary" aria-labelledby="coverage-summary-heading">
@@ -171,9 +154,6 @@ export default function CoverageSummary() {
           <h3 id="coverage-summary-heading">Coverage Summary</h3>
           <p>Verified statements, branches, functions and lines from the CI coverage reports.</p>
         </div>
-        <button type="button" className="coverage-refresh" onClick={refresh} disabled={!canRefresh} aria-label={refreshing ? 'Refreshing coverage evidence' : 'Refresh coverage evidence'}>
-          {refreshing ? 'Refreshing…' : 'Refresh'}
-        </button>
       </header>
 
       {state.phase === 'loading' ? <p className="coverage-notice" role="status">Loading verified coverage evidence…</p> : null}
@@ -183,13 +163,6 @@ export default function CoverageSummary() {
       ) : null}
       {evidence ? (
         <>
-          {sources.length > 1 ? (
-            <div className="coverage-source-switch" role="group" aria-label="Coverage evidence source">
-              <button type="button" aria-pressed={activeSource === 'githubActions'} onClick={() => setSelectedSource('githubActions')}>GitHub Actions</button>
-              <button type="button" aria-pressed={activeSource === 'jenkins'} onClick={() => setSelectedSource('jenkins')}>Jenkins</button>
-              <button type="button" aria-pressed={selectedSource === 'latest'} onClick={() => setSelectedSource('latest')}>Latest report</button>
-            </div>
-          ) : null}
           <div className="coverage-summary__status">
             <span className={`coverage-status coverage-status--${evidence.coverageState}`}>{stale ? 'Stale' : STATUS_LABELS[evidence.coverageState]}</span>
             <span>Test execution: <strong>{STATUS_LABELS[evidence.testState]}</strong></span>
@@ -214,7 +187,7 @@ export default function CoverageSummary() {
               <div><dt>Commit</dt><dd><code>{evidence.sha}</code></dd></div>
               <div><dt>Coverage threshold</dt><dd>{STATUS_LABELS[evidence.coverageState]} · thresholds read from .c8rc.json</dd></div>
             </dl>
-            {evidence.reportUrl ? <a href={evidence.reportUrl} target="_blank" rel="noopener noreferrer">{activeSource === 'githubActions' ? 'Open CI run and downloadable c8, LCOV and HTML reports' : 'Open Jenkins-published coverage evidence'}<span className="sr-only"> (opens in a new tab)</span></a> : <p>Coverage report link: Not published.</p>}
+            {evidence.reportUrl ? <a href={evidence.reportUrl} target="_blank" rel="noopener noreferrer">Open GitHub Actions run and downloadable c8, LCOV and HTML reports<span className="sr-only"> (opens in a new tab)</span></a> : <p>Coverage report link: Not published.</p>}
           </details>
           {refreshFailed ? <p className="coverage-notice" role="status">The latest refresh failed; the last retrieved report remains visible.</p> : null}
           {status?.stale ? <p className="coverage-notice" role="status">The status service is stale; coverage data may need revalidation.</p> : null}
