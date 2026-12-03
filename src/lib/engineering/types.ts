@@ -1,4 +1,4 @@
-// Shared by the server fetcher, the API route, the website and (as JSON) the Expo app.
+// Shared by the server fetcher, the API route and the website.
 export const REPO_OWNER = 'domwokorach';
 export const REPO_NAME = 'DW-Professional';
 export const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
@@ -37,7 +37,7 @@ export interface TestReport {
 }
 
 /** Suites shown with their own percentage. Each counts only tests that really ran in that report. */
-export type SuiteKey = 'unit' | 'component' | 'integration' | 'e2e' | 'mobile' | 'a11y' | 'smoke' | 'native';
+export type SuiteKey = 'unit' | 'component' | 'integration' | 'e2e' | 'a11y' | 'smoke';
 export interface SuiteCounts { passed: number; failed: number; skipped: number }
 export type JenkinsSuites = Partial<Record<SuiteKey, SuiteCounts>>;
 export type CoverageSummary = { lines: number; branches: number; functions: number; /** Absent on builds published before statements were reported. */ statements?: number };

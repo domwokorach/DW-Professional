@@ -90,9 +90,9 @@ export function ciHeadline(check: Check): { headline: string; detail: string | n
 
 export const SUITE_LABELS: Record<SuiteKey, string> = {
   unit: 'Unit testing', component: 'Component testing', integration: 'Integration testing', e2e: 'Browser E2E testing',
-  mobile: 'Mobile testing', a11y: 'Accessibility testing', smoke: 'Smoke testing', native: 'Native iOS and Android',
+  a11y: 'Accessibility testing', smoke: 'Smoke testing',
 };
-const SUITE_ORDER: SuiteKey[] = ['unit', 'component', 'integration', 'e2e', 'mobile', 'a11y', 'smoke', 'native'];
+const SUITE_ORDER: SuiteKey[] = ['unit', 'component', 'integration', 'e2e', 'a11y', 'smoke'];
 
 export interface SuiteRow extends SuiteCounts {
   key: SuiteKey;
@@ -111,7 +111,7 @@ export function suiteRows(suites: Partial<Record<SuiteKey, SuiteCounts>> | null 
     const c = suites?.[key];
     const label = SUITE_LABELS[key];
     if (!c) {
-      return { key, label, passed: 0, failed: 0, skipped: 0, total: 0, executed: 0, rate: null, note: key === 'smoke' ? 'Not run: needs a deployed URL' : key === 'native' ? 'Not executed: no native test report was published' : 'Not published for this build' };
+      return { key, label, passed: 0, failed: 0, skipped: 0, total: 0, executed: 0, rate: null, note: key === 'smoke' ? 'Not run: needs a deployed URL' : 'Not published for this build' };
     }
     const executed = c.passed + c.failed;
     const note = executed === 0
@@ -122,7 +122,7 @@ export function suiteRows(suites: Partial<Record<SuiteKey, SuiteCounts>> | null 
 }
 
 /** Stage id → the suites whose results are that stage's evidence (JUnit counts, not just Jenkins' stage colour). */
-const STAGE_SUITES: Record<string, SuiteKey[]> = { un: ['unit'], cm: ['component'], it: ['integration'], ex: ['mobile'], ch: ['e2e'], ff: ['e2e'], wk: ['e2e'], ax: ['a11y'], sm: ['smoke'] };
+const STAGE_SUITES: Record<string, SuiteKey[]> = { un: ['unit'], cm: ['component'], it: ['integration'], ch: ['e2e'], ff: ['e2e'], wk: ['e2e'], ax: ['a11y'], sm: ['smoke'] };
 
 /**
  * Plain-language evidence for a stage, or null when the published data holds nothing beyond Jenkins' own state.

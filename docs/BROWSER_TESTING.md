@@ -1,46 +1,47 @@
 # Browser testing
 
-Playwright is the end-to-end framework (`playwright.config.ts`, specs in `tests/e2e`). Jenkins runs everything below; GitHub Actions keeps its existing workflows (`ci.yml`, `accessibility.yml`, `deployment-verification.yml`) and Jenkins does not replace them.
+Playwright tests the Next.js website and its HTTP APIs (`playwright.config.ts`, specs in `tests/e2e`). GitHub Actions and Jenkins run the applicable browser suites; neither deploys the site.
 
 ## Environments
 
 | Target | URL | How it is served |
 | --- | --- | --- |
-| Next.js web | http://localhost:3000 (dev) / :3100 (CI) | `next dev` / `next start` after one production build |
-| Expo Web | http://localhost:8081 | `expo start --web` locally; the static `expo export` output in CI |
+| Next.js development | http://localhost:3000 | `npm run dev` |
+| Next.js CI | http://localhost:3100 | `next start` after the production build |
 | Jenkins | http://localhost:8080 | brew `jenkins-lts` |
-| Production | https://www.dominicwokorach.me | `PLAYWRIGHT_BASE_URL=… npm run test:e2e` or `--project=smoke` |
+| Production | https://www.dominicwokorach.me | `PLAYWRIGHT_BASE_URL=…` or the read-only `smoke` project |
 
-Point any project at a running server with `PLAYWRIGHT_BASE_URL`; Playwright then starts nothing. `EXPO_WEB_URL` enables the `expo-web` project (it skips itself when unset).
+Set `PLAYWRIGHT_BASE_URL` to point Playwright at an already running server.
 
 ## Browser matrix
 
 | Project | Engine | Notes |
 | --- | --- | --- |
-| `chromium` | Playwright Chromium | default, installed by `playwright install` |
-| `chrome` | Google Chrome (channel) | needs Chrome installed; Jenkins parameter `BRANDED_BROWSERS` |
-| `msedge` | Microsoft Edge (channel) | needs Edge installed (`npx playwright install msedge`, may need admin rights) |
+| `chromium` | Playwright Chromium | default browser |
+| `chrome` | Google Chrome (channel) | optional; Jenkins parameter `BRANDED_BROWSERS` |
+| `msedge` | Microsoft Edge (channel) | optional branded-browser run |
 | `firefox` | Playwright Firefox | |
-| `webkit` | Playwright WebKit | Safari-compatible engine, **not** Safari itself |
-| `mobile` | Chromium, Pixel 7 emulation | emulation only |
-| `mobile-safari` | WebKit, iPhone 14 emulation | emulation only |
+| `webkit` | Playwright WebKit | Safari-compatible engine, not Safari itself |
+| `mobile` | Chromium, Pixel 7 emulation | Website browser emulation |
+| `mobile-safari` | WebKit, iPhone 14 emulation | Website browser emulation |
+| `tablet-*` | Chromium / WebKit tablet profiles | Website browser emulation |
 
-Emulation is not native testing. **Expo Go on iOS and Android is manual**: it needs a device or simulator/emulator and cannot run on this Jenkins agent. Use `npm run start --workspace @domwokorach/dw-professional-mobile` and follow `apps/mobile/README.md`.
+These emulated profiles exercise responsive website behaviour; they do not represent real-device results.
 
 ## Commands
 
 ```
-npm run test:e2e:cross      # chromium, firefox, webkit, Pixel 7, iPhone 14
-npm run test:responsive     # 10 widths, 375px to 2560px
+npm run test:e2e:cross      # chromium, firefox, webkit and phone browser emulation
+npm run test:responsive     # configured viewport widths
 npm run test:a11y           # axe-core, WCAG 2.0/2.1/2.2 A and AA, both themes
 npm run test:visual         # screenshot comparison, per engine
-npm run test:expo-web       # needs EXPO_WEB_URL
+npm run test:api            # public API route checks
 npm run test:lighthouse     # LCP, CLS, TBT, FCP and category scores (budgets via LH_* env vars)
 ```
 
 ## Visual baselines
 
-Baselines are committed under `tests/e2e/visual.spec.ts-snapshots/` (named per project and OS, so Jenkins on macOS needs macOS baselines). CI never updates them, and a missing baseline fails the test. To change one on purpose:
+Baselines are committed under `tests/e2e/visual.spec.ts-snapshots/` (named per project and OS). CI never updates them, and a missing baseline fails the test. To change one on purpose:
 
 1. `npm run test:visual:update` locally.
 2. Review every changed image in the pull request diff.
@@ -50,8 +51,8 @@ Failures save the actual, expected and diff images, a trace and a video in `test
 
 ## Not covered by automation
 
-Screen-reader behaviour (VoiceOver/TalkBack), native Expo Go, real Safari and real devices, and the Security items that need a live HTTPS host (TLS configuration) are manual or covered by `--project=smoke` against production.
+Screen-reader behaviour (VoiceOver/TalkBack), real Safari and real devices, and security checks that require a live HTTPS host (such as TLS configuration) are manual or covered by the read-only `smoke` project against production.
 
 ## Known findings
 
-- `GET /hero-rig/manifest.json` returns 404 on every home-page load (Chromium, Firefox and WebKit). `HeroPortrait` treats the manifest as optional and falls back to the static hero, so nothing breaks, but the probe adds a console error. `health.spec.ts` allow-lists this one URL; remove the entry when the manifest ships or the probe is made silent.
+- `GET /hero-rig/manifest.json` returns 404 on home-page loads (Chromium, Firefox and WebKit). `HeroPortrait` treats the manifest as optional and falls back to the static hero. `health.spec.ts` allow-lists this URL; remove the entry when the manifest ships or the probe is made silent.

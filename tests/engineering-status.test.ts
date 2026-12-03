@@ -161,9 +161,9 @@ describe('server fetcher', () => {
     const SHA_A = 'a'.repeat(40);
     const step = (name: string, conclusion = 'success') => ({ name, status: 'completed', conclusion, started_at: '2026-01-02T00:00:00Z', completed_at: '2026-01-02T00:00:30Z' });
     const ciJobs = { jobs: [
-      { id: 11, name: 'Lint and type-check', status: 'completed', conclusion: 'success', runner_name: 'r', html_url: 'https://github.com/x/y/actions/runs/1/job/11', steps: [step('ESLint'), step('TypeScript (web)'), step('TypeScript (Expo)')] },
+      { id: 11, name: 'Lint and type-check', status: 'completed', conclusion: 'success', runner_name: 'r', html_url: 'https://github.com/x/y/actions/runs/1/job/11', steps: [step('ESLint'), step('TypeScript (web)')] },
       { id: 12, name: 'Unit, integration and component tests', status: 'completed', conclusion: 'success', runner_name: 'r', steps: [step('Tests with coverage (enforces thresholds in .c8rc.json)')] },
-      { id: 13, name: 'Build and browser tests (Playwright, axe)', status: 'completed', conclusion: 'success', runner_name: 'r', steps: [step('Production build'), step('E2E and accessibility tests')] },
+      { id: 13, name: 'Build and browser tests (Playwright, axe)', status: 'completed', conclusion: 'success', runner_name: 'r', steps: [step('Production build'), step('E2E, API and accessibility tests')] },
     ] };
     const gitHub = (calls: string[]) => (async (input: RequestInfo | URL) => {
       const url = String(input);

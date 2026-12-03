@@ -28,10 +28,11 @@ async function open(page: Page, width = 1440) {
 
 const columns = (page: Page) => page.locator('.eng-tools').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
 
-for (const [width, cols, rows] of [[1440, 4, 2], [1024, 2, 3], [768, 2, 3], [375, 1, 5]] as const) {
-  test(`the five cards use ${cols} column(s) in ${rows} row(s) at ${width}px with no horizontal overflow`, async ({ page }) => {
+for (const [width, cols, rows] of [[1440, 4, 1], [1024, 2, 2], [768, 2, 2], [375, 1, 3]] as const) {
+  test(`the three cards use ${cols} column(s) in ${rows} row(s) at ${width}px with no horizontal overflow`, async ({ page }) => {
     const live = await open(page, width);
-    await expect(live.locator('.eng-tool')).toHaveCount(5);
+    await expect(live.locator('.eng-tool')).toHaveCount(3);
+    await expect(live.locator('[data-tool="unit"]')).toHaveCount(0);
     expect(await columns(page)).toBe(cols);
     const tops = await live.locator('.eng-tool').evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size);
     expect(tops).toBe(rows);
@@ -41,7 +42,7 @@ for (const [width, cols, rows] of [[1440, 4, 2], [1024, 2, 3], [768, 2, 3], [375
 
 test('cards in a row share one height', async ({ page }) => {
   const live = await open(page, 1440);
-  const heights = await live.locator('.eng-tool').evaluateAll((els) => els.slice(0, 4).map((e) => Math.round(e.getBoundingClientRect().height)));
+  const heights = await live.locator('.eng-tool').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
   expect(new Set(heights).size).toBe(1);
 });
 
@@ -55,12 +56,12 @@ test('the summary and the cards state the real results with text labels, not col
 
 test('evidence details are operable with the keyboard', async ({ page }) => {
   const live = await open(page);
-  const toggle = live.locator('[data-tool="unit"] .eng-tool__toggle');
+  const toggle = live.locator('[data-tool="eslint"] .eng-tool__toggle');
   await toggle.focus();
   await expect(toggle).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(live.locator('[data-tool="unit"]')).toContainText('Node.js test runner');
+  await expect(live.locator('[data-tool="eslint"]')).toContainText('ESLint');
   await page.keyboard.press('Space');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   // Focus stays visible on the toggle.

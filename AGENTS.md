@@ -16,7 +16,7 @@ Verified against the repository on 2026-12-01 (branch `feature/projects-3d-marqu
 
 ## Project overview
 
-DW-Professional is the portfolio of Dominic Wokorach Olanya, live at <https://www.dominicwokorach.me>. It is a Next.js website plus an Expo companion app (iOS, Android and web), sharing portfolio data and design tokens. The repository is <https://github.com/domwokorach/DW-Professional>; the production branch is `master`; the Vercel project is `dw-professional`.
+DW-Professional is the portfolio of Dominic Wokorach Olanya, live at <https://www.dominicwokorach.me>. It is a Next.js website sharing portfolio data and design tokens through its public API. The repository is <https://github.com/domwokorach/DW-Professional>; the production branch is `master`; the Vercel project is `dw-professional`.
 
 ## Repository architecture
 
@@ -25,11 +25,10 @@ DW-Professional is the portfolio of Dominic Wokorach Olanya, live at <https://ww
 | `src/app/` | Next.js App Router routes and `api/**/route.ts` handlers |
 | `src/components/` | React components by feature (`hero`, `experience`, `engineering`, `contact`, `comments`, `layout`, …). `ui/` and `animate-ui/` hold adapted third-party primitives |
 | `src/lib/` | Logic. Server-only modules are named `*.server.ts` |
-| `src/data/` | Portfolio content shared with the Expo app |
+| `src/data/` | Typed portfolio content used by the website |
 | `src/styles/` | Plain CSS per section over the tokens in `base.css` |
 | `src/config/` | Site and legal configuration |
 | `prisma/` | Portfolio schema and migrations; `prisma/company/` is the separate company-data schema |
-| `apps/mobile/` | Expo / React Native app (workspace `@domwokorach/dw-professional-mobile`) |
 | `packages/design-tokens/` | Workspace `@domwokorach/dw-professional-design-tokens`, generated from the CSS |
 | `tests/` | Node test suites and Playwright specs (`tests/e2e`) |
 | `scripts/` | Test runner, importers, CI helpers (`scripts/ci`) |
@@ -38,7 +37,7 @@ DW-Professional is the portfolio of Dominic Wokorach Olanya, live at <https://ww
 
 ## Technology stack
 
-Next.js 16, React 19, TypeScript, plain CSS, Prisma 7 on PostgreSQL, Motion, Expo SDK 58 with React Native and Reanimated, npm workspaces. Declared ranges are in `package.json` and `apps/mobile/package.json`; installed versions come from `package-lock.json` and `node_modules`. Do not copy version numbers into documentation without re-reading them.
+Next.js 16, React 19, TypeScript, plain CSS, Prisma 7 on PostgreSQL, Motion and npm workspaces. Declared ranges are in `package.json`; installed versions come from `package-lock.json` and `node_modules`. Do not copy version numbers into documentation without re-reading them.
 
 **Styling is plain CSS. There is no Tailwind** (it is not in `package.json` or the lockfile). Do not add Tailwind, CSS-in-JS or another styling system. Shadcn, Animate UI, Aceternity and similar registry components are hand-ported to scoped CSS using the existing tokens.
 
@@ -81,15 +80,9 @@ Work on a feature branch is not on `master`, and `master` is not necessarily wha
 - Keep animation on `opacity`/`transform`, respect `prefers-reduced-motion` (use `useReducedMotionSafe` where markup changes), and avoid layout shift.
 - Public routes validate input on the server, apply the rate limiter in `src/lib/rate-limit.server.ts` (per-instance only) and handle errors without leaking internals.
 
-### Expo and React Native
-
-- `apps/mobile` imports content from `src/data` and `src/config`; edit shared data once.
-- Platform-specific files use Expo's suffixes (for example `index.web.tsx`); web-only modules must never be imported into the native bundle. Run `npm run check:mobile-imports` after touching imports.
-- Any web UI change needs a matching decision for mobile (implement, or record it in the web-only table in `apps/mobile/README.md`).
-
 ### Shared design system
 
-Colour, radius, motion and z-index tokens come from `src/styles/base.css`; `packages/design-tokens` and `apps/mobile/theme` mirror them. Change the CSS source, then rebuild the package (`npm run package:build`). Components consume tokens; they do not hard-code light/dark colours. See [DESIGN.md](DESIGN.md).
+Colour, radius, motion and z-index tokens come from `src/styles/base.css`; `packages/design-tokens` packages the CSS tokens. Change the CSS source, then rebuild the package (`npm run package:build`). Components consume tokens; they do not hard-code light/dark colours. See [DESIGN.md](DESIGN.md).
 
 ## Database safety
 
@@ -112,10 +105,9 @@ Use the scripts in `package.json`:
 | Purpose | Command |
 |---|---|
 | Lint / types | `npm run lint`, `npm run typecheck` |
-| Suites | `npm run test:unit`, `test:component`, `test:integration`, `test:mobile` |
+| Suites | `npm run test:unit`, `test:component`, `test:integration` |
 | Coverage | `npm run test:coverage` (c8 over `src/**`, thresholds in `.c8rc.json`) |
-| Browser | `test:e2e`, `test:e2e:cross`, `test:expo-web`, `test:responsive`, `test:a11y`, `test:visual`, `test:lighthouse` |
-| Mobile checks | `npm run check:mobile-imports`, `npm run doctor:mobile` |
+| Browser | `test:e2e`, `test:e2e:cross`, `test:responsive`, `test:a11y`, `test:visual`, `test:lighthouse` |
 | Build | `npm run build` |
 
 - Integration tests need `TEST_DATABASE_URL`; without it the database-backed tests are **skipped, not passed**.
@@ -160,6 +152,6 @@ Update the affected document in the same change: README, CHANGELOG (`Unreleased`
 1. The change is minimal, follows existing patterns and has tests.
 2. `npm run lint` and `npm run typecheck` pass, or each failure is reported with its output.
 3. Relevant suites have actually been run; results are quoted with counts. Checks you could not run are listed as not run.
-4. Web and mobile are consistent, light and dark themes work, and reduced motion is respected.
+4. Responsive layouts, light and dark themes, and reduced motion work in supported browsers.
 5. Documentation is updated and no secrets, `.env` files or generated reports are committed unintentionally.
 6. The final report states Changes, Files, Validation and Issues, truthfully.

@@ -1,4 +1,4 @@
-// Live engineering status: the summary and the seven tool cards, rendered in jsdom with the status route stubbed.
+// Live engineering status: the summary and visible tool cards, rendered in jsdom with the status route stubbed.
 // Covers loading, error, stale, missing-data, failed, running and unconfigured states, refresh, expandable evidence,
 // keyboard operation and external links.
 import assert from 'node:assert/strict';
@@ -21,9 +21,9 @@ const ev = (key: WorkflowKey, r: RunLike | null, jobs: JobLike[] | null, referen
 const st = (context: string, description: string) => ({ context, state: 'success', description, created_at: NOW });
 
 const ciJobs = (over: Record<string, ReturnType<typeof step>[]> = {}): JobLike[] => [
-  job(11, 'Lint and type-check', over.quality ?? [step('ESLint'), step('TypeScript (web)'), step('TypeScript (Expo)')]),
+  job(11, 'Lint and type-check', over.quality ?? [step('ESLint'), step('TypeScript (web)')]),
   job(12, 'Unit, integration and component tests', [step('Tests with coverage (enforces thresholds in .c8rc.json)')]),
-  job(13, 'Build and browser tests (Playwright, axe)', over.e2e ?? [step('Production build'), step('E2E and accessibility tests')]),
+  job(13, 'Build and browser tests (Playwright, axe)', over.e2e ?? [step('Production build'), step('E2E, API and accessibility tests')]),
 ];
 const workflows = (over: Partial<Record<WorkflowKey, WorkflowEvidence | null>> = {}): Record<WorkflowKey, WorkflowEvidence | null> => ({
   ci: ev('ci', run(1), ciJobs()),
@@ -64,15 +64,18 @@ describe('Live engineering status', () => {
   const card = (id: string) => document.querySelector(`[data-tool="${id}"]`) as HTMLElement;
   const loaded = async (body: unknown | (() => Response) = status()) => { const f = api(body); dom.render(e(Cards)); await dom.waitFor(() => assert.match(text(), /Last verified|Showing stale data/), { timeout: 3000 }); return f; };
 
-  test('shows the new heading and description, then five cards in order', async () => {
+  test('shows the new heading and description, then three cards without the c8 coverage summary', async () => {
     const f = await loaded();
     assert.ok(dom.screen.getByRole('heading', { name: 'Live engineering status' }));
     assert.match(text(), /Real-time engineering quality, automated testing, security and performance results, verified through GitHub Actions, Jenkins CI\/CD and Vercel\./);
     assert.match(text(), /Every result is associated with the commit, workflow, deployment or quality report that produced it\./);
     const names = [...document.querySelectorAll('.eng-tool .eng-stat__title')].map((h) => h.textContent);
-    assert.deepEqual(names, ['ESLint', 'TypeScript', 'Node.js test runner', 'CodeQL']);
+    assert.deepEqual(names, ['ESLint', 'TypeScript', 'CodeQL']);
     const categories = [...document.querySelectorAll('.eng-tool__category')].map((c) => c.textContent);
-    assert.deepEqual(categories, ['Static analysis', 'Type checking', 'Unit & integration', 'Security']);
+    assert.deepEqual(categories, ['Static analysis', 'Type checking', 'Security']);
+    assert.equal(document.querySelector('[data-tool="unit"]'), null);
+    assert.doesNotMatch(text(), /Coverage Summary|Node\.js test runner|c8/);
+    assert.doesNotMatch(document.querySelector('.eng-live')?.textContent ?? '', /statements|branches|functions|lines/);
     f.restore();
   });
   test('the removed workflow-heavy sections are gone', async () => {
@@ -83,11 +86,11 @@ describe('Live engineering status', () => {
     assert.ok(document.querySelector('.eng-jenkins-details'), 'Jenkins reporting is kept');
     f.restore();
   });
-  test('the summary shows overall status, verified checks out of five, commits, deployment and the UTC check time', async () => {
+  test('the summary shows overall status, verified checks out of three, commits, deployment and the UTC check time', async () => {
     const f = await loaded();
     const summary = document.querySelector('.eng-summary') as HTMLElement;
     assert.match(summary.textContent ?? '', /All checks verified/);
-    assert.match(summary.textContent ?? '', /4\s*out of 4/);
+    assert.match(summary.textContent ?? '', /3\s*out of 3/);
     assert.match(summary.textContent ?? '', /Latest master commit\s*aaaaaaa/);
     assert.match(summary.textContent ?? '', /Latest successful CI run\s*aaaaaaa.*latest commit/);
     assert.match(summary.textContent ?? '', /Production deployment\s*Passed.*commit\s*aaaaaaa/);
@@ -114,11 +117,11 @@ describe('Live engineering status', () => {
     assert.match(eslint.textContent ?? '', /UTC/);
     assert.match(eslint.textContent ?? '', /1 min 05 s/);
     assert.ok([...eslint.querySelectorAll('a')].some((a) => /\/job\/11$/.test(a.getAttribute('href') ?? '')));
-    assert.match(card('unit').textContent ?? '', /Total tests\s*120/);
+    assert.equal(document.querySelector('[data-tool="unit"]'), null);
     f.restore();
   });
   test('a failed ESLint step is Failed and the other cards keep their own results', async () => {
-    const ci = ev('ci', run(1, 'a', { conclusion: 'failure' }), ciJobs({ quality: [step('ESLint', 'failure'), step('TypeScript (web)'), step('TypeScript (Expo)')] }));
+    const ci = ev('ci', run(1, 'a', { conclusion: 'failure' }), ciJobs({ quality: [step('ESLint', 'failure'), step('TypeScript (web)')] }));
     const f = await loaded(status({}, buildTools(inputs({ workflows: workflows({ ci }) }))));
     assert.match(card('eslint').querySelector('.eng-pill')?.textContent ?? '', /Failed/);
     assert.match(card('typescript').querySelector('.eng-pill')?.textContent ?? '', /Passed/);
@@ -137,13 +140,13 @@ describe('Live engineering status', () => {
     const f = await loaded(status({}, tools));
     assert.match(card('eslint').querySelector('.eng-pill')?.textContent ?? '', /Stale/);
     assert.match(card('eslint').textContent ?? '', /master is now at ccccccc/);
-    assert.match(document.querySelector('.eng-summary')?.textContent ?? '', /0\s*out of 4/);
+    assert.match(document.querySelector('.eng-summary')?.textContent ?? '', /0\s*out of 3/);
     f.restore();
   });
   test('missing report data reads Not published, never zero', async () => {
     const f = await loaded(status({}, buildTools(inputs({ statuses: {}, report: null }))));
     assert.match(card('eslint').textContent ?? '', /Errors\s*Not published/);
-    assert.match(card('unit').textContent ?? '', /Total tests\s*Not published/);
+    assert.equal(document.querySelector('[data-tool="unit"]'), null);
     f.restore();
   });
   test('CodeQL does not imply zero findings when the count is unavailable', async () => {
@@ -155,7 +158,7 @@ describe('Live engineering status', () => {
   });
   test('evidence details expand and collapse with aria-expanded, by click and by keyboard activation', async () => {
     const f = await loaded();
-    const toggle = card('unit').querySelector('.eng-tool__toggle') as HTMLButtonElement;
+    const toggle = card('eslint').querySelector('.eng-tool__toggle') as HTMLButtonElement;
     assert.equal(toggle.tagName, 'BUTTON', 'a native button is focusable and operable with Enter and Space');
     assert.equal(toggle.getAttribute('aria-expanded'), 'false');
     assert.equal(document.getElementById(toggle.getAttribute('aria-controls') ?? ''), null);
@@ -165,14 +168,14 @@ describe('Live engineering status', () => {
     await dom.waitFor(() => assert.equal(toggle.getAttribute('aria-expanded'), 'true'));
     const panel = document.getElementById(toggle.getAttribute('aria-controls') ?? '') as HTMLElement;
     assert.ok(panel);
-    assert.match(panel.textContent ?? '', /Node\.js test runner with c8 coverage/);
+    assert.match(panel.textContent ?? '', /GitHub Actions job and published report/);
     dom.fireEvent.click(toggle);
     await dom.waitFor(() => assert.equal(toggle.getAttribute('aria-expanded'), 'false'));
     f.restore();
   });
   test('every external evidence link opens in a new tab safely and points at GitHub or Vercel', async () => {
     const f = await loaded();
-    dom.fireEvent.click(card('unit').querySelector('.eng-tool__toggle') as HTMLElement);
+    dom.fireEvent.click(card('eslint').querySelector('.eng-tool__toggle') as HTMLElement);
     const links = [...document.querySelectorAll<HTMLAnchorElement>('.eng-live a')];
     assert.ok(links.length >= 8);
     for (const a of links) {
@@ -183,13 +186,13 @@ describe('Live engineering status', () => {
     }
     f.restore();
   });
-  test('loading shows skeletons for all four cards with no results', async () => {
+  test('loading shows skeletons for all three cards with no results', async () => {
     const f = api(() => new Response('{}', { status: 500 }));
     f.restore();
     const pending = stubFetch(() => new Promise<Response>(() => undefined));
     dom.render(e(Cards));
-    assert.equal(document.querySelectorAll('.eng-tool').length, 4);
-    assert.equal(document.querySelectorAll('.eng-tool .eng-skeleton').length, 8);
+    assert.equal(document.querySelectorAll('.eng-tool').length, 3);
+    assert.equal(document.querySelectorAll('.eng-tool .eng-skeleton').length, 6);
     assert.match(text(), /Checking live status/);
     assert.equal(document.querySelector('.eng-live')?.getAttribute('aria-busy'), 'true');
     pending.restore();
@@ -198,7 +201,7 @@ describe('Live engineering status', () => {
     const f = api(() => new Response('{}', { status: 500 }));
     dom.render(e(Cards));
     await dom.waitFor(() => assert.match(text(), /Live status is unavailable right now\. Nothing on this page is guessed\./), { timeout: 3000 });
-    assert.equal(document.querySelectorAll('.eng-tool').length, 4);
+    assert.equal(document.querySelectorAll('.eng-tool').length, 3);
     for (const c of document.querySelectorAll('.eng-tool .eng-pill')) assert.match(c.textContent ?? '', /Unavailable/);
     assert.doesNotMatch(text(), /Passed/);
     f.restore();

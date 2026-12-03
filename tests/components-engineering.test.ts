@@ -79,13 +79,13 @@ describe('EngineeringSection', () => {
     await dom.waitFor(() => assert.match(text(), /Showing stale data\. Last verified/), { timeout: 3000 });
     f.restore();
   });
-  test('without a Jenkins report it says so and every GitHub Actions card is still shown', async () => {
+  test('without a Jenkins report it says so and the three visible quality cards remain', async () => {
     let f = api(status({ jenkinsReport: null, jenkins: { state: 'unavailable', detail: 'Jenkins results have not been published for this commit.' } }));
     mount();
     await ready();
     assert.match(text(), /Jenkins results have not been published for this commit\./);
     assert.doesNotMatch(text(), /Not configured/);
-    assert.equal(document.querySelectorAll('.eng-tool').length, 4, 'all four tool cards are still shown');
+    assert.equal(document.querySelectorAll('.eng-tool').length, 3, 'all three tool cards are still shown');
     assert.ok(dom.screen.getByRole('heading', { name: 'CodeQL' }));
     f.restore(); dom.cleanup();
     f = api(status({ jenkinsReport: null, jenkins: { state: 'unavailable', detail: 'GitHub did not return the Jenkins results' } }));

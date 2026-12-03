@@ -36,11 +36,6 @@
           "label": "TypeScript (web)"
         },
         {
-          "id": "te",
-          "name": "TypeScript (Expo)",
-          "label": "TypeScript (Expo)"
-        },
-        {
           "id": "da",
           "name": "Dependency audit",
           "label": "Dependency audit"
@@ -89,9 +84,9 @@
           "label": "Production build"
         },
         {
-          "id": "ex",
-          "name": "Expo and design tokens",
-          "label": "Expo mobile tests and exports"
+          "id": "dt",
+          "name": "Design tokens",
+          "label": "Design-token build"
         }
       ]
     },
@@ -115,9 +110,9 @@
           "label": "WebKit and Mobile Safari"
         },
         {
-          "id": "ew",
-          "name": "Expo Web",
-          "label": "Expo Web"
+          "id": "ap",
+          "name": "API",
+          "label": "API tests"
         }
       ]
     },

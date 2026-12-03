@@ -1,6 +1,6 @@
 /**
- * Illustrative preview content for the experience timeline. Platform-neutral (no DOM, React or React Native) so the
- * website, Expo web and native builds share one script. Everything here is SIMULATED: synthetic names, no employer
+ * Illustrative preview content for the experience timeline. Platform-neutral (no DOM or React) for the website.
+ * Everything here is SIMULATED: synthetic names, no employer
  * systems, no real people and no compliance claims.
  */
 

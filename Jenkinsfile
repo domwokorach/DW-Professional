@@ -1,4 +1,4 @@
-// Declarative pipeline for DW-Professional (Next.js web app, Expo app, design-token package).
+// Declarative pipeline for the DW-Professional Next.js web app and design-token package.
 //
 // Agent requirements: Node.js >= 22 and npm on PATH (macOS or Linux), git, and Chromium-capable
 // (Playwright downloads its own browser). The Jenkins "JUnit" plugin must be installed.
@@ -9,27 +9,27 @@
 //                      reported as skipped, and the log says so.
 //   DEPLOYMENT_URL     A deployed base URL. When set, the final stage runs the post-deployment smoke tests.
 //
-// Browser testing: Playwright runs against ONE `next start` instance (port 3100) and ONE static Expo Web export (port 8081)
-// started after the build, so the production build is made once and reused. Firefox, WebKit and Chromium run in parallel
-// (PW_GROUP keeps their reports and artifacts apart). Visual baselines are never updated here; see docs/BROWSER_TESTING.md.
+// Browser testing: Playwright runs against one `next start` instance (port 3100) after the production build.
+// Firefox, WebKit and Chromium run in parallel (PW_GROUP keeps reports and artifacts apart).
+// Visual baselines are never updated here; see docs/BROWSER_TESTING.md.
 //
 // Optional credential: github-status-token (secret text) publishes commit statuses; without it the build still runs.
 // Nothing here deploys; deployment is Vercel's Git integration.
 
 // Runs one Playwright group against the already-running test servers. `projects` is a string of --project flags.
 def pw(String group, String projects, String extra = '') {
-  withEnv(["PW_GROUP=${group}", "PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100", "EXPO_WEB_URL=http://127.0.0.1:8081"]) {
+  withEnv(["PW_GROUP=${group}", "PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100"]) {
     sh "npx playwright test ${projects} ${extra}"
   }
 }
 
 // Mandatory JUnit reports for this build (reports/junit/<name>.xml). A green build must have every one of them, fresh and
-// non-empty; scripts/ci/validate-junit.mjs enforces that. Optional native reports (Maestro) are accepted when present.
+// non-empty; scripts/ci/validate-junit.mjs enforces that.
 def junitArgs(boolean strict) {
-  def required = ['unit', 'component', 'integration', 'mobile', 'e2e-chromium', 'e2e-firefox', 'e2e-webkit', 'e2e-expo-web', 'e2e-responsive', 'e2e-a11y', 'e2e-visual', 'lighthouse']
+  def required = ['unit', 'component', 'integration', 'e2e-chromium', 'e2e-firefox', 'e2e-webkit', 'e2e-api', 'e2e-responsive', 'e2e-a11y', 'e2e-visual', 'lighthouse']
   if (params.BRANDED_BROWSERS) { required << 'e2e-branded' }
   if (params.DEPLOYMENT_URL?.trim()) { required << 'e2e-smoke' }
-  return "--require ${required.join(',')} --optional maestro-ios,maestro-android --since \$(cat reports/.junit-start)" + (strict ? ' --strict' : '')
+  return "--require ${required.join(',')} --since \$(cat reports/.junit-start)" + (strict ? ' --strict' : '')
 }
 
 pipeline {
@@ -139,10 +139,7 @@ pipeline {
           steps { sh 'npm run lint' }
         }
         stage('TypeScript (web)') {
-          steps { sh 'npm run typecheck:web' }
-        }
-        stage('TypeScript (Expo)') {
-          steps { sh 'npm run typecheck:mobile' }
+          steps { sh 'npm run typecheck' }
         }
         stage('Dependency audit') {
           steps {
@@ -188,7 +185,7 @@ pipeline {
 
     stage('Coverage') {
       // The thresholds in .c8rc.json are NOT relaxed: a shortfall still fails this stage and the build. catchError only lets the
-      // later stages run, so the browser and mobile reports are produced and published beside the failing coverage result
+      // later stages run, so browser reports are produced and published beside the failing coverage result
       // instead of the build ending with no test evidence at all.
       steps {
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE', message: 'Coverage is below the thresholds in .c8rc.json') {
@@ -205,19 +202,9 @@ pipeline {
             sh 'npm run icons && npx next build'
           }
         }
-        stage('Expo and design tokens') {
+        stage('Design tokens') {
           steps {
             sh 'npm run package:build'
-            sh 'npm run doctor:mobile'
-            sh 'npm run test:mobile'
-            // Missing local imports (including CSS), wrong filename casing and platform routes without a default.
-            sh 'npm run check:mobile-imports'
-            // Bundles the Expo app for every platform; fails on unresolved imports or syntax errors. Web alone is not
-            // enough: native bundles resolve a different module graph (.ios/.android/.native files, web-route stubs).
-            // The web export is reused below as the Expo Web test server, so it is built only once.
-            sh 'cd apps/mobile && npx expo export --platform web --output-dir ../../reports/expo-web'
-            sh 'cd apps/mobile && npx expo export --platform ios --output-dir ../../reports/expo-ios'
-            sh 'cd apps/mobile && npx expo export --platform android --output-dir ../../reports/expo-android'
           }
         }
       }
@@ -238,13 +225,9 @@ pipeline {
           mkdir -p .ci reports
           JENKINS_NODE_COOKIE=dontKillMe nohup npx next start -p 3100 > .ci/next.log 2>&1 &
           echo $! > .ci/next.pid
-          # Static Expo Web export (react-native-web) on the port Expo's dev server normally uses.
-          JENKINS_NODE_COOKIE=dontKillMe nohup python3 -m http.server 8081 --bind 127.0.0.1 --directory reports/expo-web > .ci/expo-web.log 2>&1 &
-          echo $! > .ci/expo-web.pid
         '''
-        // Readiness: poll until each answers (fails fast if the process died), then confirm the app renders, not just listens.
+        // Poll until the server answers (fails fast if it died), then confirm the app renders, not just listens.
         sh 'scripts/ci/wait-for-url.sh http://127.0.0.1:3100/en-gb 120 .ci/next.pid'
-        sh 'scripts/ci/wait-for-url.sh http://127.0.0.1:8081/ 30 .ci/expo-web.pid'
         sh 'curl -fsS http://127.0.0.1:3100/en-gb | grep -qi "<h1"'
       }
     }
@@ -264,8 +247,8 @@ pipeline {
           when { expression { params.BRANDED_BROWSERS } }
           steps { script { pw('branded', '--project=chrome --project=msedge') } }
         }
-        stage('Expo Web') {
-          steps { script { pw('expo-web', '--project=expo-web') } }
+        stage('API') {
+          steps { script { pw('api', '--project=api') } }
         }
       }
     }
@@ -375,10 +358,9 @@ pipeline {
           echo 'JUnit report validation FAILED. See reports/junit-summary.txt (archived) for the reports that are missing, stale, malformed, empty or unexpected.'
         }
 
-        // Screenshots, videos and traces of failed tests are inside test-results/ and playwright-report/. Excluded: the
-        // exported Expo bundles (large, reproducible) and server logs are kept separately below.
+        // Screenshots, videos and traces of failed tests are inside test-results/ and playwright-report/.
         try {
-          archiveArtifacts artifacts: 'reports/**, playwright-report/**, test-results/**, coverage/**, .ci/*.log', excludes: 'reports/expo-web/**, reports/expo-ios/**, reports/expo-android/**', allowEmptyArchive: true, fingerprint: true
+          archiveArtifacts artifacts: 'reports/**, playwright-report/**, test-results/**, coverage/**, .ci/*.log', allowEmptyArchive: true, fingerprint: true
         } catch (Throwable t) {
           currentBuild.result = 'FAILURE'
           echo "Archiving artefacts failed (${t.class.simpleName}: ${t.message}); the GitHub status is still published."
@@ -387,7 +369,7 @@ pipeline {
         // HTML reports in the Jenkins sidebar (needs the "HTML Publisher" plugin). When the plugin is missing the
         // reports are still available as archived artifacts, and the log says so.
         try {
-          def groups = ['chromium', 'firefox', 'webkit', 'branded', 'expo-web', 'responsive', 'a11y', 'visual', 'smoke']
+          def groups = ['chromium', 'firefox', 'webkit', 'api', 'branded', 'responsive', 'a11y', 'visual', 'smoke']
           for (g in groups) {
             if (fileExists("playwright-report/${g}/index.html")) {
               publishHTML(target: [reportName: "Playwright ${g}", reportDir: "playwright-report/${g}", reportFiles: 'index.html', keepAll: true, allowMissing: true, alwaysLinkToLastBuild: true])
@@ -419,7 +401,7 @@ pipeline {
     cleanup {
       // Stop the test servers whatever happened, and leave no listening processes on the agent.
       sh '''
-        for f in .ci/next.pid .ci/expo-web.pid; do
+        for f in .ci/next.pid; do
           [ -f "$f" ] && kill "$(cat "$f")" 2>/dev/null || true
         done
         pkill -f "next start -p 3100" 2>/dev/null || true

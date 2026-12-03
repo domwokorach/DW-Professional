@@ -1,4 +1,4 @@
-// Browser / React Native fetcher for the contributions endpoint. Holds no secret: the server route owns GITHUB_TOKEN.
+// Browser fetcher for the contributions endpoint. Holds no secret: the server route owns GITHUB_TOKEN.
 import type { ContributionsErrorBody, ContributionsErrorCode, ContributionsPayload } from './types';
 
 export type ContributionsResult =
@@ -10,7 +10,7 @@ const isPayload = (v: unknown): v is ContributionsPayload => {
   return !!p && Array.isArray(p.calendar?.weeks) && typeof p.calendar?.totalContributions === 'number' && Array.isArray(p.availableYears) && typeof p.period === 'object';
 };
 
-/** `origin` is '' on the website (same origin) and the site origin in the Expo app. `year` null = rolling 12 months. */
+/** `origin` is '' on the website (same origin). `year` null = rolling 12 months. */
 export async function fetchContributions(year: number | null, { origin = '', signal }: { origin?: string; signal?: AbortSignal } = {}): Promise<ContributionsResult> {
   try {
     const res = await fetch(`${origin}/api/github/contributions${year === null ? '' : `?year=${year}`}`, { signal, headers: { Accept: 'application/json' } });

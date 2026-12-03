@@ -1,8 +1,7 @@
 import type { Project } from '@/types';
 
 /**
- * Animation configuration for the Projects 3D marquee. Values mirror the brief's design tokens; the
- * native app (apps/mobile/components/projects/ProjectMarquee.tsx) reads the same numbers.
+ * Animation configuration for the website's Projects 3D marquee. Values mirror the brief's design tokens.
  */
 export const marqueeConfig = {
   columns: 4,

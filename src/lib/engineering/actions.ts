@@ -40,14 +40,11 @@ interface RowDef { id: string; label: string; job?: RegExp; steps?: RegExp[]; no
 /** CI rows. Each is matched to real jobs/steps by name; a row with no match reads "not reported", never "passed". */
 const CI_ROWS: RowDef[] = [
   { id: 'lint', label: 'Lint', job: /Lint and type-check/, steps: [/^ESLint$/] },
-  { id: 'types', label: 'Type checking (web)', job: /Lint and type-check/, steps: [/^TypeScript \(web\)$/] },
-  { id: 'expo-types', label: 'Type checking (Expo)', job: /Lint and type-check/, steps: [/^TypeScript \(Expo\)$/] },
+  { id: 'types', label: 'Type checking', job: /Lint and type-check/, steps: [/^TypeScript \(web\)$/] },
   { id: 'tests', label: 'Unit, component and integration tests', job: /Unit, integration and component tests/, steps: [/^Tests with coverage/], note: 'These suites run as one step, so they are reported together.' },
-  { id: 'browser', label: 'Browser and accessibility tests', job: /Build and browser tests/, steps: [/^E2E and accessibility tests$/] },
+  { id: 'browser', label: 'Browser, API and accessibility tests', job: /Build and browser tests/, steps: [/^E2E, API and accessibility tests$/] },
   { id: 'build', label: 'Next.js build', job: /Build and browser tests/, steps: [/^Production build$/] },
-  { id: 'expo-tests', label: 'Expo tests', job: /Build design-token package and Expo bundles/, steps: [/^Expo tests/] },
-  { id: 'expo', label: 'Expo bundles', job: /Build design-token package and Expo bundles/, steps: [/^Expo bundles/] },
-  { id: 'tokens', label: 'Design-token build', job: /Build design-token package and Expo bundles/, steps: [/package:build/] },
+  { id: 'tokens', label: 'Design-token build', job: /Build design-token package/, steps: [/package:build/] },
 ];
 
 const SECURITY_ROWS: RowDef[] = [

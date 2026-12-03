@@ -15,9 +15,9 @@ const step = (name: string, conclusion: string | null = 'success', status = 'com
 const job = (id: number, name: string, steps: ReturnType<typeof step>[], conclusion: string | null = 'success', status = 'completed'): JobLike => ({ id, name, status, conclusion, runner_name: 'GitHub Actions 1', html_url: `${REPO}/actions/runs/1/job/${id}`, started_at: '2026-12-01T10:00:00Z', completed_at: '2026-12-01T10:05:00Z', steps });
 
 const ciJobs = (over: Record<string, ReturnType<typeof step>[]> = {}, conclusion = 'success'): JobLike[] => [
-  job(11, 'Lint and type-check', over.quality ?? [step('ESLint', 'success', 'completed', 42), step('TypeScript (web)', 'success', 'completed', 18), step('TypeScript (Expo)')], conclusion),
+  job(11, 'Lint and type-check', over.quality ?? [step('ESLint', 'success', 'completed', 42), step('TypeScript (web)', 'success', 'completed', 18)], conclusion),
   job(12, 'Unit, integration and component tests', over.test ?? [step('Tests with coverage (enforces thresholds in .c8rc.json)', 'success', 'completed', 95)], conclusion),
-  job(13, 'Build and browser tests (Playwright, axe)', over.e2e ?? [step('Production build'), step('E2E and accessibility tests', 'success', 'completed', 210)], conclusion),
+  job(13, 'Build and browser tests (Playwright, axe)', over.e2e ?? [step('Production build'), step('E2E, API and accessibility tests', 'success', 'completed', 210)], conclusion),
 ];
 
 const ev = (key: WorkflowKey, r: RunLike | null, jobs: JobLike[] | null, reference: CommitRef | null = ref('a')) => workflowEvidence(def(key), r, { jobs }, reference, Date.parse('2026-12-01T11:00:00Z'));
@@ -82,17 +82,16 @@ describe('ESLint and TypeScript come from their own steps', () => {
     assert.equal(t.freshness, 'current');
   });
   test('a failing TypeScript step does not fail ESLint, and the reverse', () => {
-    const ci = ev('ci', run(1, 'a', { conclusion: 'failure' }), ciJobs({ quality: [step('ESLint'), step('TypeScript (web)', 'failure'), step('TypeScript (Expo)')] }, 'failure'));
+    const ci = ev('ci', run(1, 'a', { conclusion: 'failure' }), ciJobs({ quality: [step('ESLint'), step('TypeScript (web)', 'failure')] }, 'failure'));
     const t = by(buildTools(inputs({ workflows: workflows({ ci }) })));
     assert.equal(t.typescript.state, 'failed');
     assert.equal(t.eslint.state, 'passed');
   });
-  test('the Expo type check is a separate item and never decides the web result', () => {
-    const ci = ev('ci', run(1), ciJobs({ quality: [step('ESLint'), step('TypeScript (web)'), step('TypeScript (Expo)', 'failure')] }));
+  test('the TypeScript card reports only the application type check', () => {
+    const ci = ev('ci', run(1), ciJobs({ quality: [step('ESLint'), step('TypeScript (web)')] }));
     const t = by(buildTools(inputs({ workflows: workflows({ ci }) }))).typescript;
     assert.equal(t.state, 'passed');
-    assert.equal(t.items[0].state, 'failed');
-    assert.match(t.items[0].label, /Expo/);
+    assert.equal(t.items?.length ?? 0, 0);
   });
   test('a published error count above zero overrides a passing step', () => {
     const i = inputs();
@@ -127,7 +126,7 @@ describe('stale commits, running and failed workflows', () => {
     assert.equal(freshnessOf(sha('a'), ref('a')), 'current');
   });
   test('a running step is Running and a failed one Failed, independent of the rest', () => {
-    const ci = ev('ci', run(1, 'a', { status: 'in_progress', conclusion: null }), ciJobs({ e2e: [step('Production build'), step('E2E and accessibility tests', null, 'in_progress')] }, 'success'));
+    const ci = ev('ci', run(1, 'a', { status: 'in_progress', conclusion: null }), ciJobs({ e2e: [step('Production build'), step('E2E, API and accessibility tests', null, 'in_progress')] }, 'success'));
     const t = by(buildTools(inputs({ workflows: workflows({ ci }) })));
     assert.equal(t.playwright.state, 'running');
     assert.equal(t.eslint.state, 'passed');
@@ -270,7 +269,7 @@ describe('summary', () => {
     assert.notEqual(s.state, 'passed');
   });
   test('a running tool is reported as Running', () => {
-    const ci = ev('ci', run(1, 'a', { status: 'in_progress', conclusion: null }), ciJobs({ e2e: [step('Production build'), step('E2E and accessibility tests', null, 'in_progress')] }));
+    const ci = ev('ci', run(1, 'a', { status: 'in_progress', conclusion: null }), ciJobs({ e2e: [step('Production build'), step('E2E, API and accessibility tests', null, 'in_progress')] }));
     const s = summariseTools(buildTools({ ...green(), workflows: workflows({ ci }) }));
     assert.deepEqual([s.state, s.label], ['running', 'Running']);
   });

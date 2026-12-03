@@ -8,11 +8,9 @@
     {
       "name": "Quality gates", "label": "Quality gates",
       "parallel": [
-        { "name": "Web and mobile", "label": "Web and mobile", "children": [
+        { "name": "Web quality", "label": "Web quality", "children": [
           { "id": "wt", "name": "Web typecheck", "label": "Web type-checking" },
-          { "id": "nb", "name": "Next.js build", "label": "Next.js build" },
-          { "id": "mt", "name": "Mobile typecheck", "label": "Mobile type-checking" },
-          { "id": "ex", "name": "Expo web export", "label": "Expo web export" }
+          { "id": "nb", "name": "Next.js build", "label": "Next.js build" }
         ] },
         { "name": "Data and security", "label": "Data and security", "children": [
           { "id": "sa", "name": "Security audit", "label": "Security audit" },

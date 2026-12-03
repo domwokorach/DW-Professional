@@ -1,4 +1,4 @@
-// Pure contribution maths, shared by the website and the Expo app. Everything works on UTC calendar dates
+// Pure contribution maths for the website. Everything works on UTC calendar dates
 // (YYYY-MM-DD) so a visitor's time zone can never shift a day or break a streak.
 import type { ContributionCalendar, ContributionDay, ContributionLevel, ContributionLevelName, ContributionStats } from './types';
 

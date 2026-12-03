@@ -8,7 +8,7 @@ Related documents: [AGENTS.md](AGENTS.md) (rules for AI agents and the engineeri
 
 - **Node.js 22 or newer** (`engines.node` is `>=22`; the Vercel project uses Node 24.x and local development has used Node 24).
 - **npm 11.19.1**, pinned by `packageManager` in `package.json`. Use npm only; do not use Yarn or pnpm.
-- Workspaces: `packages/*` (design tokens) and `apps/*` (Expo app).
+- Workspace: `packages/*` (design tokens).
 - Docker, for the throwaway test database.
 - PostgreSQL, only if you run the site with its database features.
 
@@ -45,13 +45,6 @@ Never run `db:deploy`, `companies:migrate`, `db:seed` or an import against produ
 
 Company search combines the live Companies House REST API (server-side, `COMPANIES_HOUSE_API_KEY`) with a cached PostgreSQL dataset imported by `npm run companies:import` (see [docs/COMPANIES.md](docs/COMPANIES.md)). Without a key, search falls back to the imported records and results are labelled as cached, not live-verified. Use your own key; never commit it.
 
-### Expo
-
-```bash
-cd apps/mobile
-npx expo start        # Expo Go; see apps/mobile/README.md for simulators, web and troubleshooting
-```
-
 ## Branches, commits and pull requests
 
 - Branch from `master`: `feat/…`, `fix/…`, `docs/…`, `chore/…`, `ci/…`.
@@ -66,19 +59,17 @@ A pull request must include:
 3. Screenshots for UI changes (light and dark, desktop and mobile).
 4. Updates to affected documentation and the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md).
 
-Reviewers check correctness, tests, accessibility, security and privacy impact, consistency between web and mobile, and that no unrelated changes or secrets are included.
+Reviewers check correctness, tests, accessibility, security and privacy impact, and that no unrelated changes or secrets are included.
 
 ## Checks
 
 ```bash
 npm run lint                 # ESLint (flat config)
-npm run typecheck            # web and Expo
+npm run typecheck            # TypeScript
 npm run test:unit            # node:test through tsx
 npm run test:component       # React Testing Library on jsdom
 npm run test:integration     # needs TEST_DATABASE_URL (see below)
-npm run test:mobile          # jest-expo
 npm run test:coverage        # all suites under c8
-npm run check:mobile-imports
 npm run build                # for substantial changes
 ```
 
@@ -96,9 +87,9 @@ Without `TEST_DATABASE_URL` the database-backed tests are skipped, and a run wit
 
 c8 measures all of `src/**/*.{ts,tsx}` except type declarations, CSS, generated data, `src/components/animate-ui/**` and `src/components/ui/**` (adapted third-party primitives). The **enforced** thresholds in `.c8rc.json` are 80 % for statements, branches, functions and lines. 100 % is a future target, not a current result. Do not narrow the scope, add exclusions or lower thresholds to pass.
 
-### Browser, accessibility and mobile testing
+### Browser and accessibility testing
 
-Playwright projects run against a production build on port 3100 and the Expo web export on 8081: `test:e2e`, `test:e2e:cross` (Chromium, Firefox, WebKit, mobile Chrome and Safari emulation), `test:responsive`, `test:a11y` (axe-core), `test:visual` (screenshot baselines, platform-specific) and `test:expo-web`; `test:lighthouse` records performance. These can take a long time (the Chromium end-to-end suite alone has taken close to an hour locally). Automated accessibility checks do not prove WCAG conformance; test keyboard use and zoom by hand. Native simulator, physical-device and end-to-end flows are **not automated**; see `apps/mobile/README.md`.
+Playwright projects run against a production build on port 3100: `test:e2e`, `test:e2e:cross` (Chromium, Firefox, WebKit, and mobile browser emulation), `test:responsive`, `test:a11y` (axe-core), `test:visual` (browser screenshot baselines) and `test:lighthouse` for performance. Automated accessibility checks do not prove WCAG conformance; test keyboard use and zoom by hand.
 
 Do not update visual baselines to hide a failure.
 

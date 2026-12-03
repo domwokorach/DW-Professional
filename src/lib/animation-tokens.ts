@@ -1,9 +1,7 @@
 /**
  * Slide in / out timeline animation — the one source of truth for timing, displacement and easing.
- *
- * Platform-neutral on purpose: no DOM, no React, no React Native, so the website, the Expo web build
- * and the native app all read the same numbers. `src/styles/reveal.css` mirrors them as custom
- * properties for the web implementation; `tests/animation-tokens.test.ts` fails if the two drift.
+ * `src/styles/reveal.css` mirrors these values as custom properties; `tests/animation-tokens.test.ts`
+ * fails if the two drift.
  */
 
 export const animationTokens = {

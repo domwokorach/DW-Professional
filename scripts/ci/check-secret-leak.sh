@@ -5,7 +5,7 @@ set -u
 status=0
 # One pass over text files only (videos, images and zipped traces are skipped; traces are covered by the Playwright masking rules).
 EXCL=(--binary-files=without-match --exclude='*.webm' --exclude='*.png' --exclude='*.zip' --exclude='*.map')
-paths=(); for p in .next/static reports/junit reports/lighthouse reports/expo-web playwright-report test-results; do [ -e "$p" ] && paths+=("$p"); done
+paths=(); for p in .next/static reports/junit reports/lighthouse playwright-report test-results; do [ -e "$p" ] && paths+=("$p"); done
 [ "${#paths[@]}" -eq 0 ] && { echo "nothing to scan"; exit 0; }
 RE='gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,}|sk_live_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(postgres(ql)?|mysql|mongodb(\+srv)?)://[^:/@ ]+:[^@ ]{3,}@'
 hits="$(grep -rlE "${EXCL[@]}" "$RE" "${paths[@]}" 2>/dev/null | head -5 || true)"

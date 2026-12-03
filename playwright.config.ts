@@ -18,7 +18,7 @@ const group = process.env.PW_GROUP;
 const bypass = bypassHeaders(remote, process.env.VERCEL_AUTOMATION_BYPASS_SECRET);
 
 // Specs that belong to a dedicated project and must not run in every functional project.
-const SPECIAL = /a11y|deployment|responsive|visual|expo-web|api\.spec|auth\.spec/;
+const SPECIAL = /a11y|deployment|responsive|visual|api\.spec|auth\.spec/;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -86,8 +86,6 @@ export default defineConfig({
     { name: 'visual-firefox', testMatch: /visual\.spec\.ts/, use: { ...devices['Desktop Firefox'] } },
     { name: 'visual-webkit', testMatch: /visual\.spec\.ts/, use: { ...devices['Desktop Safari'] } },
     { name: 'visual-mobile', testMatch: /visual\.spec\.ts/, use: { ...devices['iPhone 14'] } },
-    // Expo Web (EXPO_WEB_URL, normally http://localhost:8081). The spec skips itself when the variable is unset.
-    { name: 'expo-web', testMatch: /expo-web\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: remote
     ? undefined

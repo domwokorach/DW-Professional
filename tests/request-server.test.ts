@@ -15,9 +15,13 @@ const origTrust = env.TRUST_PROXY_HEADERS;
 const origNodeEnv = env.NODE_ENV;
 
 afterEach(() => {
-  env.VERCEL = origVercel;
-  env.TRUST_PROXY_HEADERS = origTrust;
-  env.NODE_ENV = origNodeEnv;
+  const restore = (key: string, value: string | undefined) => {
+    if (value === undefined) Reflect.deleteProperty(env, key);
+    else env[key] = value;
+  };
+  restore('VERCEL', origVercel);
+  restore('TRUST_PROXY_HEADERS', origTrust);
+  restore('NODE_ENV', origNodeEnv);
 });
 
 describe('clientIp', () => {

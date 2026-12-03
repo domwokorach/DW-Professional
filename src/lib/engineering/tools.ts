@@ -119,9 +119,7 @@ function typescript(i: ToolInputs): ToolStatus {
   if (!ci) return noWorkflow(base);
   const tool = fromRun(base, ci, rowOf(ci, 'types'), i.head);
   tool.metrics = [metric('errors', 'Type errors', null)];
-  tool.notes.push('This is the web application type check (tsc --noEmit). A pass means the compiler reported no errors; the error count is not published separately.');
-  const expo = rowOf(ci, 'expo-types');
-  if (expo) tool.items = [{ id: 'expo', label: 'Expo app type check (separate result, not part of this card)', state: freshen(expo.state, tool.freshness), ...(expo.jobUrl ? { url: expo.jobUrl } : {}) }];
+  tool.notes.push('A pass means the TypeScript compiler reported no errors; the error count is not published separately.');
   return tool;
 }
 

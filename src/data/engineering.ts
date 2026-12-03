@@ -27,9 +27,9 @@ export const repoUrl = (link: Pick<RepoLink, 'path' | 'kind'>) =>
 // Descriptions state only what the repository actually contains.
 export const capabilities: Capability[] = [
   { id: 'testing', number: '01', title: 'Automated Testing', icon: 'testing', statusKey: 'report', link: { label: 'Testing guide', path: 'docs/TESTING.md', kind: 'blob' },
-    description: 'Node test runner with unit, integration and component suites, Playwright browser tests, c8 coverage and JUnit reports.' },
+    description: 'Unit, integration and component suites with Playwright browser and API tests, reported by CI.' },
   { id: 'typescript', number: '03', title: 'TypeScript', icon: 'typescript', link: { label: 'tsconfig.json', path: 'tsconfig.json', kind: 'blob' },
-    description: 'Strict mode across the Next.js app and the Expo app, type-checked separately in every pipeline.' },
+    description: 'Strict TypeScript mode across the Next.js application, checked in every pipeline.' },
   { id: 'quality', number: '05', title: 'Code Quality', icon: 'quality', link: { label: 'Contributing', path: 'CONTRIBUTING.md', kind: 'blob' },
     description: 'ESLint flat config with Next.js, TypeScript, React Hooks and accessibility rules; Conventional Commits; coverage thresholds.' },
   { id: 'security', number: '06', title: 'Security', icon: 'security', link: { label: 'Security policy', path: 'SECURITY.md', kind: 'blob' },
@@ -39,7 +39,7 @@ export const capabilities: Capability[] = [
   { id: 'vercel', number: '08', title: 'Vercel Deployment', icon: 'vercel', statusKey: 'deployment', link: { label: 'Deployment guide', path: 'docs/DEPLOYMENT.md', kind: 'blob' },
     description: 'Git-integrated preview and production deployments, build validation, smoke tests on the live URL and a documented rollback.' },
   { id: 'source', number: '09', title: 'GitHub Source Code', icon: 'source', statusKey: 'commit', link: { label: 'Repository', path: '', kind: 'tree' },
-    description: 'Public monorepo: the Next.js site, the Expo app and a design-token package, with contribution guidelines.' },
+    description: 'Public repository: the Next.js site and a design-token package, with contribution guidelines.' },
   { id: 'architecture', number: '10', title: 'System Architecture', icon: 'architecture', link: { label: 'Architecture', path: 'docs/ARCHITECTURE.md', kind: 'blob' },
     description: 'Documented App Router, API, Prisma and PostgreSQL, authentication and delivery flows, with Mermaid diagrams.' },
 ];

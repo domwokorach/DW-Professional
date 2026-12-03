@@ -23,7 +23,7 @@ const MESSAGES: Record<ContributionsErrorCode | 'network', string> = {
   network: 'Couldn’t reach the server. Check your connection and try again.',
 };
 
-/** `origin` is '' on the website and the site origin when the same component runs inside the Expo web build elsewhere. */
+/** `origin` is empty on the website; callers can supply an origin when needed. */
 export default function GitHubActivitySection({ origin = '' }: { origin?: string }) {
   const [year, setYear] = useState<number | null>(null);
   const state = useContributions(year, origin);
