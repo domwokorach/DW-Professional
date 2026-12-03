@@ -45,6 +45,7 @@ function DeviceReport({ device, result }: { device: PageSpeedDevice; result?: Pa
 }
 
 export default function PageSpeedPanel() {
+  const [open, setOpen] = useState(false);
   const [report, setReport] = useState<PageSpeedReport>();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
@@ -75,18 +76,26 @@ export default function PageSpeedPanel() {
 
   return (
     <details className="eng-pagespeed" onToggle={(event) => {
-      if (event.currentTarget.open && !report) void refresh();
+      const expanded = event.currentTarget.open;
+      setOpen(expanded);
+      if (expanded && !report) void refresh();
     }}>
       <summary>Google PageSpeed Insights · production website</summary>
-      <p>Google Lighthouse lab results for <a href={PAGE_SPEED_URL}>{PAGE_SPEED_URL}</a>. GitHub Lighthouse CI reports separate build results.</p>
-      <div className="eng-pagespeed__actions">
-        <button type="button" className="eng-refresh" disabled={loading} onClick={refresh} aria-label="Refresh PageSpeed Insights">Refresh</button>
-        <a className="eng-link" href={PAGE_SPEED_REPORT}>View PageSpeed Insights Report</a>
-      </div>
-      <p role="status" className="eng-pagespeed__status">{message}</p>
-      <div className="eng-pagespeed__grid" aria-busy={loading}>
-        {PAGE_SPEED_DEVICES.map((device) => <DeviceReport key={device} device={device} result={report?.[device]} />)}
-      </div>
+      {open && (
+        <>
+          <p>Google Lighthouse lab results for {PAGE_SPEED_URL}. GitHub Lighthouse CI reports separate build results.</p>
+          <div className="eng-pagespeed__actions">
+            <button type="button" className="eng-refresh" disabled={loading} onClick={refresh} aria-label="Refresh PageSpeed Insights">Refresh</button>
+            <a className="eng-link" href={PAGE_SPEED_REPORT} target="_blank" rel="noopener noreferrer">
+              View PageSpeed Insights Report<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </div>
+          <p role="status" className="eng-pagespeed__status">{message}</p>
+          <div className="eng-pagespeed__grid" aria-busy={loading}>
+            {PAGE_SPEED_DEVICES.map((device) => <DeviceReport key={device} device={device} result={report?.[device]} />)}
+          </div>
+        </>
+      )}
     </details>
   );
 }

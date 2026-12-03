@@ -409,9 +409,8 @@
 .eng-pagespeed{margin-top:20px;padding:0 16px 12px;border:1px solid var(--line);border-radius:var(--eng-radius);background:var(--eng-surface);color:var(--ink)}
 .eng-pagespeed:not([open]){padding-bottom:0}
 .eng-pagespeed>summary{min-height:44px;padding-block:12px;cursor:pointer}
-.eng-pagespeed>summary:focus-visible,.eng-pagespeed>p a:focus-visible{outline:var(--focus-ring);outline-offset:3px}
+.eng-pagespeed>summary:focus-visible{outline:var(--focus-ring);outline-offset:3px}
 .eng-pagespeed>p,.eng-pagespeed__device>p{font-size:13.5px;color:var(--eng-body);overflow-wrap:anywhere}
-.eng-pagespeed>p a{color:inherit;text-decoration:underline}
 .eng-pagespeed__actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
 .eng-pagespeed__actions :is(button,a){min-height:44px}
 .eng-pagespeed__status{min-height:1.5em}
