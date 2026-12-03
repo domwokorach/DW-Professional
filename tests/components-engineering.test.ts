@@ -3,6 +3,7 @@ import { after, afterEach, before, describe, test } from 'node:test';
 import { createElement as e } from 'react';
 import { ENGINEERING_STATUS } from './fixtures/engineering-tools';
 import { setupDom, stubFetch } from './helpers/dom';
+import { TOOL_META } from '../src/components/engineering/tool-meta';
 
 describe('EngineeringSection', () => {
   let dom: Awaited<ReturnType<typeof setupDom>>;
@@ -25,13 +26,16 @@ describe('EngineeringSection', () => {
     dom.render(e(Section));
   };
 
-  test('shows live GitHub Actions results and all eight tool rows', async () => {
+  test('shows live GitHub Actions results without the excluded tool rows', async () => {
     renderSection();
     await dom.screen.findByRole('heading', { name: 'Testing and quality tools' });
 
     const table = document.querySelector('table.eng-actions-table');
     assert.ok(table);
-    assert.equal(table.querySelectorAll('tbody tr').length, 8);
+    assert.equal(table.querySelectorAll('tbody tr').length, TOOL_META.length);
+    for (const id of ['typescript', 'unit', 'lighthouse']) {
+      assert.equal(table.querySelector(`[data-tool="${id}"]`), null);
+    }
     assert.match(document.body.textContent ?? '', /GitHub Actions Reporting/);
     assert.match(document.body.textContent ?? '', /Reporting source: GitHub Actions/);
     assert.doesNotMatch(document.body.textContent ?? '', /Jenkins/);

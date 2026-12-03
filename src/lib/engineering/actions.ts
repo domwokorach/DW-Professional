@@ -16,10 +16,8 @@ export interface WorkflowDef {
 const DAY = 24 * 60 * 60 * 1000;
 export const WORKFLOWS: WorkflowDef[] = [
   { key: 'ci', file: 'ci.yml', name: 'CI', compare: 'master' },
-  { key: 'accessibility', file: 'accessibility.yml', name: 'Accessibility', compare: 'none', maxAgeMs: 10 * DAY },
   { key: 'security', file: 'security.yml', name: 'Security', compare: 'master' },
   { key: 'codeql', file: 'codeql.yml', name: 'CodeQL', compare: 'master' },
-  { key: 'deployment', file: 'deployment-verification.yml', name: 'Deployment verification', compare: 'production' },
   { key: 'lighthouse', file: 'lighthouse.yml', name: 'Lighthouse CI', compare: 'master' },
   { key: 'sonar', file: 'sonar.yml', name: 'SonarQube', compare: 'master' },
 ];
@@ -82,7 +80,11 @@ function rowsFrom(defs: RowDef[], jobs: JobLike[]): WorkflowCheck[] {
     // One step is timed as itself; several steps are timed from the first start to the last end.
     const first = steps[0];
     const last = steps[steps.length - 1];
-    return { id: d.id, label: d.label, state: combineStates(steps.map(stateOf)), note: d.note, ...jobRef(job), ...timing({ started_at: first.started_at, completed_at: last.completed_at }) };
+    // For a single-step row, link directly to that step within the job page so the evidence URL is precise.
+    // GitHub steps are 1-indexed in the URL and the API includes the implicit "Set up job" step as index 0.
+    const stepIdx = d.steps.length === 1 ? (job.steps ?? []).findIndex((s) => d.steps![0].test(s.name ?? '')) : -1;
+    const stepUrl = stepIdx >= 0 && job.html_url ? { jobUrl: `${job.html_url}#step:${stepIdx + 1}:1` } : {};
+    return { id: d.id, label: d.label, state: combineStates(steps.map(stateOf)), note: d.note, ...jobRef(job), ...stepUrl, ...timing({ started_at: first.started_at, completed_at: last.completed_at }) };
   });
 }
 

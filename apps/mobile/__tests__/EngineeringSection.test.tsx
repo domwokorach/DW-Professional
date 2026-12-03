@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { screen } from '@testing-library/react-native';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { EngineeringSection } from '~/components/engineering/EngineeringSection';
 import type { CoverageEvidence, CoverageMetrics, EngineeringStatus, ToolStatus, WorkflowEvidence } from '@/lib/engineering/types';
@@ -132,7 +132,7 @@ describe('EngineeringSection coverage summary (Expo)', () => {
   });
   afterEach(() => { jest.restoreAllMocks(); });
 
-  it('shows live tool status, metrics and evidence alongside comparable coverage history', async () => {
+  it('shows live tool status, metrics and evidence', async () => {
     await renderApp(<EngineeringSection />);
     expect(await screen.findByLabelText('ESLint status: Passed')).toBeTruthy();
     expect(screen.getByLabelText('CodeQL status: Stale')).toBeTruthy();
@@ -141,20 +141,15 @@ describe('EngineeringSection coverage summary (Expo)', () => {
     expect(screen.getByRole('button', { name: 'Refresh GitHub Actions evidence' })).toBeTruthy();
     expect(await screen.findByText('Recent workflow history (1)')).toBeTruthy();
     expect(screen.getByText(/CI · Failed/)).toBeTruthy();
-    expect(await screen.findByText('Coverage Summary')).toBeTruthy();
-    expect(screen.getAllByText('90.00%')).toHaveLength(2);
-    expect(screen.getAllByText(/Change: \+2\.00 percentage points/)).toHaveLength(3);
-    expect(screen.getByText('Historical coverage trend')).toBeTruthy();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Show detailed coverage evidence' }));
-    expect(screen.getByText(/Workflow: CI \(GitHub Actions\)/)).toBeTruthy();
-    expect(screen.getByText(/Test suite: Unit, integration and component tests/)).toBeTruthy();
+    expect(screen.queryByText('Coverage Summary')).toBeNull();
+    expect(screen.queryByText('Historical coverage trend')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show detailed coverage evidence' })).toBeNull();
   });
 
   it('keeps the displayed coverage source Actions-only even when legacy Jenkins data exists', async () => {
     await renderApp(<EngineeringSection />);
-    await screen.findByText('Coverage Summary');
-    expect(screen.getByText(/GitHub Actions · master · aaaaaaa/)).toBeTruthy();
+    await screen.findByText('GitHub Actions workflows');
+    expect(screen.queryByText('Coverage Summary')).toBeNull();
     expect(screen.queryByText(/Jenkins/)).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
   });

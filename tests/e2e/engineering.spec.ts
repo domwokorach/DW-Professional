@@ -1,20 +1,25 @@
 import { expect, test } from '@playwright/test';
+import { TOOL_META } from '../../src/components/engineering/tool-meta';
 
 test.describe('engineering section', () => {
-  test('shows the live Actions reporting table with every tracked tool', async ({ page }) => {
+  test('shows the live Actions reporting table without the excluded tool rows', async ({ page }) => {
     await page.goto('/en-gb');
     const section = page.locator('#engineering');
     await section.scrollIntoViewIfNeeded();
     await expect(section.getByRole('heading', { level: 2 })).toContainText('GitHub Actions Reporting');
     const table = section.locator('.eng-actions-table');
-    await expect(table.locator('tbody tr')).toHaveCount(8);
-    await expect(table.locator('thead')).toContainText('Test results');
-    await expect(table.locator('thead')).toContainText('Coverage');
+    await expect(table.locator('tbody tr')).toHaveCount(TOOL_META.length);
+    await expect(table.locator('thead')).toContainText('Metrics');
+    await expect(table.locator('thead')).not.toContainText('Coverage');
+    for (const id of ['typescript', 'unit', 'lighthouse']) {
+      await expect(table.locator(`tbody tr[data-tool="${id}"]`)).toHaveCount(0);
+    }
     await expect(table.locator('thead')).toContainText('Duration');
     await expect(table.locator('thead')).toContainText('Commit');
     await expect(table.locator('thead')).toContainText('Branch');
     await expect(table.locator('thead')).toContainText('Last execution');
     await expect(section.locator('.eng-actions-table__source')).toContainText('Reporting source: GitHub Actions');
+    await expect(section.getByRole('heading', { name: 'Coverage Summary', exact: true })).toHaveCount(0);
     await expect(section).not.toContainText('Jenkins');
     await expect(section.getByRole('button', { name: /Refresh GitHub Actions evidence/ })).toBeVisible();
   });
@@ -40,7 +45,7 @@ test.describe('engineering section', () => {
     await section.scrollIntoViewIfNeeded();
     await expect(section).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 });
     await expect(section.locator('.eng-actions-table__source')).toContainText(/Last verified|Not available/);
-    await expect(section.locator('.eng-actions-table tbody tr')).toHaveCount(8);
+    await expect(section.locator('.eng-actions-table tbody tr')).toHaveCount(TOOL_META.length);
   });
 
   test('status API returns documented GitHub Actions workflow and tool evidence', async ({ request }) => {
@@ -49,9 +54,9 @@ test.describe('engineering section', () => {
     expect(res.headers()['cache-control']).toMatch(/s-maxage/);
     const body = await res.json();
     for (const key of ['fetchedAt', 'stale', 'ci', 'deployment', 'commit', 'report', 'lastSuccessfulBuild', 'actions', 'tools']) expect(body).toHaveProperty(key);
-    if (body.actions) expect(Object.keys(body.actions.workflows).sort()).toEqual(['accessibility', 'ci', 'codeql', 'deployment', 'lighthouse', 'security', 'sonar']);
+    if (body.actions) expect(Object.keys(body.actions.workflows)).toEqual(expect.arrayContaining(['ci', 'lighthouse']));
     if (body.tools) {
-      expect(body.tools).toHaveLength(8);
+      expect(body.tools.map((tool: { id: string }) => tool.id)).toEqual(expect.arrayContaining(['typescript', 'unit', 'lighthouse']));
       for (const tool of body.tools) expect(['github-actions', 'github-status', 'github-code-scanning', 'none']).toContain(tool.source);
     }
     expect(JSON.stringify(body)).not.toMatch(/localhost|127\.0\.0\.1/);

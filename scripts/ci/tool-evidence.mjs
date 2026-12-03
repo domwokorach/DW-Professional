@@ -86,6 +86,16 @@ const summaries = {
     return { context, line: `pages=${sum.pages} violations=${sum.violations} critical=${sum.critical} serious=${sum.serious} moderate=${sum.moderate} minor=${sum.minor}${target ? ` target=${target}` : ''}`, failed: sum.violations > 0 };
   },
 
+  typescript() {
+    let content;
+    try { content = readFileSync('reports/typescript.txt', 'utf8'); } catch { fail('reports/typescript.txt is missing or unreadable'); }
+    const lines = content.split('\n');
+    const errorLines = lines.filter((l) => /: error TS\d+/.test(l));
+    const errors = errorLines.length;
+    const files = new Set(errorLines.map((l) => l.replace(/\([\d,]+\):.*/, '').trim())).size;
+    return { context: 'engineering/typescript', line: `errors=${errors} files=${files}`, failed: errors > 0 };
+  },
+
   lighthouse() {
     const form = value('--form');
     if (form !== 'mobile' && form !== 'desktop') fail('--form must be mobile or desktop');

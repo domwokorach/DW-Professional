@@ -139,7 +139,13 @@ pipeline {
           steps { sh 'npm run lint' }
         }
         stage('TypeScript (web)') {
-          steps { sh 'npm run typecheck:web' }
+          steps {
+            sh '''
+              mkdir -p reports
+              npx tsc --noEmit --pretty false 2>&1 | tee reports/typescript.txt
+              exit "${PIPESTATUS[0]}"
+            '''
+          }
         }
         stage('TypeScript (Expo)') {
           steps { sh 'npm run typecheck:mobile' }

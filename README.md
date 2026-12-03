@@ -238,11 +238,11 @@ The Engineering section of the site (and the Expo app) reads one server-side end
 | Jenkins CI/CD | Its own build, tests, coverage and stages, published to GitHub as `engineering/jenkins*` statuses (or read live from a local controller in development) | Same route, separate fields (`jenkins`, `jenkinsReport`); shown in a collapsible "Jenkins CI/CD · independent evidence" section |
 | Vercel | The production deployment and the commit it runs | GitHub Deployments API (`deployment`, `provenance.deployed`) |
 
-### The seven quality cards
+### Tool evidence and dashboard scope
 
-The Live engineering status section shows a compact summary (overall status, verified checks out of seven, latest `master` commit, latest successful CI run, production deployment, last-checked time in UTC) above seven cards. Each card reads **its own tool's evidence**; a green workflow never turns a card green. Results come from `tools` in the status response, built by `src/lib/engineering/tools.ts`.
+The Live engineering status summary counts only the tools shown on the dashboard. The public view omits TypeScript, the Node.js test runner and Lighthouse CI entries, along with the Continuous Integration and Lighthouse CI workflow cards and their history. This is a presentation filter: `/api/engineering/status` continues to provide the corresponding tool and workflow evidence, and the underlying checks remain enabled. Each visible card reads **its own tool's evidence**; a green workflow never turns a card green. Results come from `tools` in the status response, built by `src/lib/engineering/tools.ts`.
 
-| Card | Evidence | Notes |
+| API tool evidence | Evidence | Notes |
 |---|---|---|
 | ESLint | The `ESLint` step of `ci.yml`; `engineering/eslint` commit status (errors, warnings) | Counts exist only for `master` pushes |
 | TypeScript | The `TypeScript (web)` step; the Expo type check is a separate item | The error count is not published separately |

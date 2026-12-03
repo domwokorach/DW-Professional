@@ -3,6 +3,7 @@ import { after, afterEach, before, describe, test } from 'node:test';
 import { createElement as e } from 'react';
 import { ENGINEERING_STATUS } from './fixtures/engineering-tools';
 import { setupDom, stubFetch } from './helpers/dom';
+import { TOOL_META } from '../src/components/engineering/tool-meta';
 
 describe('GitHub Actions testing and quality table', () => {
   let dom: Awaited<ReturnType<typeof setupDom>>;
@@ -25,21 +26,26 @@ describe('GitHub Actions testing and quality table', () => {
     dom.render(e(Cards));
   };
 
-  test('shows the result fields for each of the eight tracked tools', async () => {
+  test('shows only visible tool rows and their relevant result fields', async () => {
     renderCards();
     await dom.screen.findByRole('heading', { name: 'Testing and quality tools' });
+    await dom.screen.findByText(/Last verified:/);
 
     const table = document.querySelector('table.eng-actions-table');
     assert.ok(table);
     assert.deepEqual(
       [...table.querySelectorAll('thead th')].map((cell) => cell.textContent),
-      ['Tool', 'Status', 'Test results', 'Coverage', 'Duration', 'Commit', 'Branch', 'Last execution', 'Evidence'],
+      ['Tool', 'Status', 'Metrics', 'Duration', 'Commit', 'Branch', 'Last execution', 'Evidence'],
     );
-    assert.equal(table.querySelectorAll('tbody tr').length, 8);
-    assert.match(table.textContent ?? '', /120/);
+    assert.equal(table.querySelectorAll('tbody tr').length, TOOL_META.length);
+    for (const id of ['typescript', 'unit', 'lighthouse']) {
+      assert.equal(table.querySelector(`[data-tool="${id}"]`), null);
+    }
+    assert.doesNotMatch(table.textContent ?? '', /Node\.js test runner|TypeScript|Lighthouse CI|120/);
     assert.match(table.textContent ?? '', /65 s/);
     assert.match(table.textContent ?? '', /aaaaaaa/);
     assert.match(table.textContent ?? '', /master/);
+    assert.ok((document.querySelector('.eng-summary')?.textContent ?? '').includes(`out of ${TOOL_META.length}`));
   });
 
   test('shows the manual refresh control and excludes Jenkins reporting', async () => {

@@ -9,23 +9,23 @@ import StatusPill from './StatusPill';
 
 const WORKFLOW_LABELS: Record<WorkflowKey, string> = {
   ci: 'Continuous Integration',
-  accessibility: 'Accessibility Audit',
   security: 'Security & Dependency Audit',
   codeql: 'CodeQL Analysis',
-  deployment: 'Deployment Verification',
   lighthouse: 'Lighthouse CI',
   sonar: 'SonarQube',
 };
 
 const WORKFLOW_DETAILS: Record<WorkflowKey, string> = {
   ci: 'Lint, type-check, unit, integration, Playwright, coverage and build on every push to master.',
-  accessibility: 'axe-core checks on both themes and viewports against the live production URL.',
   security: 'npm audit, Dependabot alerts and dependency review on every pull request.',
   codeql: 'GitHub CodeQL static analysis for security vulnerabilities.',
-  deployment: 'Production smoke tests after every Vercel deployment.',
   lighthouse: 'Mobile and desktop performance reports published by the workflow.',
   sonar: 'SonarQube analysis and quality-gate result.',
 };
+
+const HIDDEN_WORKFLOW_KEYS = new Set(['ci', 'lighthouse']);
+const WORKFLOW_KEYS = Object.keys(WORKFLOW_LABELS).filter((key): key is WorkflowKey => key in WORKFLOW_LABELS);
+const VISIBLE_WORKFLOW_KEYS = WORKFLOW_KEYS.filter((key) => !HIDDEN_WORKFLOW_KEYS.has(key));
 
 function durationLabel(ms: number | null | undefined): string {
   if (ms == null || !Number.isFinite(ms) || ms < 0) return '';
@@ -70,7 +70,7 @@ function WorkflowRow({ wkey, evidence }: { wkey: WorkflowKey; evidence: Workflow
   const hasSteps = checks.length > 0;
 
   return (
-    <li className={`cicd-row cicd-row--${state}`}>
+    <li className={`cicd-row cicd-row--${state}`} data-workflow={wkey}>
       <div className="cicd-row__head">
         <StatusPill state={state} />
         <span className="cicd-row__name">{WORKFLOW_LABELS[wkey]}</span>
@@ -123,7 +123,9 @@ function WorkflowRow({ wkey, evidence }: { wkey: WorkflowKey; evidence: Workflow
 }
 
 function WorkflowHistory({ status }: { status: EngineeringStatus | null }) {
-  const history = status?.actions?.history ?? [];
+  const history = (status?.actions?.history ?? []).filter((item) => !HIDDEN_WORKFLOW_KEYS.has(item.key));
+  if (!history.length) return null;
+
   return (
     <details className="cicd-history">
       <summary>Recent workflow history ({history.length} runs)</summary>
@@ -206,14 +208,13 @@ function VercelCard({ status }: { status: EngineeringStatus }) {
 
 export default function CiCdPanel({ status, loading, stale }: { status: EngineeringStatus | null; loading: boolean; stale: boolean }) {
   const workflows = status?.actions?.workflows;
-  const KEYS: WorkflowKey[] = ['ci', 'accessibility', 'security', 'codeql', 'deployment', 'lighthouse', 'sonar'];
 
   if (loading) {
     return (
       <section className="eng-panel" aria-labelledby="cicd-heading" aria-busy="true">
         <h3 id="cicd-heading" className="eng-panel__title">CI/CD Pipelines</h3>
         <ul className="cicd-list" role="list">
-          {KEYS.map((k) => <li key={k} className="cicd-row cicd-row--skeleton" aria-hidden="true"><div className="eng-skeleton" /></li>)}
+          {VISIBLE_WORKFLOW_KEYS.map((k) => <li key={k} className="cicd-row cicd-row--skeleton" aria-hidden="true"><div className="eng-skeleton" /></li>)}
         </ul>
       </section>
     );
@@ -227,7 +228,7 @@ export default function CiCdPanel({ status, loading, stale }: { status: Engineer
       </div>
       <p className="eng-panel__intro">GitHub Actions workflows verified against the master branch, plus separate Vercel production deployment evidence.</p>
       <ul className="cicd-list" role="list">
-        {KEYS.map((k) => (
+        {VISIBLE_WORKFLOW_KEYS.map((k) => (
           <WorkflowRow key={k} wkey={k} evidence={workflows?.[k] ?? null} />
         ))}
       </ul>

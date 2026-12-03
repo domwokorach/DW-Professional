@@ -54,7 +54,26 @@ jobs:
           name: eslint-report
           path: reports/eslint.json
       - name: TypeScript (web)
-        run: npm run typecheck:web
+        id: types-web
+        run: |
+          mkdir -p reports
+          npx tsc --noEmit --pretty false 2>&1 | tee reports/typescript.txt
+          exit "${PIPESTATUS[0]}"
+      - name: TypeScript summary
+        if: always() && hashFiles('reports/typescript.txt') != ''
+        run: |
+          line="$(node scripts/ci/tool-evidence.mjs typescript)" && { echo '### TypeScript'; echo '```'; echo "$line"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish TypeScript result to the portfolio's live status (master only)
+        continue-on-error: true # a publishing problem never changes the type-check result
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master' && hashFiles('reports/typescript.txt') != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/tool-evidence.mjs typescript --publish --outcome "${{ steps.types-web.outcome }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && hashFiles('reports/typescript.txt') != ''
+        with:
+          name: typescript-report
+          path: reports/typescript.txt
       - name: TypeScript (Expo)
         run: npm run typecheck:mobile
 

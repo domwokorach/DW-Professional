@@ -1,4 +1,4 @@
-// Pure mapping from real evidence to the eight tools of the Live engineering status dashboard. No I/O, so it is unit-tested with
+// Pure mapping from real evidence to the six tools of the Live engineering status dashboard. No I/O, so it is unit-tested with
 // real payload shapes. A tool is Passed only when its own job, step, commit status or API answer says so for the commit shown:
 // the overall workflow conclusion never stands in for an individual tool, and a missing piece reads as unavailable, never as zero.
 import { combineStates } from './actions';
@@ -19,14 +19,12 @@ export interface ToolInputs {
   codeScanning: CodeScanningEvidence | null;
 }
 
-export const TOOL_ORDER: ToolId[] = ['eslint', 'typescript', 'unit', 'playwright', 'axe', 'codeql', 'sonar', 'lighthouse'];
+export const TOOL_ORDER: ToolId[] = ['eslint', 'typescript', 'unit', 'codeql', 'sonar', 'lighthouse'];
 
 /** Commit-status contexts CI publishes (see scripts/ci/tool-evidence.mjs). */
 export const CONTEXTS = {
   eslint: 'engineering/eslint',
-  playwright: 'engineering/playwright',
-  axeCi: 'engineering/axe-ci',
-  axeProduction: 'engineering/axe-production',
+  typescript: 'engineering/typescript',
 } as const;
 
 /** The framework the web application really uses. Changes only when an authorised Jest or Vitest suite replaces it. */
@@ -119,10 +117,20 @@ function typescript(i: ToolInputs): ToolStatus {
   const ci = i.workflows.ci;
   if (!ci) return noWorkflow(base);
   const tool = fromRun(base, ci, rowOf(ci, 'types'), i.head);
-  tool.metrics = [metric('errors', 'Type errors', null)];
-  tool.notes.push('This is the web application type check (tsc --noEmit). A pass means the compiler reported no errors; the error count is not published separately.');
+  const published = statusFor(i.statuses, ci.sha, CONTEXTS.typescript);
+  const pairs = parsePairs(published?.description);
+  const errors = num(pairs.errors);
+  const files = num(pairs.files);
+  tool.metrics = [
+    metric('errors', 'Type errors', errors),
+    ...(files !== null ? [metric('files', 'Files with errors', files)] : []),
+  ];
+  if (!published) tool.notes.push('Error counts are published by CI for master pushes; none were published for this commit.');
+  // A published error count contradicts a pass: report what tsc said.
+  if (tool.state === 'passed' && errors !== null && errors > 0) tool.state = 'failed';
   const expo = rowOf(ci, 'expo-types');
   if (expo) tool.items = [{ id: 'expo', label: 'Expo app type check (separate result, not part of this card)', state: freshen(expo.state, tool.freshness), ...(expo.jobUrl ? { url: expo.jobUrl } : {}) }];
+  tool.notes.push('Type checking runs tsc --noEmit --pretty false. A pass means zero TypeScript compilation errors; error counts are published as a commit status for master pushes.');
   return tool;
 }
 
@@ -150,111 +158,6 @@ function unit(i: ToolInputs): ToolStatus {
     tool.reportUrl = ci.runUrl;
   }
   tool.notes.push('JUnit and coverage reports are kept in the run\'s test-reports artefact. The web application uses the Node.js test runner with c8 coverage; no Jest or Vitest suite is configured, so none is reported.');
-  return tool;
-}
-
-/** Playwright projects → the engine each one drives. Device emulation is not a different engine. */
-const ENGINE: [RegExp, string][] = [[/^(firefox)$/, 'Firefox'], [/^(webkit|mobile-safari|tablet-ipad(-landscape)?)$/, 'WebKit'], [/^(chromium|chrome|msedge|mobile|mobile-galaxy|tablet-android)$/, 'Chromium']];
-const CATEGORIES: { id: string; label: string; match: RegExp }[] = [
-  { id: 'e2e', label: 'End-to-end', match: /^(chromium|firefox|webkit|chrome|msedge)$/ },
-  { id: 'api', label: 'API', match: /^api$/ },
-  { id: 'mobile', label: 'Mobile browser emulation', match: /^(mobile|mobile-galaxy|mobile-safari|tablet-.+)$/ },
-  { id: 'responsive', label: 'Responsive', match: /^responsive$/ },
-  { id: 'visual', label: 'Visual regression', match: /^visual-/ },
-  { id: 'auth', label: 'Authentication', match: /^auth$/ },
-];
-
-function playwright(i: ToolInputs): ToolStatus {
-  const base = blank('playwright', 'Playwright', 'E2E, browser & API');
-  const ci = i.workflows.ci;
-  if (!ci) return noWorkflow(base);
-  const tool = fromRun(base, ci, rowOf(ci, 'browser'), i.head);
-  const published = statusFor(i.statuses, ci.sha, CONTEXTS.playwright);
-  const p = parsePairs(published?.description);
-  const projects = (p.projects ?? '').split(',').filter(Boolean);
-  const total = num(p.total);
-  const failed = num(p.failed);
-  if (tool.state === 'passed' && failed !== null && failed > 0) tool.state = 'failed';
-  const engines = [...new Set(projects.flatMap((n) => ENGINE.filter(([re]) => re.test(n)).map(([, e]) => e)))];
-  tool.metrics = [
-    metric('total', 'Total tests', total), metric('passed', 'Passed', num(p.passed)), metric('failed', 'Failed', failed), metric('skipped', 'Skipped', num(p.skipped)), metric('flaky', 'Flaky', num(p.flaky)),
-    metric('browsers', 'Browser engines', published ? engines.join(', ') || 'None' : null), metric('projects', 'Projects run', published ? projects.join(', ') : null),
-  ];
-  const seconds = num(p.secs);
-  if (seconds !== null) tool.durationMs = seconds * 1000;
-
-  const evidenced = (state: CheckState) => (state === 'passed' || state === 'stale') && failed === 0;
-  tool.items = CATEGORIES.map((c): ToolItem => {
-    if (!published) return { id: c.id, label: c.label, state: 'unavailable', note: 'The projects that ran were not published for this commit.' };
-    const ran = projects.some((n) => c.match.test(n));
-    if (!ran) return { id: c.id, label: c.label, state: 'not_run', note: `No ${c.label.toLowerCase()} project ran in this CI run.` };
-    return evidenced(tool.state) ? { id: c.id, label: c.label, state: tool.state } : { id: c.id, label: c.label, state: 'unavailable', note: 'The run does not attribute results to a single category.' };
-  });
-  // Cross-browser testing needs at least two engines; Chromium alone, including its device emulations, is not that.
-  const cross: ToolItem = !published ? { id: 'cross', label: 'Cross-browser', state: 'unavailable', note: 'The projects that ran were not published for this commit.' }
-    : engines.length >= 2 ? { id: 'cross', label: 'Cross-browser', state: evidenced(tool.state) ? tool.state : 'unavailable', note: engines.join(', ') }
-      : { id: 'cross', label: 'Cross-browser', state: 'not_run', note: `Only ${engines[0] ?? 'no browser engine'} was executed.` };
-  tool.items.splice(2, 0, cross);
-  tool.reportUrl = ci.runUrl;
-  tool.notes.push('The HTML report, JUnit file, traces and screenshots are kept in the run\'s playwright-reports artefact (traces and screenshots on failure, video on first retry). Accessibility projects are reported under axe-core.');
-  return tool;
-}
-
-const IMPACTS = ['critical', 'serious', 'moderate', 'minor'] as const;
-
-function axe(i: ToolInputs): ToolStatus {
-  const base = blank('axe', 'axe-core', 'Accessibility');
-  const ci = i.workflows.ci;
-  const audit = i.workflows.accessibility;
-  const items: ToolItem[] = [];
-  const countMetrics = (p: Record<string, string>): ToolMetric[] => [
-    metric('pages', 'Pages audited', num(p.pages)), metric('violations', 'Total violations', num(p.violations)),
-    ...IMPACTS.map((k) => metric(k, `${k[0].toUpperCase()}${k.slice(1)} violations`, num(p[k]))),
-  ];
-
-  let ciPart: ToolStatus | null = null;
-  let ciPairs: Record<string, string> = {};
-  if (ci) {
-    ciPart = fromRun(base, ci, rowOf(ci, 'browser'), i.head);
-    const published = statusFor(i.statuses, ci.sha, CONTEXTS.axeCi);
-    ciPairs = parsePairs(published?.description);
-    if (ciPart.state === 'passed' && (num(ciPairs.violations) ?? 0) > 0) ciPart.state = 'failed';
-    items.push({ id: 'ci', label: `Commit check in CI (${ci.shortSha ?? 'no run'})`, state: ciPart.state, note: published ? undefined : 'Violation counts were not published for this commit.', metrics: published ? countMetrics(ciPairs) : undefined, ...(ciPart.jobUrl ? { url: ciPart.jobUrl } : {}) });
-  }
-
-  let auditState: CheckState | null = null;
-  let auditPairs: Record<string, string> = {};
-  let auditTarget: string | null = null;
-  if (audit && audit.sha) {
-    const published = statusFor(i.statuses, audit.sha, CONTEXTS.axeProduction);
-    auditPairs = parsePairs(published?.description);
-    auditTarget = audit.target ?? (auditPairs.target ? `https://${auditPairs.target}` : null);
-    auditState = audit.check.state;
-    if (auditState === 'passed' && (num(auditPairs.violations) ?? 0) > 0) auditState = 'failed';
-    items.push({ id: 'audit', label: `Standalone audit of ${auditTarget ?? 'the live site'}`, state: auditState, note: audit.check.state === 'stale' ? audit.check.detail : published ? `Run for ${audit.shortSha}; not tied to the latest commit.` : 'Violation counts were not published for this run.', metrics: published ? countMetrics(auditPairs) : undefined, ...(audit.runUrl ? { url: audit.runUrl } : {}) });
-  } else if (audit === null) {
-    items.push({ id: 'audit', label: 'Standalone audit of the live site', state: 'unavailable', note: 'GitHub Actions did not return this workflow.' });
-  } else {
-    items.push({ id: 'audit', label: 'Standalone audit of the live site', state: 'not_run', note: 'The scheduled audit has not run yet.' });
-  }
-
-  const states = items.map((x) => x.state).filter((s) => s !== 'unavailable' && s !== 'not_run');
-  const published = Object.keys(ciPairs).length ? ciPairs : auditPairs;
-  const tool: ToolStatus = {
-    ...(ciPart ?? base),
-    state: states.length ? combineStates(states) : !ci && audit === null ? 'unavailable' : ciPart?.state === 'unavailable' ? 'unavailable' : 'not_run',
-    source: ciPart ? 'github-actions' : audit?.sha ? 'github-actions' : 'none',
-    metrics: countMetrics(published),
-    items,
-    target: auditTarget ?? 'Production build of the commit (CI)',
-    environment: ciPart ? 'ci' : 'production',
-    reportUrl: ci?.runUrl ?? audit?.runUrl ?? null,
-  };
-  if (!ciPart && audit?.sha) {
-    tool.sha = audit.sha; tool.shortSha = audit.shortSha; tool.runId = runIdOf(audit.runUrl); tool.executedAt = audit.updatedAt; tool.runUrl = audit.runUrl; tool.jobUrl = audit.checks[0]?.jobUrl ?? audit.runUrl; tool.durationMs = audit.checks[0]?.durationMs ?? null; tool.freshness = 'unknown';
-  }
-  tool.reason = ciPart?.reason ?? null;
-  tool.notes.push('Applies the axe-core WCAG 2.1 AA and WCAG 2.2 AA rule sets in light and dark themes. Automated testing finds only a subset of accessibility issues and does not establish WCAG conformance.');
   return tool;
 }
 
@@ -342,7 +245,7 @@ function lighthouse(i: ToolInputs): ToolStatus {
   return tool;
 }
 
-const BUILDERS: Record<ToolId, (i: ToolInputs) => ToolStatus> = { eslint, typescript, unit, playwright, axe, codeql, sonar, lighthouse };
+const BUILDERS: Record<ToolId, (i: ToolInputs) => ToolStatus> = { eslint, typescript, unit, codeql, sonar, lighthouse };
 
 /** The six tools, in dashboard order. */
 export const buildTools = (i: ToolInputs): ToolStatus[] => TOOL_ORDER.map((id) => BUILDERS[id](i));

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { ENGINEERING_STATUS, SHA } from '../fixtures/engineering-tools';
 import type { ActionsEvidence, EngineeringStatus, WorkflowEvidence, WorkflowHistoryItem, WorkflowKey } from '../../src/lib/engineering/types';
+import { TOOL_META } from '../../src/components/engineering/tool-meta';
 
 const REPO = 'https://github.com/domwokorach/DW-Professional';
 const runUrl = `${REPO}/actions/runs/1`;
@@ -36,10 +37,8 @@ const actions: ActionsEvidence = {
   head,
   workflows: {
     ci: workflow('ci'),
-    accessibility: workflow('accessibility', 'running'),
     security: workflow('security'),
     codeql: workflow('codeql'),
-    deployment: workflow('deployment'),
     lighthouse: workflow('lighthouse'),
     sonar: workflow('sonar'),
   },
@@ -64,7 +63,7 @@ async function open(page: Page, width = 1440) {
   const live = page.locator('#engineering .eng-actions-table-section');
   await live.scrollIntoViewIfNeeded();
   await expect(live.locator('.eng-actions-table__source')).toContainText('Last verified');
-  await expect(live.locator('.eng-actions-table tbody tr')).toHaveCount(8);
+  await expect(live.locator('.eng-actions-table tbody tr')).toHaveCount(TOOL_META.length);
   return live;
 }
 
@@ -76,17 +75,17 @@ for (const width of [1440, 1024, 768, 375]) {
   });
 }
 
-test('tool results show text statuses, commit attribution, and preserve failed workflow history', async ({ page }) => {
+test('tool results omit selected entries while preserving other workflow evidence', async ({ page }) => {
   const live = await open(page);
   await expect(live.locator('[data-tool="eslint"] .eng-pill')).toHaveText('Passed');
   await expect(live.locator('[data-tool="codeql"] .eng-pill')).toContainText('Stale');
-  await expect(live.locator('[data-tool="unit"]')).toContainText('120');
-  await expect(live.locator('[data-tool="unit"]')).toContainText('aaaaaaa');
-
-  const details = live.locator('.cicd-history');
-  await details.locator('summary').click();
-  await expect(details.locator('tbody tr')).toHaveCount(2);
-  await expect(details.locator('tbody')).toContainText('Failed');
+  for (const id of ['typescript', 'unit', 'lighthouse']) {
+    await expect(live.locator(`[data-tool="${id}"]`)).toHaveCount(0);
+  }
+  await expect(live.getByText('Continuous Integration', { exact: true })).toHaveCount(0);
+  await expect(live.getByText('Lighthouse CI', { exact: true })).toHaveCount(0);
+  await expect(live.getByText('Security & Dependency Audit', { exact: true })).toBeVisible();
+  await expect(live.locator('.cicd-history')).toHaveCount(0);
 });
 
 test('evidence links are safe external links and the display excludes Jenkins', async ({ page }) => {

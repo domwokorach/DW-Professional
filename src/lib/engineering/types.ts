@@ -163,7 +163,7 @@ export interface Provenance {
 }
 
 /** The GitHub Actions workflows the dashboard reports on, each independently. */
-export type WorkflowKey = 'ci' | 'accessibility' | 'security' | 'codeql' | 'deployment' | 'lighthouse' | 'sonar';
+export type WorkflowKey = 'ci' | 'security' | 'codeql' | 'lighthouse' | 'sonar';
 
 export interface WorkflowHistoryItem {
   key: WorkflowKey;
@@ -285,7 +285,7 @@ export const STATUS_LABELS: Record<CheckState, string> = {
 };
 
 /** The eight tools of the Live engineering status dashboard. */
-export type ToolId = 'eslint' | 'typescript' | 'unit' | 'playwright' | 'axe' | 'codeql' | 'sonar' | 'lighthouse';
+export type ToolId = 'eslint' | 'typescript' | 'unit' | 'codeql' | 'sonar' | 'lighthouse';
 
 /** Where a tool's result was read from. */
 export type ToolSource = 'github-actions' | 'github-status' | 'github-code-scanning' | 'none';

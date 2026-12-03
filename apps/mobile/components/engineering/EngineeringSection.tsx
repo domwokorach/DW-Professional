@@ -1,20 +1,12 @@
-import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { pipelineTools } from '@/data/engineering';
 import { formatWhen } from '@/lib/engineering/format';
 import { useEngineeringStatus } from '@/components/engineering/use-engineering-status';
-import { REPO_URL, STATUS_LABELS, type CheckState, type CoverageEvidence, type CoverageMetricKey, type EngineeringStatus, type ToolId, type WorkflowKey } from '@/lib/engineering/types';
+import { REPO_URL, STATUS_LABELS, type CheckState, type ToolId, type WorkflowKey } from '@/lib/engineering/types';
 import { openUrl } from '~/lib/links';
 import { maxScale, mono, useTheme } from '~/theme';
 import { useRetro } from '~/theme/retro';
 import { Body, H2, SectionTag } from '~/components/ui';
-
-const metricKeys: { key: CoverageMetricKey; label: string }[] = [
-  { key: 'statements', label: 'Statements' },
-  { key: 'branches', label: 'Branches' },
-  { key: 'functions', label: 'Functions' },
-  { key: 'lines', label: 'Lines' },
-];
 
 const toolIds: Record<string, ToolId> = {
   ESLint: 'eslint',
@@ -38,7 +30,6 @@ const workflowRows: { key: WorkflowKey; title: string }[] = [
   { key: 'sonar', title: 'SonarQube' },
 ];
 
-const latestCoverage = (status: EngineeringStatus): CoverageEvidence | null => status.coverage?.githubActions ?? null;
 const durationLabel = (duration: number | null | undefined) => {
   if (duration == null || !Number.isFinite(duration) || duration < 0) return 'Not reported';
   const seconds = Math.round(duration / 1000);
@@ -51,28 +42,8 @@ export function EngineeringSection() {
   const origin = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://www.dominicwokorach.me';
   const { state, refresh, refreshing, canRefresh } = useEngineeringStatus(origin);
   const status = state.phase === 'ready' ? state.data : null;
-  const [detailsExpanded, setDetailsExpanded] = useState(false);
-  const coverage = status ? latestCoverage(status) : null;
   const toolResults = new Map((status?.tools ?? []).map((tool) => [tool.id, tool]));
   const workflowHistory = status?.actions?.history ?? [];
-  const sourceKey = 'githubActions';
-  const history = coverage && status
-    ? status.coverage?.history[sourceKey].filter((point) => point.branch === coverage.branch && point.suite === coverage.suite) ?? []
-    : [];
-  const points = coverage
-    ? [coverage, ...history.filter((point) => point.sha !== coverage.sha)]
-      .sort((a, b) => Date.parse(b.timestamp ?? '') - Date.parse(a.timestamp ?? ''))
-      .slice(0, 5)
-    : [];
-  const previous = coverage ? points.find((point) => point.sha !== coverage.sha) : undefined;
-  const changeFor = (key: CoverageMetricKey) => {
-    const old = previous?.metrics[key].pct;
-    if (old === undefined || !coverage) return 'Not published';
-    const delta = Math.round((coverage.metrics[key].pct - old) * 100) / 100;
-    return delta === 0 ? 'No change' : `${delta > 0 ? '+' : ''}${delta.toFixed(2)} percentage points`;
-  };
-  const referenceSha = status?.commit?.sha ?? null;
-  const stale = Boolean(status?.stale || (coverage && referenceSha && referenceSha !== coverage.sha));
 
   return (
     <View>
@@ -171,70 +142,6 @@ export function EngineeringSection() {
             </View>
           );
         }) : <Text maxFontSizeMultiplier={maxScale.caption} style={{ paddingBottom: 14, fontSize: 11, color: t.text2 }}>{status ? 'No recent workflow runs were returned by GitHub Actions.' : 'History is not available until GitHub Actions responds.'}</Text>}
-      </View>
-
-      <View style={{ marginTop: 24, padding: 18, borderRadius: 18, borderWidth: 1, borderColor: t.line, backgroundColor: t.card }}>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={maxScale.heading} style={{ fontFamily: 'Georgia', fontSize: 24, color: t.ink }}>Coverage Summary</Text>
-        <Text maxFontSizeMultiplier={maxScale.body} style={{ marginTop: 6, fontSize: 13, lineHeight: 20, color: t.text3 }}>Live c8 results from the Node.js test runner.</Text>
-        {state.phase === 'loading' ? <Text style={{ marginTop: 14, color: t.text2 }}>Loading verified coverage…</Text> : null}
-        {state.phase === 'error' ? <Text style={{ marginTop: 14, color: t.text2 }}>Coverage evidence is unavailable right now.</Text> : null}
-        {state.phase === 'ready' && !coverage ? <Text accessibilityLiveRegion="polite" style={{ marginTop: 14, color: t.text2 }}>{status?.stale ? 'Stale' : status?.sources?.githubActions ? 'Not published' : 'Unavailable'}: no complete c8 coverage report is available yet.</Text> : null}
-        {coverage ? (
-          <>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
-              <Text style={{ fontFamily: mono, fontSize: 11, color: stale ? t.text2 : coverage.coverageState === 'passed' ? t.live : coverage.coverageState === 'failed' ? retro.danger : t.text2 }}>
-                {stale ? 'STALE' : coverage.coverageState.toUpperCase()} THRESHOLD
-              </Text>
-              <Text style={{ fontFamily: mono, fontSize: 11, color: t.text2 }}>TESTS: {coverage.testState.toUpperCase()}</Text>
-            </View>
-            {metricKeys.map(({ key, label }) => {
-              const metric = coverage.metrics[key];
-              return (
-                <View key={key} style={{ marginTop: 14 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                    <Text maxFontSizeMultiplier={maxScale.body} style={{ fontSize: 14, fontWeight: '700', color: t.ink }}>{label}</Text>
-                    <Text maxFontSizeMultiplier={maxScale.label} style={{ fontFamily: mono, fontSize: 12, color: t.ink }}>{metric.pct.toFixed(2)}%</Text>
-                  </View>
-                  <View accessibilityRole="progressbar" accessibilityLabel={`${label} coverage`} accessibilityValue={{ min: 0, max: 100, now: metric.pct }} style={{ height: 7, marginTop: 7, borderRadius: 99, backgroundColor: t.line, overflow: 'hidden' }}>
-                    <View style={{ width: `${metric.pct}%`, height: '100%', backgroundColor: metric.pct >= metric.threshold ? t.live : (t.dark ? '#ff9a9a' : '#a3262a') }} />
-                  </View>
-                  <Text maxFontSizeMultiplier={maxScale.caption} style={{ marginTop: 5, fontSize: 11, color: t.text2 }}>{metric.covered.toLocaleString('en-GB')} covered · {(metric.total - metric.covered).toLocaleString('en-GB')} uncovered · threshold {metric.threshold}% · {metric.pct >= metric.threshold ? 'Passed' : 'Failed'} · Change: {changeFor(key)}</Text>
-                </View>
-              );
-            })}
-            <View accessibilityLabel="Historical coverage trend from the earliest to latest comparable GitHub Actions runs" accessible style={{ marginTop: 18 }}>
-              <Text maxFontSizeMultiplier={maxScale.body} style={{ fontSize: 13, fontWeight: '700', color: t.ink }}>Historical coverage trend</Text>
-              <Text maxFontSizeMultiplier={maxScale.caption} style={{ marginTop: 4, fontSize: 11, color: t.text2 }}>Each bar is one comparable run; sources, branches and suites stay separate.</Text>
-              {metricKeys.map(({ key, label }) => (
-                <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
-                  <Text maxFontSizeMultiplier={maxScale.caption} style={{ width: 72, fontSize: 11, color: t.text2 }}>{label}</Text>
-                  <View style={{ height: 34, flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
-                    {points.slice().reverse().map((point) => (
-                      <View key={point.sha} accessibilityLabel={`${point.sha.slice(0, 7)}: ${point.metrics[key].pct.toFixed(2)} percent`} style={{ width: 10, height: Math.max(2, point.metrics[key].pct * 0.32), borderRadius: 3, backgroundColor: t.accent }} />
-                    ))}
-                  </View>
-                </View>
-              ))}
-            </View>
-            <Text maxFontSizeMultiplier={maxScale.caption} style={{ marginTop: 14, fontFamily: mono, fontSize: 11, color: t.text2 }}>
-              GitHub Actions · {coverage.branch ?? 'Branch not published'} · {coverage.sha.slice(0, 7)} · {coverage.timestamp ? formatWhen(coverage.timestamp) : 'Timestamp not published'}
-            </Text>
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsExpanded }} onPress={() => setDetailsExpanded((expanded) => !expanded)} style={{ minHeight: 44, justifyContent: 'center', marginTop: 6 }}>
-              <Text maxFontSizeMultiplier={maxScale.body} style={{ fontSize: 13, fontWeight: '700', color: t.ink }}>{detailsExpanded ? 'Hide detailed coverage evidence' : 'Show detailed coverage evidence'}</Text>
-            </Pressable>
-            {detailsExpanded ? (
-              <View style={{ gap: 6 }}>
-                <Text maxFontSizeMultiplier={maxScale.caption} style={{ fontSize: 11, color: t.text2 }}>Workflow: {coverage.workflow}</Text>
-                <Text maxFontSizeMultiplier={maxScale.caption} style={{ fontSize: 11, color: t.text2 }}>Test suite: {coverage.suite}</Text>
-                <Text maxFontSizeMultiplier={maxScale.caption} style={{ fontSize: 11, color: t.text2 }}>Commit: {coverage.sha}</Text>
-                <Text maxFontSizeMultiplier={maxScale.caption} style={{ fontSize: 11, color: t.text2 }}>Configured thresholds are read from .c8rc.json.</Text>
-              </View>
-            ) : null}
-            <View style={{ marginTop: 10, gap: 8 }}>
-              {coverage.reportUrl ? <Pressable accessibilityRole="link" accessibilityLabel="Open coverage report evidence in browser" onPress={() => openUrl(coverage.reportUrl ?? '')} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ fontFamily: mono, fontSize: 12, color: t.ink, textDecorationLine: 'underline' }}>Open GitHub Actions run and coverage artifacts ↗</Text></Pressable> : null}
-            </View>
-          </>
-        ) : null}
       </View>
 
       <View style={{ gap: 10, marginTop: 20 }}>

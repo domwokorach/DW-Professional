@@ -147,7 +147,7 @@ This is a set of nine pose images, not a 3D model: it does not blend continuousl
 | Résumé verification flow, contact form | Buttons that open the website |
 | Developer ID card (QR/NFC, 3D) | Simplified flip card (`components/developer-id`) |
 | Live 3D avatar (12 MB GLB) | Not included; the layered 2D character is used |
-| Live engineering reporting: eight tool results, commit attribution, workflow history and coverage | Native list of the eight tool results with status, published metrics, duration, SHA, branch, timestamp and evidence links; Actions-only coverage; manual and 60-second refresh |
+| Live engineering reporting: web dashboard hides TypeScript, Node.js test-runner and Lighthouse CI tool rows, plus CI and Lighthouse workflow cards | Native list remains unchanged and continues showing the complete tool results with status, published metrics, duration, SHA, branch, timestamp and evidence links; Actions-only coverage; manual and 60-second refresh |
 | Light/dark toggle | Follows the system theme (adjustable in `settings.tsx`) |
 
 Expo Go covers everything used here. Anything needing custom native code would require a development build (`npx expo run:ios|android`).

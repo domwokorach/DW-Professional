@@ -421,7 +421,7 @@ async function workflowRuns(repo: string, allRuns: Run[], masterSha: string | nu
 
 /** Commit statuses of the commits each tool's workflow ran for (one call per distinct commit), so tool numbers belong to their own commit. */
 async function toolStatuses(repo: string, workflows: Partial<Record<WorkflowKey, WorkflowEvidence | null>>): Promise<Record<string, StatusRecord[]>> {
-  const shas = [...new Set((['ci', 'accessibility', 'sonar', 'lighthouse'] as const).map((k) => workflows[k]?.sha).filter((x): x is string => Boolean(x)))];
+  const shas = [...new Set((['ci', 'sonar', 'lighthouse'] as const).map((k) => workflows[k]?.sha).filter((x): x is string => Boolean(x)))];
   const entries = await Promise.all(shas.map(async (sha) => [sha, await commitStatuses(repo, sha).catch(() => [] as StatusRecord[])] as const));
   return Object.fromEntries(entries);
 }
