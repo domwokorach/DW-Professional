@@ -3,7 +3,8 @@
 import { ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, Circle, Clock, GitBranch, GitCommitHorizontal, Timer, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { formatWhen } from '@/lib/engineering/format';
-import { REPO_URL, STATUS_LABELS, type CheckState, type EngineeringStatus, type WorkflowCheck, type WorkflowEvidence, type WorkflowKey } from '@/lib/engineering/types';
+import { REPO_URL, STATUS_LABELS, type CheckState, type EngineeringStatus, type ProductionDeploymentInfo, type WorkflowCheck, type WorkflowEvidence, type WorkflowKey } from '@/lib/engineering/types';
+import { stateFromVercel } from '@/lib/engineering/parse';
 import StatusPill from './StatusPill';
 
 const WORKFLOW_LABELS: Record<WorkflowKey, string> = {
@@ -108,28 +109,52 @@ function WorkflowRow({ wkey, evidence }: { wkey: WorkflowKey; evidence: Workflow
 
 function VercelCard({ status }: { status: EngineeringStatus }) {
   const dep = status.deployment;
+  const evidence = status.deploymentEvidence;
+  const active = evidence?.active ?? null;
+  const latest = evidence?.latestAttempt ?? null;
+  const activeVerified = Boolean(active && active.vercelState === 'READY' && evidence?.domain.available && evidence.domain.deploymentId === active.id);
+  const activeState: CheckState = activeVerified ? 'passed' : 'unavailable';
+  const latestPresentation = stateFromVercel(latest?.vercelState ?? undefined);
+
+  const deploymentFacts = (deployment: ProductionDeploymentInfo | null, isActive = false) => {
+    if (!deployment) return null;
+    const displayedState = isActive && !activeVerified ? 'unavailable' : deployment.state;
+    const displayedLabel = isActive && !activeVerified ? 'Unavailable' : stateFromVercel(deployment.vercelState ?? undefined).label;
+    return (
+      <dl className="cicd-vercel__facts">
+        <dt>Status</dt><dd><StatusPill state={displayedState} label={displayedLabel} /></dd>
+        {deployment.sha && <><dt>Commit</dt><dd><a className="eng-evidence" href={`${REPO_URL}/commit/${deployment.sha}`} target="_blank" rel="noopener noreferrer"><GitCommitHorizontal size={12} aria-hidden="true" />{deployment.sha.slice(0, 7)}<span className="sr-only"> (opens in a new tab)</span></a></dd></>}
+        {deployment.branch && <><dt>Branch</dt><dd>{deployment.branch}</dd></>}
+        {deployment.createdAt && <><dt>Created</dt><dd>{formatWhen(deployment.createdAt)}</dd></>}
+        {deployment.completedAt && <><dt>Completed</dt><dd>{formatWhen(deployment.completedAt)}</dd></>}
+        <dt>Duration</dt><dd>{durationLabel(deployment.durationMs) || 'Not reported'}</dd>
+        {deployment.url && <><dt>Deployment URL</dt><dd><a className="eng-evidence" href={deployment.url} target="_blank" rel="noopener noreferrer">{deployment.url}<ArrowUpRight size={12} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a></dd></>}
+        {deployment.inspectorUrl && <><dt>Evidence</dt><dd><a className="eng-evidence" href={deployment.inspectorUrl} target="_blank" rel="noopener noreferrer">Vercel deployment logs<ArrowUpRight size={12} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a></dd></>}
+      </dl>
+    );
+  };
+
   return (
-    <div className={`cicd-vercel cicd-vercel--${dep.state}`}>
+    <div className={`cicd-vercel cicd-vercel--${activeState}`}>
       <div className="cicd-vercel__head">
         <span className="cicd-vercel__label">Vercel Production</span>
-        <StatusPill state={dep.state} />
+        <StatusPill state={activeState} label={activeVerified ? 'Passed' : 'Unavailable'} />
       </div>
-      {dep.detail && <p className="cicd-vercel__detail">{dep.detail}</p>}
+      <p className="cicd-vercel__detail">{activeVerified ? 'The active Vercel deployment owns the production alias and the public site returned a successful response.' : evidence?.detail ?? dep.detail ?? 'Production deployment evidence is unavailable.'}</p>
       <dl className="cicd-vercel__facts">
-        {status.commit && (
-          <>
-            <dt>Commit</dt>
-            <dd>
-              <a className="eng-evidence" href={status.commit.url} target="_blank" rel="noopener noreferrer">
-                <GitCommitHorizontal size={12} aria-hidden="true" />{status.commit.shortSha}
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </dd>
-          </>
-        )}
-        {dep.updatedAt && <><dt><Timer size={12} aria-hidden="true" />Updated</dt><dd>{formatWhen(dep.updatedAt)}</dd></>}
-        {dep.url && <><dt>URL</dt><dd><a className="eng-evidence" href={dep.url} target="_blank" rel="noopener noreferrer">{dep.url}<ArrowUpRight size={12} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a></dd></>}
+        <dt>Production URL</dt><dd><a className="eng-evidence" href={evidence?.domain.url ?? 'https://www.dominicwokorach.me/en-gb'} target="_blank" rel="noopener noreferrer">www.dominicwokorach.me/en-gb<ArrowUpRight size={12} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a></dd>
+        <dt>Domain availability</dt><dd>{evidence?.domain.available == null ? 'Unavailable' : evidence.domain.available ? `Available${evidence.domain.statusCode ? ` (HTTP ${evidence.domain.statusCode})` : ''}` : `Unavailable${evidence.domain.statusCode ? ` (HTTP ${evidence.domain.statusCode})` : ''}`}</dd>
+        {evidence?.verifiedAt && <><dt><Timer size={12} aria-hidden="true" />Last verified</dt><dd>{formatWhen(evidence.verifiedAt)}</dd></>}
+        {!evidence?.verifiedAt && evidence?.domain.checkedAt && <><dt><Timer size={12} aria-hidden="true" />Domain checked</dt><dd>{formatWhen(evidence.domain.checkedAt)}</dd></>}
       </dl>
+      <section className="cicd-vercel__section" aria-label="Active production deployment">
+        <div className="cicd-vercel__subhead"><strong>Active production deployment</strong><StatusPill state={activeState} label={activeVerified ? 'Passed' : 'Unavailable'} /></div>
+        {deploymentFacts(active, true) ?? <p className="cicd-vercel__detail">No active production deployment could be verified.</p>}
+      </section>
+      <section className="cicd-vercel__section" aria-label="Latest production deployment attempt">
+        <div className="cicd-vercel__subhead"><strong>Latest production deployment attempt</strong><StatusPill state={latest?.state ?? 'unavailable'} label={latest ? latestPresentation.label : 'Unavailable'} /></div>
+        {deploymentFacts(latest) ?? <p className="cicd-vercel__detail">{dep.detail ?? 'No production deployment attempts were returned by Vercel.'}</p>}
+      </section>
     </div>
   );
 }

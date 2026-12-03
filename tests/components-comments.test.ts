@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, test } from 'node:test';
 import { createElement as e } from 'react';
+import type { PublicComment } from '../src/lib/comments';
 import { setupDom, stubFetch } from './helpers/dom';
 
 type Handler = (url: string, init?: RequestInit) => Response | undefined;
@@ -177,7 +178,7 @@ describe('CommentsCarousel', () => {
   let dom: Awaited<ReturnType<typeof setupDom>>;
   let Carousel: typeof import('../src/components/comments/CommentsCarousel').default;
 
-  const item = (id: string, comment = 'Great work.') => ({
+  const item = (id: string, comment = 'Great work.'): PublicComment => ({
     id, fullName: 'Grace Hopper', company: 'US Navy', comment,
     avatarUrl: null, createdAt: '2026-06-01T12:00:00.000Z', isVerified: false, isItalic: false,
   });
