@@ -1,21 +1,23 @@
 import c8 from '../../../.c8rc.json';
-import { blockReasonFromAnnotations, checkFromRun, jobsNeverStarted, parseReportDescription, PRODUCTION_ENVIRONMENT, selectProductionDeployment, stateFromDeployment, type DeploymentRecord, type DeploymentStatusRecord, type WorkflowJob } from './parse';
+import { blockReasonFromAnnotations, checkFromRun, jobsNeverStarted, parseCoverageDescription, parseReportDescription, type WorkflowJob } from './parse';
 import { branchFromRevision, localLinks, parseCoverageSummaryText, reportFromStatuses, stagesFromTree, stateForBuild, testsFromTestResult } from './jenkins';
+import { coverageFromArtifacts, coverageThresholdState, hasCompleteCoverageMetrics, usesConfiguredCoverageThresholds, verifiedCoverageState } from './coverage';
 import { WORKFLOWS, workflowEvidence, type JobLike, type RunContext, type RunLike } from './actions';
 import { buildTools, type CodeScanningEvidence, type StatusRecord } from './tools';
 import { DEFAULT_BRANCH, REPO_NAME, REPO_OWNER, REPO_URL } from './types';
-import type { ActionsEvidence, Check, CommitRef, CoverageThresholds, EngineeringStatus, JenkinsReport, Provenance, TestReport, WorkflowEvidence, WorkflowKey } from './types';
+import type { ActionsEvidence, Check, CheckState, CommitRef, CoverageDashboard, CoverageEvidence, CoverageThresholds, EngineeringStatus, JenkinsReport, Provenance, TestReport, WorkflowEvidence, WorkflowKey } from './types';
+import { getVercelProductionEvidence } from './vercel.server';
 
 // Server-only. GITHUB_TOKEN (optional, raises the rate limit) and the Jenkins credentials are read here and nowhere
 // else, so they never reach a browser bundle, the Expo app, the HTML or a log line. Everything is read-only.
 const API = 'https://api.github.com';
 const TIMEOUT_MS = 5000;
-/** Status changes on pushes and runs; five minutes keeps us far below GitHub's unauthenticated limit. */
-export const REVALIDATE_SECONDS = 300;
+/** Authenticated GitHub reads can refresh each minute; anonymous reads stay cached to respect the 60/hour limit. */
+export const REVALIDATE_SECONDS = process.env.GITHUB_TOKEN ? 60 : 300;
 /** CI publishes real report numbers under this commit-status context (see .github/workflows/ci.yml). */
 export const REPORT_CONTEXT = 'engineering/test-report';
-/** Recent deployments considered; enough to step past superseded (inactive) records without a call per record. */
-const DEPLOY_CANDIDATES = 10;
+/** Coverage threshold evidence is independent from whether the test suites themselves passed. */
+export const COVERAGE_CONTEXT = 'engineering/coverage';
 /** How many recent commits are searched for Jenkins statuses (each costs one GitHub call). */
 const RECENT_COMMITS = 4;
 
@@ -43,11 +45,20 @@ async function github<T>(path: string): Promise<T> {
 
 interface Run {
   id: number; head_sha: string; status: string | null; conclusion: string | null; html_url: string; updated_at: string;
+  head_branch?: string | null;
   head_commit?: { message?: string; timestamp?: string } | null;
 }
 
 interface JenkinsBuild { number?: number; result?: string | null; building?: boolean; duration?: number; timestamp?: number; actions?: { lastBuiltRevision?: { SHA1?: string; branch?: { name?: string }[] } }[] }
-interface JenkinsOutcome { check: Check; latest: JenkinsReport | null; lastSuccessful: JenkinsReport | null; branchHead?: CommitRef | null; /** GitHub itself failed to answer (as opposed to Jenkins having nothing to report). */ upstreamFailed?: boolean }
+interface JenkinsOutcome {
+  check: Check;
+  latest: JenkinsReport | null;
+  lastSuccessful: JenkinsReport | null;
+  branchHead?: CommitRef | null;
+  coverageHistory?: CoverageEvidence[];
+  /** GitHub itself failed to answer (as opposed to Jenkins having nothing to report). */
+  upstreamFailed?: boolean;
+}
 
 const commitRef = (sha: string): CommitRef => ({ sha, shortSha: sha.slice(0, 7), url: `${REPO_URL}/commit/${sha}` });
 
@@ -95,12 +106,15 @@ async function jenkinsLive(base: string, job: string): Promise<JenkinsOutcome> {
 
   const detail = async (b: JenkinsBuild): Promise<JenkinsReport> => {
     const n = b.number as number;
-    const [tests, graph, coverage] = await Promise.all([
+    const [tests, graph, coverageJson, lcov, legacyCoverage] = await Promise.all([
       get<Parameters<typeof testsFromTestResult>[0]>(`${root}/${n}/testReport/api/json?tree=passCount,failCount,skipCount,empty`),
       get<Parameters<typeof stagesFromTree>[0]>(`${root}/${n}/pipeline-graph/tree`),
+      get<unknown>(`${root}/${n}/artifact/reports/coverage/coverage-summary.json`),
+      get<string>(`${root}/${n}/artifact/reports/coverage/lcov.info`, true),
       get<string>(`${root}/${n}/artifact/reports/ci/coverage-summary.txt`, true),
     ]);
     const parsedTests = testsFromTestResult(tests);
+    const coverage = coverageJson && lcov ? coverageFromArtifacts(coverageJson, lcov, THRESHOLDS) : null;
     const revision = b.actions?.find((a) => a.lastBuiltRevision?.SHA1)?.lastBuiltRevision;
     const sha = revision?.SHA1 ?? null;
     const building = Boolean(b.building);
@@ -112,8 +126,10 @@ async function jenkinsLive(base: string, job: string): Promise<JenkinsOutcome> {
       finishedAt: !building && b.timestamp && typeof b.duration === 'number' ? new Date(b.timestamp + b.duration).toISOString() : null,
       sha,
       tests: parsedTests,
+      testsState: parsedTests ? (parsedTests.failed ? 'failed' : 'passed') : 'unavailable',
       branch: branchFromRevision(revision?.branch?.[0]?.name),
-      coverage: coverage ? parseCoverageSummaryText(coverage) : null,
+      coverage: coverage ?? (legacyCoverage ? parseCoverageSummaryText(legacyCoverage) : null),
+      coverageState: coverage?.metrics && hasCompleteCoverageMetrics(coverage.metrics) ? coverageThresholdState(coverage.metrics) : 'unavailable',
       stages: stagesFromTree(graph),
       source: 'jenkins-api',
       evidenceUrl: sha ? `${REPO_URL}/commit/${sha}` : null,
@@ -140,12 +156,15 @@ async function jenkinsFromGitHub(repo: string): Promise<JenkinsOutcome> {
     const head = commits[0]?.sha;
     let latest: JenkinsReport | null = null;
     let lastSuccessful: JenkinsReport | null = null;
+    const coverageHistory: CoverageEvidence[] = [];
     for (const { sha } of commits) {
       const statuses = await github<{ context: string; state?: string; description: string | null }[]>(`${repo}/commits/${sha}/statuses?per_page=100`);
       const parsed = reportFromStatuses(statuses, sha, `${REPO_URL}/commit/${sha}`);
       if (!parsed) continue;
       // The commit came from this branch's history, so the attribution is verified rather than assumed.
       const report = { ...parsed, branch };
+      const coverage = jenkinsCoverage(report);
+      if (coverage) coverageHistory.push(coverage);
       // Newest first: the first report is the latest build; a failed newer build is never replaced by an older pass.
       latest ??= report;
       if (report.state === 'passed') { lastSuccessful = report; break; }
@@ -161,6 +180,7 @@ async function jenkinsFromGitHub(repo: string): Promise<JenkinsOutcome> {
       latest,
       lastSuccessful,
       branchHead,
+      coverageHistory,
     };
   } catch (error) {
     // Upstream trouble is "unavailable", never a guessed result.
@@ -200,25 +220,98 @@ async function jenkins(repo: string): Promise<JenkinsOutcome> {
 const unavailable = (detail: string): Check => ({ state: 'unavailable', detail });
 const SOURCE_DOWN = 'GitHub did not respond';
 
-interface ActionsPart { ci: Check; lastSuccessfulBuild: EngineeringStatus['lastSuccessfulBuild']; report: TestReport | null }
+interface ActionsPart {
+  ci: Check;
+  lastSuccessfulBuild: EngineeringStatus['lastSuccessfulBuild'];
+  report: TestReport | null;
+  coverage: CoverageEvidence | null;
+  coverageHistory: CoverageEvidence[];
+}
+
+function stateFromStatus(state: string | undefined): CheckState {
+  if (state === 'success') return 'passed';
+  if (state === 'failure' || state === 'error') return 'failed';
+  if (state === 'pending') return 'running';
+  return 'unavailable';
+}
+
+function jenkinsCoverage(report: JenkinsReport | null): CoverageEvidence | null {
+  const metrics = report?.coverage?.metrics;
+  if (!report?.sha || !hasCompleteCoverageMetrics(metrics)) return null;
+  return {
+    source: 'jenkins',
+    sha: report.sha,
+    branch: report.branch ?? null,
+    workflow: 'DW-Professional-CI (Jenkins)',
+    suite: 'Unit, integration and component tests',
+    timestamp: report.finishedAt,
+    runUrl: report.evidenceUrl,
+    reportUrl: report.evidenceUrl,
+    metrics,
+    coverageState: report.coverageState ?? 'unavailable',
+    testState: report.testsState ?? 'unavailable',
+  };
+}
+
+function actionsCoverage(run: Run, statuses: { context: string; state?: string; description: string | null; created_at?: string; target_url?: string | null }[]): CoverageEvidence | null {
+  const coverage = statuses.find((item) => item.context === COVERAGE_CONTEXT);
+  const metrics = parseCoverageDescription(coverage?.description);
+  if (!coverage || !metrics || !hasCompleteCoverageMetrics(metrics) || !usesConfiguredCoverageThresholds(metrics, THRESHOLDS)) return null;
+  const report = statuses.find((item) => item.context === REPORT_CONTEXT);
+  const target = coverage.target_url ?? run.html_url;
+  const runUrl = /^https:\/\/github\.com\/domwokorach\/DW-Professional\/actions\/runs\/\d+$/.test(target) ? target : run.html_url;
+  return {
+    source: 'github-actions',
+    sha: run.head_sha,
+    branch: run.head_branch ?? DEFAULT_BRANCH,
+    workflow: 'CI (GitHub Actions)',
+    suite: 'Unit, integration and component tests',
+    timestamp: coverage.created_at ?? run.updated_at,
+    runUrl,
+    reportUrl: runUrl,
+    metrics,
+    coverageState: verifiedCoverageState(metrics, coverage.state),
+    testState: stateFromStatus(report?.state),
+  };
+}
 
 /** GitHub Actions and the test report CI published. Fails on its own: a Jenkins or Vercel problem never touches it. */
 async function actionsPart(repo: string): Promise<ActionsPart> {
   const runs = `${repo}/actions/workflows/ci.yml/runs?branch=${DEFAULT_BRANCH}&exclude_pull_requests=true&per_page=1`;
-  const [latest, success] = await Promise.all([github<{ workflow_runs: Run[] }>(runs), github<{ workflow_runs: Run[] }>(`${runs}&status=success`)]);
+  const [latest, success, recent] = await Promise.all([
+    github<{ workflow_runs: Run[] }>(runs),
+    github<{ workflow_runs: Run[] }>(`${runs}&status=success`),
+    github<{ workflow_runs: Run[] }>(runs.replace('per_page=1', 'per_page=5')),
+  ]);
   const run = latest.workflow_runs[0] ?? null;
   const good = success.workflow_runs[0] ?? null;
+  const candidates = [...new Map(
+    [run, good, ...recent.workflow_runs]
+      .filter((item): item is Run => Boolean(item))
+      .map((item) => [item.head_sha, item]),
+  ).values()];
+  const statusesBySha = new Map(await Promise.all(candidates.map(async (candidate) => {
+    const statuses = await github<{ context: string; state?: string; description: string | null; created_at?: string; target_url?: string | null }[]>(
+      `${repo}/commits/${candidate.head_sha}/statuses?per_page=30`,
+    ).catch(() => []);
+    return [candidate.head_sha, statuses] as const;
+  })));
 
   // The report belongs to the commit CI ran for. Look on the latest run first so a newer failing run is never hidden by
   // an older success; fall back to the latest successful run only when the latest one published nothing.
   let report: TestReport | null = null;
   for (const candidate of [run, good]) {
     if (!candidate || report) continue;
-    const statuses = await github<{ context: string; state?: string; description: string | null; created_at: string; target_url?: string | null }[]>(`${repo}/commits/${candidate.head_sha}/statuses?per_page=30`).catch(() => []);
+    const statuses = statusesBySha.get(candidate.head_sha) ?? [];
     const published = statuses.find((s) => s.context === REPORT_CONTEXT);
-    if (published) report = parseReportDescription(published.description, candidate.head_sha, published.created_at, { state: published.state, targetUrl: published.target_url });
+    if (published) report = parseReportDescription(published.description, candidate.head_sha, published.created_at ?? candidate.updated_at, { state: published.state, targetUrl: published.target_url });
     if (candidate === good) break;
   }
+  const coverageHistory = candidates
+    .map((candidate) => actionsCoverage(candidate, statusesBySha.get(candidate.head_sha) ?? []))
+    .filter((item): item is CoverageEvidence => item !== null)
+    .sort((a, b) => Date.parse(b.timestamp ?? '') - Date.parse(a.timestamp ?? ''))
+    .slice(0, 5);
 
   // A "failed" run whose jobs never started is not a test failure: report it as unavailable.
   let neverStarted = false;
@@ -238,20 +331,8 @@ async function actionsPart(repo: string): Promise<ActionsPart> {
     ci: checkFromRun(run, { neverStarted, blockReason }),
     lastSuccessfulBuild: good ? { at: good.updated_at, url: good.html_url, sha: good.head_sha } : null,
     report,
-  };
-}
-
-/** The production deployment and the commit it runs. Independent of Actions and Jenkins. */
-async function deploymentPart(repo: string): Promise<{ check: Check; deployed: CommitRef | null }> {
-  const deployments = await github<DeploymentRecord[]>(`${repo}/deployments?environment=${encodeURIComponent(PRODUCTION_ENVIRONMENT)}&per_page=${DEPLOY_CANDIDATES}`).catch((e) => { if (e instanceof Upstream) throw e; return [] as DeploymentRecord[]; });
-  const none: Check = { state: 'not_configured', detail: 'No production deployment reported to GitHub' };
-  const picked = await selectProductionDeployment(deployments, async (d) => (await github<DeploymentStatusRecord[]>(`${repo}/deployments/${d.id}/statuses?per_page=1`))[0]);
-  if (!picked) return { check: none, deployed: null };
-  const { deployment, status } = picked;
-  if (!status) return { check: none, deployed: null };
-  return {
-    check: { state: stateFromDeployment(status.state), detail: status.state, url: status.target_url || undefined, updatedAt: status.created_at },
-    deployed: commitRef(deployment.sha as string),
+    coverage: coverageHistory[0] ?? null,
+    coverageHistory,
   };
 }
 
@@ -318,12 +399,13 @@ async function codeScanningEvidence(repo: string): Promise<CodeScanningEvidence>
 
 const THRESHOLDS: CoverageThresholds = { lines: c8.lines, branches: c8.branches, functions: c8.functions, statements: c8.statements };
 
-async function fetchFresh(): Promise<EngineeringStatus> {
+async function fetchFresh(forceDeploymentRefresh = false): Promise<EngineeringStatus> {
   const repo = `/repos/${REPO_OWNER}/${REPO_NAME}`;
   // Each source is settled on its own: one failing is reported as that source being unavailable, never as a pass.
   const [actions, deploy, jenkinsOutcome, headCommit, raw] = await Promise.all([
     actionsPart(repo).then((v) => ({ ok: true as const, v }), () => ({ ok: false as const })),
-    deploymentPart(repo).then((v) => ({ ok: true as const, v }), () => ({ ok: false as const })),
+    getVercelProductionEvidence(REVALIDATE_SECONDS, forceDeploymentRefresh)
+      .then((v) => ({ ok: v.apiAvailable, v }), () => ({ ok: false as const, v: null })),
     jenkins(repo).then((v) => ({ ok: true as const, v }), () => ({ ok: false as const })),
     masterHead(repo),
     workflowRuns(repo),
@@ -331,7 +413,20 @@ async function fetchFresh(): Promise<EngineeringStatus> {
   // Nothing answered at all (outage or rate limit): let the caller serve the last good answer, flagged stale.
   if (!actions.ok && !deploy.ok && !raw.some((r) => r.ok) && (!jenkinsOutcome.ok || jenkinsOutcome.v.upstreamFailed)) throw new Upstream('no source answered');
   const master = headCommit?.ref ?? null;
-  const deployed = deploy.ok ? deploy.v.deployed : null;
+  const deploymentEvidence = deploy.v?.evidence ?? null;
+  const latestAttempt = deploymentEvidence?.latestAttempt ?? null;
+  const deployedSha = deploymentEvidence?.active?.sha ?? null;
+  const deployed = deployedSha ? commitRef(deployedSha) : null;
+  const deploymentCheck: Check = !deploy.ok
+    ? { state: 'unavailable', detail: deploymentEvidence?.detail ?? SOURCE_DOWN }
+    : latestAttempt
+      ? {
+          state: latestAttempt.state,
+          detail: latestAttempt.vercelState ?? undefined,
+          url: latestAttempt.inspectorUrl ?? latestAttempt.url ?? undefined,
+          updatedAt: latestAttempt.completedAt ?? latestAttempt.createdAt ?? undefined,
+        }
+      : { state: 'unavailable', detail: 'No production deployments were returned by Vercel.' };
   const workflows = Object.fromEntries(WORKFLOWS.map((def) => {
     const r = raw.find((x) => x.key === def.key) as RawWorkflow;
     const reference = def.compare === 'production' ? deployed : def.compare === 'master' ? master : null;
@@ -351,6 +446,18 @@ async function fetchFresh(): Promise<EngineeringStatus> {
     branchHead: outcome?.branchHead ?? null,
     deployed,
   };
+  const jenkinsCoverageHistory = (outcome?.coverageHistory ?? [])
+    .sort((a, b) => Date.parse(b.timestamp ?? '') - Date.parse(a.timestamp ?? ''))
+    .slice(0, 5);
+  const currentJenkinsCoverage = jenkinsCoverage(jenkinsReport) ?? jenkinsCoverageHistory[0] ?? null;
+  const coverage: CoverageDashboard = {
+    githubActions: actions.ok ? actions.v.coverage : null,
+    jenkins: currentJenkinsCoverage,
+    history: {
+      githubActions: actions.ok ? actions.v.coverageHistory : [],
+      jenkins: jenkinsCoverageHistory,
+    },
+  };
 
   return {
     fetchedAt: new Date().toISOString(),
@@ -358,23 +465,25 @@ async function fetchFresh(): Promise<EngineeringStatus> {
     commit: headCommit ? { ...headCommit.ref, message: headCommit.message, committedAt: headCommit.committedAt } : null,
     ci: actions.ok ? actions.v.ci : unavailable(SOURCE_DOWN),
     lastSuccessfulBuild: actions.ok ? actions.v.lastSuccessfulBuild : null,
-    deployment: deploy.ok ? deploy.v.check : unavailable(SOURCE_DOWN),
+    deployment: deploymentCheck,
+    deploymentEvidence,
     jenkins: outcome ? outcome.check : unavailable('Jenkins results could not be retrieved'),
     jenkinsReport,
     jenkinsLastSuccessful,
     provenance,
     report: actions.ok ? actions.v.report : null,
+    coverage,
     actions: evidence,
     tools,
-    sources: { githubActions: Object.values(workflows).some(Boolean), jenkins: Boolean(outcome?.latest), vercel: deploy.ok && deploy.v.check.state !== 'not_configured' },
+    sources: { githubActions: Object.values(workflows).some(Boolean), jenkins: Boolean(outcome?.latest), vercel: deploy.ok },
   };
 }
 
 /** Fresh status, or the last good one flagged `stale` when GitHub is rate-limited or down. Throws only if there has never been a good answer. */
-export async function getEngineeringStatus(): Promise<EngineeringStatus> {
-  if (Date.now() < blockedUntil && lastGood) return { ...lastGood, stale: true };
+export async function getEngineeringStatus(options: { forceDeploymentRefresh?: boolean } = {}): Promise<EngineeringStatus> {
+  if (!options.forceDeploymentRefresh && Date.now() < blockedUntil && lastGood) return { ...lastGood, stale: true };
   try {
-    lastGood = await fetchFresh();
+    lastGood = await fetchFresh(options.forceDeploymentRefresh);
     return lastGood;
   } catch (error) {
     if (lastGood) return { ...lastGood, stale: true };
@@ -385,5 +494,5 @@ export async function getEngineeringStatus(): Promise<EngineeringStatus> {
 /** The "nothing is known" answer: every check unavailable, no numbers. Used when GitHub has never answered. */
 export function unavailableStatus(): EngineeringStatus {
   const unavailable: Check = { state: 'unavailable' };
-  return { fetchedAt: new Date().toISOString(), stale: false, commit: null, ci: unavailable, lastSuccessfulBuild: null, deployment: unavailable, jenkins: { state: 'unavailable', detail: JENKINS_NOT_PUBLISHED }, jenkinsReport: null, jenkinsLastSuccessful: null, report: null, actions: null, tools: [], sources: { githubActions: false, jenkins: false, vercel: false } };
+  return { fetchedAt: new Date().toISOString(), stale: false, commit: null, ci: unavailable, lastSuccessfulBuild: null, deployment: unavailable, jenkins: { state: 'unavailable', detail: JENKINS_NOT_PUBLISHED }, jenkinsReport: null, jenkinsLastSuccessful: null, report: null, coverage: null, actions: null, tools: [], sources: { githubActions: false, jenkins: false, vercel: false } };
 }

@@ -4,6 +4,7 @@ import { describe, test } from 'node:test';
 import { stageEvidence, suiteRows } from '../src/lib/engineering/dashboard';
 import { publicStatus } from '../src/lib/engineering/format';
 import { encodeStages, parseCoverageDescription, parseStagesDescription, parseSuitesDescription, reportFromStatuses } from '../src/lib/engineering/jenkins';
+import { coverageFromArtifacts, coverageThresholdState, hasCompleteCoverageMetrics, usesConfiguredCoverageThresholds } from '../src/lib/engineering/coverage';
 import catalog from '../src/lib/engineering/jenkins-stages.json';
 import type { EngineeringStatus, JenkinsStage } from '../src/lib/engineering/types';
 
@@ -15,6 +16,25 @@ const SHA = 'a'.repeat(40);
 const url = `https://github.com/domwokorach/DW-Professional/commit/${SHA}`;
 
 describe('suites status', () => {
+  test('coverage artifacts reconcile c8 counts with LCOV and use configured thresholds', () => {
+    const total = {
+      statements: { pct: 80, covered: 8, total: 10 },
+      lines: { pct: 80, covered: 8, total: 10 },
+      branches: { pct: 50, covered: 1, total: 2 },
+      functions: { pct: 100, covered: 2, total: 2 },
+    };
+    const lcov = 'SF:a.ts\nLH:8\nLF:10\nBRH:1\nBRF:2\nFNH:2\nFNF:2\nend_of_record\n';
+    const summary = coverageFromArtifacts({ total }, lcov, { statements: 80, lines: 80, branches: 80, functions: 80 });
+    assert.ok(hasCompleteCoverageMetrics(summary?.metrics));
+    assert.equal(summary?.metrics?.lines.covered, 8);
+    assert.equal(summary?.metrics?.branches.threshold, 80);
+    assert.equal(coverageThresholdState(summary.metrics), 'failed');
+    assert.equal(usesConfiguredCoverageThresholds(summary.metrics, { statements: 80, lines: 80, branches: 80, functions: 80 }), true);
+    assert.equal(usesConfiguredCoverageThresholds(summary.metrics, { statements: 80, lines: 80, branches: 79, functions: 80 }), false);
+    assert.equal(coverageFromArtifacts({ total: { ...total, lines: { ...total.lines, covered: 9 } } }, lcov, { statements: 80, lines: 80, branches: 80, functions: 80 }), null);
+    assert.equal(coverageFromArtifacts({ total: { ...total, statements: { ...total.statements, pct: Number.NaN } } }, lcov, { statements: 80, lines: 80, branches: 80, functions: 80 }), null);
+  });
+
   test('parses passed/failed/skipped per suite and ignores the build tag', () => {
     assert.deepEqual(parseSuitesDescription('build=24 un=267/0/0 in=4/0/7'), { unit: { passed: 267, failed: 0, skipped: 0 }, integration: { passed: 4, failed: 0, skipped: 7 } });
   });

@@ -15,6 +15,8 @@ is listed separately under "Not yet on master".
 
 ### Added
 
+- The public Engineering section now presents a concise GitHub Actions and Jenkins testing-tool table, replacing live dashboards, individual capability cards, API panels and deployment evidence on the website and Expo app. The underlying status routes, reports and CI/CD workflows remain unchanged.
+- Vercel Production status now reports the latest production attempt separately from the READY deployment verified against the public domain, including the deployed commit, timestamps, duration and Vercel log links. Manual refresh bypasses the deployment cache. The server requires a read-only `VERCEL_TOKEN`; the 2026-12-02 production failure for `86db8f7` is retained as live deployment history rather than a hardcoded status.
 - Live engineering status redesigned as a compact summary plus eight tool cards (ESLint,
   TypeScript, Node.js test runner, Playwright, axe-core, CodeQL, SonarQube, Lighthouse CI).
   Each card reads its own evidence (job step, `engineering/*` commit status, SonarQube Cloud,

@@ -7,7 +7,8 @@ class GitHubError extends Error {
   constructor(public code: string, message = 'upstream detail that must not leak', public retryAfter?: number) { super(message); }
 }
 let contributions: (year: number | null) => Promise<unknown> = async () => ({});
-let engineering: () => Promise<unknown> = async () => ({});
+let engineering: (options?: { forceDeploymentRefresh?: boolean }) => Promise<unknown> = async () => ({});
+const engineeringOptions: Array<{ forceDeploymentRefresh?: boolean } | undefined> = [];
 const years: Array<number | null> = [];
 const mockModule = (name: string, exports: Record<string, unknown>) => mock.module(name, { exports } as unknown as Parameters<typeof mock.module>[1]);
 
@@ -18,12 +19,12 @@ describe('public status routes', () => {
   before(async () => {
     process.env.TRUST_PROXY_HEADERS = 'true';
     mockModule('../src/lib/github/contributions.server.ts', { GitHubError, REVALIDATE_SECONDS: 900, getContributions: (y: number | null) => { years.push(y); return contributions(y); } });
-    mockModule('../src/lib/engineering/status.server.ts', { REVALIDATE_SECONDS: 300, getEngineeringStatus: () => engineering(), unavailableStatus: () => ({ fetchedAt: 'now', stale: true, ci: { state: 'unavailable' } }) });
+    mockModule('../src/lib/engineering/status.server.ts', { REVALIDATE_SECONDS: 300, getEngineeringStatus: (options?: { forceDeploymentRefresh?: boolean }) => { engineeringOptions.push(options); return engineering(options); }, unavailableStatus: () => ({ fetchedAt: 'now', stale: true, ci: { state: 'unavailable' } }) });
     gh = await import('../src/app/api/github/contributions/route');
     eng = await import('../src/app/api/engineering/status/route');
   });
   after(() => mock.reset());
-  beforeEach(() => { years.length = 0; });
+  beforeEach(() => { years.length = 0; engineeringOptions.length = 0; });
 
   let ip = 0;
   const get = (handler: (r: Request) => Promise<Response>, path: string, address?: string) =>
@@ -86,6 +87,12 @@ describe('public status routes', () => {
       assert.equal(fresh.headers.get('cache-control'), 'public, s-maxage=300, stale-while-revalidate=600');
       engineering = async () => ({ stale: true });
       assert.equal((await get(eng.GET, '/api/engineering/status')).headers.get('cache-control'), 'public, s-maxage=60');
+    });
+    test('a manual refresh bypasses shared caching and requests fresh deployment evidence', async () => {
+      engineering = async () => ({ stale: false, ci: { state: 'passed' } });
+      const res = await get(eng.GET, '/api/engineering/status?refresh=1');
+      assert.equal(res.headers.get('cache-control'), 'no-store');
+      assert.deepEqual(engineeringOptions.at(-1), { forceDeploymentRefresh: true });
     });
     test('when GitHub has never answered it reports "unavailable" honestly, as a 200 the dashboard can render', async () => {
       engineering = async () => { throw new Error('ECONNRESET token=abc'); };

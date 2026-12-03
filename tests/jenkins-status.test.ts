@@ -47,7 +47,9 @@ describe('published status descriptions', () => {
     assert.equal(parseStagesDescription(''), null);
   });
   test('the archived coverage summary text parses, a partial one does not', () => {
-    assert.deepEqual(parseCoverageSummaryText('Line coverage: 83.09% (7694/9260)\nBranch coverage: 82.98% (1053/1269)\nFunction coverage: 84.54% (492/582)'), { lines: 83.09, branches: 82.98, functions: 84.54 });
+    assert.deepEqual(parseCoverageSummaryText('Line coverage: 83.09% (7694/9260)\nBranch coverage: 82.98% (1053/1269)\nFunction coverage: 84.54% (492/582)'), {
+      lines: 83.09, branches: 82.98, functions: 84.54,
+    });
     assert.equal(parseCoverageSummaryText('Line coverage: 83.09%'), null);
   });
 });
@@ -176,7 +178,13 @@ describe('server: Jenkins from GitHub statuses', () => {
         if (/(lastBuild|lastCompletedBuild|lastSuccessfulBuild)\/api\/json/.test(url)) return json(build);
         if (url.includes('/testReport/api/json')) return json({ _class: 'hudson.tasks.junit.TestResult', empty: false, passCount: 102, failCount: 0, skipCount: 0 }); // the real shape: Jenkins has no totalCount
         if (url.includes('/pipeline-graph/tree')) return json(tree);
-        if (url.includes('coverage-summary.txt')) return new Response('Line coverage: 83.09% (7694/9260)\nBranch coverage: 82.98% (1053/1269)\nFunction coverage: 84.54% (492/582)');
+        if (url.endsWith('/coverage-summary.json')) return json({ total: {
+          statements: { pct: 89.68, covered: 8968, total: 10000 },
+          lines: { pct: 83.09, covered: 7694, total: 9260 },
+          branches: { pct: 82.98, covered: 1053, total: 1269 },
+          functions: { pct: 84.54, covered: 492, total: 582 },
+        } });
+        if (url.endsWith('/lcov.info')) return new Response('LH:7694\nLF:9260\nBRH:1053\nBRF:1269\nFNH:492\nFNF:582\n');
         return new Response('{}', { status: 404 });
       }
       if (url.includes('/commits?sha=')) return json([{ sha: SHA }]);
@@ -195,6 +203,9 @@ describe('server: Jenkins from GitHub statuses', () => {
     assert.equal(s.jenkinsReport?.branch, 'feat/jenkins-ci-cd');
     assert.equal(s.jenkinsReport?.links?.tests, 'http://localhost:8080/job/DW-Professional-CI/23/testReport/');
     assert.equal(s.jenkinsReport?.coverage?.lines, 83.09);
+    assert.equal(s.jenkinsReport?.coverage?.metrics?.statements?.covered, 8968);
+    assert.equal(s.jenkinsReport?.coverageState, 'passed');
+    assert.equal(s.jenkinsReport?.testsState, 'passed');
     assert.equal(s.jenkinsReport?.links?.pipeline, 'http://localhost:8080/job/DW-Professional-CI/23/stages/');
     assert.ok(calls.length >= 6, 'latest, completed and successful builds are each requested');
   });

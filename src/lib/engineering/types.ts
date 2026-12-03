@@ -23,6 +23,33 @@ export interface Check {
   updatedAt?: string;
 }
 
+export interface ProductionDeploymentInfo {
+  id: string;
+  url: string | null;
+  inspectorUrl: string | null;
+  sha: string | null;
+  branch: string | null;
+  state: CheckState;
+  vercelState: string | null;
+  createdAt: string | null;
+  completedAt: string | null;
+  durationMs: number | null;
+}
+
+export interface ProductionDeploymentEvidence {
+  active: ProductionDeploymentInfo | null;
+  latestAttempt: ProductionDeploymentInfo | null;
+  domain: {
+    url: string;
+    available: boolean | null;
+    statusCode: number | null;
+    checkedAt: string;
+    deploymentId: string | null;
+  };
+  verifiedAt: string | null;
+  detail: string | null;
+}
+
 export interface TestReport {
   tests: { total: number; passed: number; failed: number; skipped: number };
   /** Percentages from the real coverage-summary.json (c8). */
@@ -40,7 +67,41 @@ export interface TestReport {
 export type SuiteKey = 'unit' | 'component' | 'integration' | 'e2e' | 'mobile' | 'a11y' | 'smoke' | 'native';
 export interface SuiteCounts { passed: number; failed: number; skipped: number }
 export type JenkinsSuites = Partial<Record<SuiteKey, SuiteCounts>>;
-export type CoverageSummary = { lines: number; branches: number; functions: number; /** Absent on builds published before statements were reported. */ statements?: number };
+export type CoverageMetricKey = 'lines' | 'branches' | 'functions' | 'statements';
+export interface CoverageMetric { pct: number; covered: number; total: number; threshold: number }
+export type CoverageMetrics = Record<CoverageMetricKey, CoverageMetric>;
+export type CoverageSummary = {
+  lines: number;
+  branches: number;
+  functions: number;
+  /** Absent on builds published before statements were reported. */
+  statements?: number;
+  /** Raw counts and configured c8 threshold, when the producer published a complete c8 report. */
+  metrics?: Partial<CoverageMetrics>;
+};
+
+export interface CoverageEvidence {
+  source: 'github-actions' | 'jenkins';
+  sha: string;
+  branch: string | null;
+  workflow: string;
+  suite: string;
+  timestamp: string | null;
+  runUrl: string | null;
+  reportUrl: string | null;
+  metrics: CoverageMetrics;
+  coverageState: CheckState;
+  testState: CheckState;
+}
+
+export interface CoverageDashboard {
+  githubActions: CoverageEvidence | null;
+  jenkins: CoverageEvidence | null;
+  history: {
+    githubActions: CoverageEvidence[];
+    jenkins: CoverageEvidence[];
+  };
+}
 
 export interface JenkinsStage {
   id: string;
@@ -64,7 +125,11 @@ export interface JenkinsReport {
   /** Branch the tested commit was found on (GitHub statuses only); null when it cannot be verified. */
   branch?: string | null;
   tests: { total: number; passed: number; failed: number; skipped: number } | null;
+  /** Test execution result is independent of the overall pipeline (which may fail only its coverage gate). */
+  testsState?: CheckState;
   coverage: CoverageSummary | null;
+  /** Coverage-specific GitHub status, independent of the overall pipeline result. */
+  coverageState?: CheckState;
   /** Per-suite counts (null when the build did not publish them). */
   suites?: JenkinsSuites | null;
   /**
@@ -166,12 +231,15 @@ export interface EngineeringStatus {
   ci: Check;
   lastSuccessfulBuild: { at: string; url: string; sha: string } | null;
   deployment: Check;
+  deploymentEvidence?: ProductionDeploymentEvidence | null;
   jenkins: Check;
   /** Latest Jenkins build with its evidence, and the latest successful one, kept independent of GitHub Actions. */
   jenkinsReport?: JenkinsReport | null;
   jenkinsLastSuccessful?: JenkinsReport | null;
   provenance?: Provenance | null;
   report: TestReport | null;
+  /** Coverage evidence from each CI source remains separate and commit-attributed. */
+  coverage?: CoverageDashboard | null;
   /** Independently attributed GitHub Actions evidence (absent in answers served by older instances). */
   actions?: ActionsEvidence | null;
   /** The seven engineering quality tools, each from its own evidence (absent in answers served by older instances). */

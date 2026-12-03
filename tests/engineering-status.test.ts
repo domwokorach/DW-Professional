@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { checkFor, isStale } from '../src/lib/engineering/format';
-import { blockReasonFromAnnotations, isCanonicalDeploymentUrl, selectProductionDeployment, checkFromRun, jobsNeverStarted, parseReportDescription, stateFromDeployment, stateFromJenkins, stateFromRun } from '../src/lib/engineering/parse';
+import { blockReasonFromAnnotations, isCanonicalDeploymentUrl, selectProductionDeployment, checkFromRun, jobsNeverStarted, parseReportDescription, stateFromDeployment, stateFromJenkins, stateFromRun, stateFromVercel } from '../src/lib/engineering/parse';
 import type { EngineeringStatus } from '../src/lib/engineering/types';
 
 describe('state mapping', () => {
@@ -27,6 +27,15 @@ describe('state mapping', () => {
     assert.equal(stateFromJenkins({ result: 'FAILURE' }), 'failed');
     assert.equal(stateFromJenkins({ result: 'ABORTED' }), 'cancelled');
     assert.equal(stateFromJenkins({ result: null }), 'unavailable');
+  });
+  test('Vercel deployment states retain their exact presentation wording', () => {
+    assert.deepEqual(stateFromVercel('READY'), { state: 'passed', label: 'Passed' });
+    assert.deepEqual(stateFromVercel('ERROR'), { state: 'failed', label: 'Failed' });
+    assert.deepEqual(stateFromVercel('BUILDING'), { state: 'running', label: 'Building' });
+    assert.deepEqual(stateFromVercel('QUEUED'), { state: 'pending', label: 'Queued' });
+    assert.deepEqual(stateFromVercel('INITIALIZING'), { state: 'running', label: 'Initialising' });
+    assert.deepEqual(stateFromVercel('CANCELED'), { state: 'cancelled', label: 'Cancelled' });
+    assert.deepEqual(stateFromVercel('unknown'), { state: 'unavailable', label: 'Unavailable' });
   });
 });
 
@@ -107,7 +116,14 @@ describe('presentation helpers', () => {
 
 describe('server fetcher', () => {
   const realFetch = globalThis.fetch;
-  afterEach(() => { globalThis.fetch = realFetch; delete process.env.JENKINS_URL; delete process.env.JENKINS_JOB; });
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+    delete process.env.JENKINS_URL;
+    delete process.env.JENKINS_JOB;
+    delete process.env.VERCEL_TOKEN;
+    delete process.env.VERCEL_PROJECT_ID;
+    delete process.env.VERCEL_TEAM_ID;
+  });
 
   const run = (conclusion: string | null, status = 'completed') => ({ id: 1, head_sha: 'a'.repeat(40), status, conclusion, html_url: 'https://github.com/x/y/actions/runs/1', updated_at: '2026-01-02T00:00:00Z', head_commit: { message: 'feat: x\n\nbody', timestamp: '2026-01-02T00:00:00Z' } });
   const json = (body: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' }, ...init });
@@ -115,16 +131,23 @@ describe('server fetcher', () => {
   test('builds a status from GitHub, never calls Jenkins when unconfigured, and falls back to stale when rate-limited', async () => {
     const calls: string[] = [];
     let limited = false;
+    process.env.VERCEL_TOKEN = 'vercel_secret_value';
+    process.env.VERCEL_PROJECT_ID = 'prj_test';
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url = String(input);
       calls.push(url);
       if (limited) return new Response('{}', { status: 403, headers: { 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 600) } });
+      if (url === 'https://www.dominicwokorach.me/en-gb') return new Response('ok', { status: 200 });
+      if (url.startsWith('https://api.vercel.com/v7/deployments?')) return json({ deployments: [{
+        id: 'dpl_test', target: 'production', state: 'READY', created: 1767312000000, ready: 1767312060000,
+        url: 'dw-professional-test.vercel.app', inspectorUrl: 'https://vercel.com/team/dw-professional/dpl_test',
+        meta: { githubCommitSha: 'c'.repeat(40), githubCommitRef: 'master' },
+      }] });
+      if (url.includes('/v2/deployments/dpl_test/aliases')) return json({ aliases: [{ alias: 'www.dominicwokorach.me' }] });
       if (url.includes('/actions/workflows/ci.yml/runs') && url.includes('status=success')) return json({ workflow_runs: [run('success')] });
       if (url.includes('/actions/workflows/ci.yml/runs')) return json({ workflow_runs: [run(null, 'in_progress')] });
       if (url.includes('/commits?sha=')) return json([]);
       if (url.endsWith('/commits/master')) return json({ sha: 'd'.repeat(40), commit: { message: 'feat: x\n\nbody', committer: { date: '2026-01-02T00:00:00Z' } } });
-      if (url.endsWith('/deployments?environment=Production&per_page=10')) return json([{ id: 7, sha: 'c'.repeat(40), environment: 'Production', creator: { login: 'vercel[bot]' } }]);
-      if (url.includes('/deployments/7/statuses')) return json([{ state: 'success', environment: 'Production', target_url: 'https://dw-professional-abc123xyz-domwokorachs-projects.vercel.app', environment_url: 'https://dw-professional-abc123xyz-domwokorachs-projects.vercel.app', created_at: '2026-01-02T00:00:00Z' }]);
       if (url.includes('/statuses?per_page=30')) return json([{ context: 'engineering/test-report', description: 'tests=3 passed=3 failed=0 skipped=0 lines=50.5 branches=60 functions=70', created_at: '2026-01-02T00:01:00Z' }]);
       return new Response('{}', { status: 404 });
     }) as typeof fetch;
@@ -134,7 +157,11 @@ describe('server fetcher', () => {
     assert.equal(fresh.ci.state, 'running');
     assert.equal(fresh.lastSuccessfulBuild?.sha.length, 40);
     assert.equal(fresh.deployment.state, 'passed');
+    assert.equal(fresh.deploymentEvidence?.latestAttempt?.sha, 'c'.repeat(40));
+    assert.equal(fresh.deploymentEvidence?.active?.sha, 'c'.repeat(40));
+    assert.equal(fresh.deploymentEvidence?.domain.available, true);
     assert.equal(fresh.provenance?.deployed?.sha, 'c'.repeat(40));
+    assert.ok(!JSON.stringify(fresh).includes('vercel_secret_value'), 'Vercel credentials never enter the response');
     assert.equal(fresh.jenkins.state, 'unavailable');
     assert.match(fresh.jenkins.detail ?? '', /have not been published for this commit/);
     assert.equal(fresh.report?.coverage.lines, 50.5);

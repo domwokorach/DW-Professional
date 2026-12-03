@@ -13,6 +13,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { CASE } from './normalise-junit.mjs';
+import { formatCoverageDescription, readCoverageReport } from './coverage-report.mjs';
 
 const OWNER = 'domwokorach';
 const REPO = 'DW-Professional';
@@ -123,28 +124,12 @@ if (junitFiles.length) {
 let coverage = null;
 let coverageFailing = false;
 const covDir = join(archive, 'coverage');
-const covJson = readJson(join(covDir, 'coverage-summary.json'))?.total;
-const lcov = readText(join(covDir, 'lcov.info'));
-if (covJson && lcov) {
-  const sumOf = (key) => [...lcov.matchAll(new RegExp(`^${key}:(\\d+)$`, 'gm'))].reduce((t, m) => t + Number(m[1]), 0);
-  const pct = (hit, found) => (found ? (hit / found) * 100 : NaN);
-  const fromLcov = { lines: pct(sumOf('LH'), sumOf('LF')), branches: pct(sumOf('BRH'), sumOf('BRF')), functions: pct(sumOf('FNH'), sumOf('FNF')) };
-  const stated = { statements: covJson.statements?.pct, lines: covJson.lines?.pct, branches: covJson.branches?.pct, functions: covJson.functions?.pct };
-  const agrees = Object.keys(fromLcov).every((k) => Math.abs(fromLcov[k] - stated[k]) <= 0.1);
-  if (!agrees) console.warn(`publish-status: coverage-summary.json (${JSON.stringify(stated)}) disagrees with lcov.info (${JSON.stringify(fromLcov)}); coverage is not published.`);
-  else if (Object.values(stated).every((n) => Number.isFinite(n) && n >= 0 && n <= 100)) {
-    coverage = `${tag} statements=${stated.statements} lines=${stated.lines} branches=${stated.branches} functions=${stated.functions}`;
-    const rc = readJson('.c8rc.json') ?? {};
-    coverageFailing = ['statements', 'lines', 'branches', 'functions'].some((k) => stated[k] < (rc[k] ?? 0));
-  }
-}
-if (!coverage) {
-  const covText = readText(join(existsSync(join(dir, 'archive/reports/ci')) ? join(dir, 'archive/reports/ci') : 'reports/ci', 'coverage-summary.txt'));
-  if (covText) {
-    const p = (label) => Number(new RegExp(`${label} coverage:\\s*(\\d+(?:\\.\\d+)?)%`).exec(covText)?.[1]);
-    const [l, b, f] = [p('Line'), p('Branch'), p('Function')];
-    if ([l, b, f].every((n) => Number.isFinite(n) && n <= 100)) coverage = `${tag} lines=${l} branches=${b} functions=${f}`;
-  }
+try {
+  const report = readCoverageReport(covDir);
+  coverage = formatCoverageDescription(report, build);
+  coverageFailing = !report.passed;
+} catch (error) {
+  console.warn(`publish-status: c8 coverage was not published (${error.message}).`);
 }
 
 // Stage results: only stages named in the shared catalog are published (their ids keep the description under 140 characters).

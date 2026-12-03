@@ -1,5 +1,5 @@
 // Pure mapping from upstream payloads to our states. No I/O, so it is unit-tested with real payload shapes.
-import type { Check, CheckState, TestReport } from './types';
+import type { Check, CheckState, CoverageMetrics, TestReport } from './types';
 
 interface WorkflowRun {
   status?: string | null;
@@ -74,6 +74,36 @@ export const PRODUCTION_ENVIRONMENT = 'Production';
 const SHA = /^[0-9a-f]{40}$/;
 const VERCEL_SCOPE = '-domwokorachs-projects.vercel.app';
 
+const COVERAGE_FIELDS = {
+  stm: 'statements',
+  lin: 'lines',
+  brn: 'branches',
+  fun: 'functions',
+} as const;
+
+/** Parses the compact c8 summary published from the real JSON and LCOV reports. */
+export function parseCoverageDescription(description: string | null | undefined): CoverageMetrics | null {
+  if (!description) return null;
+  const fields = new Map<string, string>();
+  for (const token of description.trim().split(/\s+/)) {
+    const match = /^([a-z]+)=(.+)$/.exec(token);
+    if (!match || fields.has(match[1])) return null;
+    fields.set(match[1], match[2]);
+  }
+  const metrics = {} as CoverageMetrics;
+  for (const [short, key] of Object.entries(COVERAGE_FIELDS) as [keyof typeof COVERAGE_FIELDS, (typeof COVERAGE_FIELDS)[keyof typeof COVERAGE_FIELDS]][]) {
+    const value = /^(\d+(?:\.\d+)?):(\d+)\/(\d+)$/.exec(fields.get(short) ?? '');
+    const threshold = fields.get(`${short}t`);
+    if (!value || threshold === undefined) return null;
+    const [pct, covered, total, min] = [Number(value[1]), Number(value[2]), Number(value[3]), Number(threshold)];
+    if (!Number.isFinite(min) || min < 0 || min > 100 || total < 1 || covered > total || Math.abs(pct - (covered / total) * 100) > 0.01) return null;
+    metrics[key] = { pct, covered, total, threshold: min };
+  }
+  if (fields.size !== 8 && fields.size !== 9) return null;
+  if (fields.has('build') && !/^\d+$/.test(fields.get('build') ?? '')) return null;
+  return metrics;
+}
+
 /** Only the canonical project's hosts count: its deployment URLs, its stable alias and the production domain. */
 export function isCanonicalDeploymentUrl(url: string | undefined | null): boolean {
   if (!url) return false;
@@ -120,6 +150,19 @@ export function stateFromDeployment(state: string | undefined): CheckState {
     case 'pending': return 'pending';
     case 'inactive': return 'cancelled';
     default: return 'unavailable';
+  }
+}
+
+/** Vercel deployment state → the dashboard state and its deployment-specific wording. */
+export function stateFromVercel(state: string | undefined): { state: CheckState; label: string } {
+  switch (state) {
+    case 'READY': return { state: 'passed', label: 'Passed' };
+    case 'ERROR': return { state: 'failed', label: 'Failed' };
+    case 'BUILDING': return { state: 'running', label: 'Building' };
+    case 'QUEUED': return { state: 'pending', label: 'Queued' };
+    case 'INITIALIZING': return { state: 'running', label: 'Initialising' };
+    case 'CANCELED': return { state: 'cancelled', label: 'Cancelled' };
+    default: return { state: 'unavailable', label: 'Unavailable' };
   }
 }
 

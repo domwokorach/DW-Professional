@@ -3,7 +3,8 @@
 // REST API (local development). Nothing here invents a value: a field that cannot be read is null.
 import catalog from './jenkins-stages.json';
 import legacyCatalog from './jenkins-stages.legacy.json';
-import { stateFromJenkins } from './parse';
+import { parseCoverageDescription as parsePublishedCoverageDescription, stateFromJenkins } from './parse';
+import { hasCompleteCoverageMetrics, verifiedCoverageState } from './coverage';
 import type { CheckState, JenkinsReport, JenkinsStage, JenkinsSuites, SuiteKey } from './types';
 
 /** Commit-status contexts published by scripts/ci/publish-status.mjs. */
@@ -66,6 +67,16 @@ export function parseTestsDescription(description: string | null | undefined): J
 
 /** `engineering/jenkins-coverage`: "build=24 statements=80.26 lines=80.26 branches=82.98 functions=84.54" (build and statements optional). */
 export function parseCoverageDescription(description: string | null | undefined): JenkinsReport['coverage'] {
+  const metrics = parsePublishedCoverageDescription(description);
+  if (metrics) {
+    return {
+      statements: metrics.statements.pct,
+      lines: metrics.lines.pct,
+      branches: metrics.branches.pct,
+      functions: metrics.functions.pct,
+      metrics,
+    };
+  }
   const kv = keyValues(description);
   if (!kv) return null;
   const [lines, branches, functions] = ['lines', 'branches', 'functions'].map((k) => (kv.has(k) ? Number(kv.get(k)) : NaN));
@@ -194,11 +205,12 @@ export function stagesFromTree(tree: { stages?: TreeNode[] } | null | undefined)
 /** "Line coverage: 83.09% (7694/9260)" lines from the archived coverage-summary.txt. All three must be present. */
 export function parseCoverageSummaryText(text: string): JenkinsReport['coverage'] {
   const pick = (label: string) => {
-    const m = new RegExp(`${label} coverage:\\s*(\\d+(?:\\.\\d+)?)%`).exec(text);
-    return m ? Number(m[1]) : NaN;
+    const m = new RegExp(`${label} coverage:\\s*(\\d+(?:\\.\\d+)?)%(?:\\s*\\((\\d+)\\/(\\d+)\\))?`).exec(text);
+    return m ? Number(m[1]) : null;
   };
-  const [lines, branches, functions] = [pick('Line'), pick('Branch'), pick('Function')];
-  return [lines, branches, functions].some((n) => !Number.isFinite(n) || n > 100) ? null : { lines, branches, functions };
+  const [line, branch, fn] = [pick('Line'), pick('Branch'), pick('Function')];
+  if (line === null || branch === null || fn === null || [line, branch, fn].some((n) => !Number.isFinite(n) || n > 100)) return null;
+  return { lines: line, branches: branch, functions: fn };
 }
 
 /** Jenkins result word (or an in-progress build) → state. */
@@ -226,6 +238,9 @@ export function reportFromStatuses(
   };
   const testsEntry = own(JENKINS_CONTEXTS.tests);
   const tests = parseTestsDescription(testsEntry?.description);
+  const testsState = testsEntry?.state === 'success' ? 'passed' : testsEntry?.state === 'failure' ? 'failed' : testsEntry?.state === 'pending' ? 'running' : 'unavailable';
+  const coverageEntry = own(JENKINS_CONTEXTS.coverage);
+  const coverage = parseCoverageDescription(coverageEntry?.description);
   // GitHub's own state must agree with Jenkins' result; "success" with a non-SUCCESS result is not trusted.
   const agrees = buildStatus.state === undefined || (build.result === 'SUCCESS' ? buildStatus.state === 'success' : buildStatus.state !== 'success');
   return {
@@ -236,9 +251,13 @@ export function reportFromStatuses(
     finishedAt: build.finishedAt,
     sha,
     tests,
+    testsState,
     suites: parseSuitesDescription(own(JENKINS_CONTEXTS.suites)?.description),
     testsComplete: !(tests && testsEntry?.state === 'failure' && tests.failed === 0),
-    coverage: parseCoverageDescription(own(JENKINS_CONTEXTS.coverage)?.description),
+    coverage,
+    ...(coverage?.metrics && hasCompleteCoverageMetrics(coverage.metrics)
+      ? { coverageState: verifiedCoverageState(coverage.metrics, coverageEntry?.state) }
+      : { coverageState: 'unavailable' as const }),
     stages: parseStagesDescription(latest.get(JENKINS_CONTEXTS.stages)?.description),
     source: 'github-statuses',
     evidenceUrl,

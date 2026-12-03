@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EngineeringStatus } from '@/lib/engineering/types';
 
-/** Silent background revalidation interval; matches the server cache (REVALIDATE_SECONDS) so it never asks sooner than data can change. */
-export const REVALIDATE_INTERVAL_MS = 5 * 60_000;
+/** Poll the shared status endpoint every minute; authenticated server reads refresh at the same cadence. */
+export const REVALIDATE_INTERVAL_MS = 60_000;
 
 export type StatusState = { phase: 'loading' } | { phase: 'ready'; data: EngineeringStatus } | { phase: 'error' };
 
@@ -21,9 +21,9 @@ export interface EngineeringStatusHook {
   refreshFailed: boolean;
 }
 
-/** One read of the cached status route. No cache-busting: refreshes reuse the same CDN and server caching. */
-const fetchStatus = (origin: string, signal: AbortSignal) =>
-  fetch(`${origin}/api/engineering/status`, { signal })
+/** Manual refreshes bypass cached Vercel deployment data; background reads use the normal shared cache. */
+const fetchStatus = (origin: string, signal: AbortSignal, refresh = false) =>
+  fetch(`${origin}/api/engineering/status${refresh ? '?refresh=1' : ''}`, { signal, cache: refresh ? 'no-store' : 'default' })
     .then((res) => (res.ok ? (res.json() as Promise<EngineeringStatus>) : Promise.reject(new Error('status'))));
 
 /**
@@ -80,7 +80,7 @@ export function useEngineeringStatus(origin = ''): EngineeringStatusHook {
     setCoolingDown(true);
     cooldown.current = setTimeout(() => setCoolingDown(false), REFRESH_COOLDOWN_MS);
     setRefreshFailed(false);
-    fetchStatus(origin, c.signal)
+    fetchStatus(origin, c.signal, true)
       .then((data) => setState({ phase: 'ready', data }))
       .catch((error: unknown) => { if (!aborted(error)) { setRefreshFailed(true); setState((prev) => (prev.phase === 'ready' ? prev : { phase: 'error' })); } })
       .finally(() => { if (controller.current === c) setRefreshing(false); });
