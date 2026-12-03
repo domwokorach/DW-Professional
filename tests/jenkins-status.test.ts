@@ -127,7 +127,7 @@ describe('server: Jenkins from GitHub statuses', () => {
   afterEach(() => { globalThis.fetch = realFetch; delete process.env.JENKINS_URL; delete process.env.JENKINS_JOB; delete process.env.JENKINS_REPORT_BRANCH; });
   const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
   const A = 'a'.repeat(40), B = 'b'.repeat(40);
-  const run = { id: 1, head_sha: A, status: 'completed', conclusion: 'success', html_url: 'https://github.com/x/y/actions/runs/1', updated_at: '2026-01-02T00:00:00Z', head_commit: { message: 'm', timestamp: '2026-01-02T00:00:00Z' } };
+  const run = { id: 1, name: 'CI', path: '.github/workflows/ci.yml', head_sha: A, head_branch: 'master', event: 'push', status: 'completed', conclusion: 'success', html_url: 'https://github.com/x/y/actions/runs/1', updated_at: '2026-01-02T00:00:00Z', head_commit: { message: 'm', timestamp: '2026-01-02T00:00:00Z' } };
 
   function mock(statusesBySha: Record<string, unknown[]>) {
     globalThis.fetch = (async (input: RequestInfo | URL) => {
@@ -135,7 +135,7 @@ describe('server: Jenkins from GitHub statuses', () => {
       if (url.includes('/commits?sha=')) return json([{ sha: A }, { sha: B }]);
       const m = /\/commits\/([0-9a-f]{40})\/statuses/.exec(url);
       if (m) return json(statusesBySha[m[1]] ?? []);
-      if (url.includes('/actions/workflows/ci.yml/runs')) return json({ workflow_runs: [run] });
+      if (url.includes('/actions/runs?branch=master')) return json({ workflow_runs: [run] });
       if (url.includes('/deployments')) return json([]);
       return new Response('{}', { status: 404 });
     }) as typeof fetch;
@@ -188,7 +188,7 @@ describe('server: Jenkins from GitHub statuses', () => {
         return new Response('{}', { status: 404 });
       }
       if (url.includes('/commits?sha=')) return json([{ sha: SHA }]);
-      if (url.includes('/actions/workflows/ci.yml/runs')) return json({ workflow_runs: [{ ...run, head_sha: SHA }] });
+      if (url.includes('/actions/runs?branch=master')) return json({ workflow_runs: [{ ...run, head_sha: SHA }] });
       return json([]);
     }) as typeof fetch;
     process.env.JENKINS_URL = 'http://localhost:8080';

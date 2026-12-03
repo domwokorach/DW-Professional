@@ -173,25 +173,6 @@ describe('workflowEvidence', () => {
     assert.match(ev.check.detail ?? '', /master is now at/);
   });
 
-  test('passed run on stale head (matches = false for production)', () => {
-    const ev = workflowEvidence(def('deployment'), run({ head_sha: sha('b') }), { jobs: [] }, ref('a'), NOW);
-    assert.equal(ev.check.state, 'stale');
-    assert.match(ev.check.detail ?? '', /production runs/);
-  });
-
-  test('maxAgeMs stale path: passed run older than maxAgeMs', () => {
-    // accessibility has maxAgeMs: 10 * DAY
-    const oldRun = run({ updated_at: '2026-11-01T10:00:00Z' }); // 30 days ago
-    const ev = workflowEvidence(def('accessibility'), oldRun, { jobs: [] }, null, NOW);
-    assert.equal(ev.check.state, 'stale');
-    assert.match(ev.check.detail ?? '', /older than the weekly schedule/);
-  });
-
-  test('def.compare === "none" always has matches = null', () => {
-    const ev = workflowEvidence(def('accessibility'), run(), { jobs: [] }, ref('a'), NOW);
-    assert.equal(ev.relation.matches, null);
-  });
-
   test('no reference gives matches = null', () => {
     const ev = workflowEvidence(def('ci'), run(), { jobs: [] }, null, NOW);
     assert.equal(ev.relation.matches, null);
@@ -209,18 +190,11 @@ describe('workflowEvidence', () => {
     assert.equal(ev.checks[0]?.id, 'job');
   });
 
-  test('accessibility uses singleJob labelled "axe-core audit"', () => {
-    const j = job({ name: 'axe-core against https://example.com' });
-    const ev = workflowEvidence(def('accessibility'), run(), { jobs: [j] }, null, NOW);
+  test('SonarQube uses a single check with the real job name', () => {
+    const j = job({ name: 'SonarQube quality gate' });
+    const ev = workflowEvidence(def('sonar'), run(), { jobs: [j] }, ref('a'), NOW);
     assert.equal(ev.checks.length, 1);
-    assert.equal(ev.checks[0]?.label, 'axe-core audit of the live site');
-  });
-
-  test('deployment uses singleJob labelled "Smoke tests"', () => {
-    const j = job({ name: 'Smoke tests against https://example.com' });
-    const ev = workflowEvidence(def('deployment'), run(), { jobs: [j] }, ref('a'), NOW);
-    assert.equal(ev.checks.length, 1);
-    assert.equal(ev.checks[0]?.label, 'Smoke tests');
+    assert.equal(ev.checks[0]?.label, 'SonarQube quality gate');
   });
 
   test('no jobs → reported checks is empty', () => {
@@ -242,11 +216,6 @@ describe('workflowEvidence', () => {
     assert.equal(ev.target, null);
   });
 
-  test('target is extracted for accessibility workflow with job name containing URL', () => {
-    const j = job({ name: 'axe-core against https://www.dominicwokorach.me' });
-    const ev = workflowEvidence(def('accessibility'), run(), { jobs: [j] }, null, NOW);
-    assert.equal(ev.target, 'https://www.dominicwokorach.me');
-  });
 });
 
 describe('relationLabel', () => {
@@ -311,21 +280,21 @@ describe('verifiedCount', () => {
 
   test('counts only passed workflows', () => {
     const result = verifiedCount({
-      ci: makeEv('passed'), accessibility: makeEv('stale'),
-      security: makeEv('passed'), codeql: makeEv('unavailable'), deployment: null,
+      ci: makeEv('passed'),
+      security: makeEv('passed'), codeql: makeEv('unavailable'),
       lighthouse: makeEv('passed'), sonar: makeEv('pending'),
     } as Record<WorkflowKey, WorkflowEvidence | null>);
     assert.equal(result.verified, 3);
-    assert.equal(result.total, 7);
+    assert.equal(result.total, 5);
   });
 
   test('no passed workflows returns 0 verified', () => {
     const result = verifiedCount({
-      ci: makeEv('failed'), accessibility: null, security: makeEv('stale'),
-      codeql: makeEv('unavailable'), deployment: null, lighthouse: null, sonar: null,
+      ci: makeEv('failed'), security: makeEv('stale'),
+      codeql: makeEv('unavailable'), lighthouse: null, sonar: null,
     } as Record<WorkflowKey, WorkflowEvidence | null>);
     assert.equal(result.verified, 0);
-    assert.equal(result.total, 7);
+    assert.equal(result.total, 5);
   });
 });
 
@@ -339,15 +308,15 @@ describe('overallState', () => {
 
   test('worst state across all workflows', () => {
     assert.equal(overallState({
-      ci: makeEv('passed'), accessibility: makeEv('stale'), security: makeEv('failed'),
-      codeql: makeEv('unavailable'), deployment: makeEv('passed'), lighthouse: null, sonar: null,
+      ci: makeEv('passed'), security: makeEv('failed'),
+      codeql: makeEv('unavailable'), lighthouse: null, sonar: null,
     } as Record<WorkflowKey, WorkflowEvidence | null>), 'failed');
   });
 
   test('null workflow contributes unavailable to the combine', () => {
     assert.equal(overallState({
-      ci: makeEv('passed'), accessibility: null, security: makeEv('passed'),
-      codeql: makeEv('passed'), deployment: makeEv('passed'), lighthouse: makeEv('passed'), sonar: makeEv('passed'),
+      ci: makeEv('passed'), security: null,
+      codeql: makeEv('passed'), lighthouse: makeEv('passed'), sonar: makeEv('passed'),
     } as Record<WorkflowKey, WorkflowEvidence | null>), 'unavailable');
   });
 });

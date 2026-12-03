@@ -13,7 +13,6 @@ export interface WorkflowDef {
   maxAgeMs?: number;
 }
 
-const DAY = 24 * 60 * 60 * 1000;
 export const WORKFLOWS: WorkflowDef[] = [
   { key: 'ci', file: 'ci.yml', name: 'CI', compare: 'master' },
   { key: 'security', file: 'security.yml', name: 'Security', compare: 'master' },
@@ -88,7 +87,7 @@ function rowsFrom(defs: RowDef[], jobs: JobLike[]): WorkflowCheck[] {
   });
 }
 
-/** The single job of a one-job workflow (accessibility, CodeQL, deployment verification), labelled with its real name. */
+/** The single job of a one-job workflow, labelled with its real name. */
 function singleJob(label: string, job: JobLike | undefined): WorkflowCheck[] {
   return [job ? { id: 'job', label, state: stateOf(job), ...jobRef(job), ...timing(job) } : { id: 'job', label, state: 'unavailable', note: 'GitHub did not report the job for the run.' }];
 }
@@ -157,9 +156,7 @@ export function workflowEvidence(def: WorkflowDef, run: RunLike | null, ctx: Run
   const checks = def.key === 'ci' ? rowsFrom(CI_ROWS, jobs)
     : def.key === 'security' ? rowsFrom(SECURITY_ROWS, jobs)
       : def.key === 'codeql' ? singleJob('JavaScript and TypeScript analysis', jobs.find((j) => /Analyze/.test(j.name ?? '')) ?? jobs[0])
-        : def.key === 'accessibility' ? singleJob('axe-core audit of the live site', jobs[0])
-          : def.key === 'deployment' ? singleJob('Smoke tests', jobs[0])
-            : singleJob(jobs[0]?.name ?? def.name, jobs[0]);
+        : singleJob(jobs[0]?.name ?? def.name, jobs[0]);
   // Rows only describe what a finished or running run reports; with no jobs at all there is nothing to list.
   const reported = jobs.length > 0 ? checks : [];
 
@@ -180,7 +177,7 @@ export function workflowEvidence(def: WorkflowDef, run: RunLike | null, ctx: Run
   };
 }
 
-/** Standalone accessibility audit and the axe checks inside CI are different evidence; this returns the CI one. */
+/** Returns the browser and accessibility checks reported by the CI workflow. */
 export const ciAccessibilityCheck = (ci: WorkflowEvidence | null): WorkflowCheck | null => ci?.checks.find((c) => c.id === 'browser') ?? null;
 
 /** Passed workflows that verify the current commit, out of those the dashboard tracks. Stale and unavailable never count. */

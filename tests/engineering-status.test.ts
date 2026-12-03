@@ -230,11 +230,11 @@ describe('server fetcher', () => {
       globalThis.fetch = gitHub(calls);
       const status = await (await load('tools-ok')).getEngineeringStatus();
       const t = by(status.tools ?? []);
-      assert.deepEqual(Object.keys(t), ['eslint', 'typescript', 'unit', 'playwright', 'axe', 'codeql', 'sonar', 'lighthouse']);
+      assert.deepEqual(Object.keys(t), ['eslint', 'typescript', 'unit', 'codeql', 'sonar', 'lighthouse']);
       assert.equal(t.eslint.state, 'passed');
       assert.equal(t.eslint.metrics.find((m) => m.key === 'warnings')?.value, '14');
       assert.equal(t.eslint.jobId, 11);
-      assert.equal(t.playwright.metrics.find((m) => m.key === 'browsers')?.value, 'Chromium');
+      assert.equal(t.typescript.state, 'passed');
       assert.equal(t.unit.metrics.find((m) => m.key === 'total')?.value, '3');
       assert.equal(t.codeql.state, 'not_run', 'no CodeQL run exists in this fixture');
       assert.equal(t.unit.reportUrl, 'https://github.com/domwokorach/DW-Professional/actions/runs/1/artifacts/321');
