@@ -17,6 +17,7 @@ const url = `https://github.com/domwokorach/DW-Professional/commit/${SHA}`;
 describe('suites status', () => {
   test('parses passed/failed/skipped per suite and ignores the build tag', () => {
     assert.deepEqual(parseSuitesDescription('build=24 un=267/0/0 in=4/0/7'), { unit: { passed: 267, failed: 0, skipped: 0 }, integration: { passed: 4, failed: 0, skipped: 7 } });
+    assert.deepEqual(parseSuitesDescription('build=24 un=267/0/0 mo=8/0/0 nt=1/0/0'), { unit: { passed: 267, failed: 0, skipped: 0 } });
   });
   test('any malformed or unknown token rejects the whole description', () => {
     assert.equal(parseSuitesDescription('un=267/0'), null);
@@ -71,7 +72,7 @@ describe('v2 stage format', () => {
     assert.equal(find(parseStagesDescription('tip0 cop45'), 'co')?.state, 'passed');
   });
   test('every applicable stage fits GitHub\'s 140 characters', () => {
-    const ids = ['co', 've', 'in', 'pc', 'el', 'tw', 'te', 'da', 'un', 'cm', 'it', 'cv', 'pb', 'ex', 'ch', 'ff', 'wk', 'ew', 'ax', 'sm'];
+    const ids = ['co', 've', 'in', 'pc', 'el', 'tw', 'te', 'da', 'un', 'cm', 'it', 'cv', 'pb', 'ch', 'ff', 'wk', 'ew', 'ax', 'sm'];
     assert.ok(encodeStages(ids.map((id) => ({ id, state: 'passed' as const, durationMs: 999_000 }))).length <= 140);
   });
 });
@@ -94,10 +95,9 @@ describe('suite percentages', () => {
   });
   test('suites that were not published, and smoke without a deployed URL, say so', () => {
     const rows = suiteRows(null);
-    assert.equal(rows.length, 8);
+    assert.equal(rows.length, 6);
     assert.ok(rows.every((r) => r.rate === null));
     assert.match(rows.find((r) => r.key === 'smoke')?.note ?? '', /deployed URL/);
-    assert.match(rows.find((r) => r.key === 'native')?.note ?? '', /Not executed/);
   });
   test('stage evidence comes from the suite counts and coverage, and skips are stated', () => {
     const report = { suites: { integration: { passed: 4, failed: 0, skipped: 7 }, e2e: { passed: 54, failed: 0, skipped: 0 } }, coverage: { statements: 80.26, lines: 80.26, branches: 84.95, functions: 84.01 } };

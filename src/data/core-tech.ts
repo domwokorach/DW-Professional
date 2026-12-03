@@ -30,7 +30,6 @@ export const coreTechGroups: TechGroup[] = [
     items: [
       { name: 'React', icon: 'simple-icons:react', color: '#087EA4' },
       { name: 'Next.js', icon: 'simple-icons:nextdotjs', color: '#000000', colorDark: '#F5F5F5' },
-      { name: 'React Native', icon: 'simple-icons:react', color: '#087EA4' },
       { name: 'TypeScript', icon: 'simple-icons:typescript', color: '#3178C6' },
       { name: 'JavaScript', icon: 'logos:javascript' },
       { name: 'HTML5', icon: 'simple-icons:html5', color: '#E34F26' },
@@ -47,8 +46,6 @@ export const coreTechGroups: TechGroup[] = [
     ],
   },
   {
-    // React Native stays under Frontend (each name appears once); these are the mobile platforms and
-    // features named in the Mobile Engineering exposure on the experience timeline.
     title: 'Mobile App',
     items: [
       { name: 'iOS', icon: 'simple-icons:ios', color: '#000000', colorDark: '#F5F5F5' },

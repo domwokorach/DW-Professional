@@ -28,7 +28,6 @@ DOMINIC is a production-oriented developer portfolio for Dominic Wokorach Olanya
 - Employer History with expandable roles, responsibilities, challenges and achievements, plus clearly labelled **illustrative** interactive previews: a developer terminal, animated GIF/video previews, an organisational graph, four internal HTML email templates (Internal Communications, Events, News, Welcome) with desktop/mobile, source and copy views, and the Trainee departmental rotation cards.
 - GitHub contribution calendar with historical year filters.
 - Engineering section with live build, test, deployment and CI status read from trusted sources (see [Testing, CI/CD and verification](#testing-cicd-and-verification)).
-- Companion Expo app for iOS, Android and web in [apps/mobile](apps/mobile/README.md), sharing this site's content data.
 
 ## Technology stack
 
@@ -40,7 +39,6 @@ DOMINIC is a production-oriented developer portfolio for Dominic Wokorach Olanya
 - Amazon S3 for optional private file storage.
 - Cloudinary for versioned media sources.
 - Argon2id password hashing and server-managed administrator sessions.
-- Expo and React Native (npm workspace in `apps/mobile`) for the companion app.
 
 <a id="jenkins-evidence"></a>
 
@@ -85,9 +83,9 @@ Coverage is measured over the pipeline's own scope, which differs from the local
 
 ### Jenkins Pipeline Graph View
 
-![Jenkins Pipeline Graph View for DW-Professional-CI build 23: sequential Tool Install, Checkout, Validate environment and Install stages, followed by two parallel quality-gate branches for web and mobile validation and for data and security validation, then Archive, a skipped Release manifest stage and successful Post Actions](docs/evidence/jenkins/pipeline-graph-view.webp)
+![Jenkins Pipeline Graph View for DW-Professional-CI build 23: sequential Tool Install, Checkout, Validate environment and Install stages, followed by parallel web-quality and data-security branches, then Archive, a skipped Release manifest stage and successful Post Actions](docs/evidence/jenkins/pipeline-graph-view.webp)
 
-*Build #23 ran eight quality gates across two parallel branches. **Web and mobile:** web type-checking, Next.js production build, Expo type-checking and Expo web export. **Data and security:** dependency security audit, PostgreSQL container provisioning, database migrations and the automated test suites. Artefacts were archived and post-build actions completed with workspace cleanup. The conditional Release manifest stage was correctly skipped for this branch.*
+*Build #23 ran quality gates across source, data and security branches. This historical run predates the current web-only pipeline and does not verify this branch.*
 
 <details>
 <summary><strong>Per-stage timings for build #23</strong></summary>
@@ -101,8 +99,6 @@ Coverage is measured over the pipeline's own scope, which differs from the local
 | **Quality gates** (parallel) | **5m 17s** | **Passed** |
 | → Web typecheck | 2m 59s | Passed |
 | → Next.js build | 1m 54s | Passed |
-| → Mobile typecheck | 13s | Passed |
-| → Expo web export | 8s | Passed |
 | → Security audit | 26s | Passed |
 | → PostgreSQL container | 38s | Passed |
 | → Database migrations | 32s | Passed |
@@ -190,19 +186,19 @@ GitHub Actions and Vercel deployments are unaffected; they are triggered by Git 
 |---|---|
 | Checkout, Prepare reports | Checks out the commit, publishes a *pending* GitHub status, clears old reports and records a start time so stale reports are rejected |
 | Validate environment, Install dependencies, Prisma clients | Node ≥ 22 check, `npm ci`, Prisma client generation |
-| **Static analysis** (parallel) | ESLint, TypeScript (web), TypeScript (Expo), dependency audit |
+| **Static analysis** (parallel) | ESLint, TypeScript, dependency audit |
 | **Tests** (parallel) | Unit, Component and Integration suites, each writing JUnit XML |
 | Coverage | `npm run coverage:report`; the `.c8rc.json` thresholds are not relaxed |
-| **Build** (parallel) | Next.js production build; Expo type-check and web export, and the design-token package |
-| Playwright browsers, Start test servers | Installs browsers and starts one `next start` and one static Expo Web server |
-| **Browser tests** (parallel) | Chromium plus Mobile Chrome, Firefox, WebKit plus Mobile Safari, optional Chrome and Edge, Expo Web |
+| **Build** (parallel) | Next.js production build and design-token package |
+| Playwright browsers, Start test servers | Installs browsers and starts the Next.js production server |
+| **Browser tests** (parallel) | Chromium, Firefox, WebKit, responsive browser emulation, API and optional branded browsers |
 | **Quality checks** (parallel) | Responsive, Accessibility (axe-core), Visual regression, Lighthouse |
 | Security checks, Verify deployment | Secret-leak scan; smoke tests only when `DEPLOYMENT_URL` is set |
 | Validate test reports, Deployment readiness | Every required JUnit report must exist, be fresh and non-empty |
 
 ### Reports, artefacts and GitHub statuses
 
-- **JUnit:** `reports/junit/*.xml` is published by the `junit` step in `post { always }` with `allowEmptyResults: false`, so a build with no reports cannot look healthy. `scripts/ci/validate-junit.mjs` checks the required reports (unit, component, integration, mobile, the browser groups, responsive, accessibility, visual and Lighthouse) and marks the build failed or unstable *after* publishing, so results are always visible.
+- **JUnit:** `reports/junit/*.xml` is published by the `junit` step in `post { always }` with `allowEmptyResults: false`, so a build with no reports cannot look healthy. `scripts/ci/validate-junit.mjs` checks the required Node and website browser reports and marks the build failed or unstable *after* publishing, so results are always visible.
 - **Coverage:** c8 (V8) coverage, enforced at 80 % by `.c8rc.json`, published as the **Coverage** HTML report; Playwright and Lighthouse reports are published the same way with HTML Publisher.
 - **Artefacts:** `reports/**`, `playwright-report/**`, `test-results/**`, `coverage/**` and CI logs are archived with `archiveArtifacts` and are downloadable from the build page.
 - **GitHub statuses:** `scripts/ci/publish-status.mjs` posts `engineering/jenkins` (and `-tests`, `-suites`, `-coverage`, `-stages` when complete data exists) to the exact commit Jenkins tested. Values come from Jenkins' own files and anything unreadable is omitted, never invented. The publish step is wrapped so a GitHub failure never changes the build result.
@@ -230,7 +226,7 @@ Verified against the controller on 2026-12-01:
 
 ## Live engineering status — reporting architecture
 
-The Engineering section of the site (and the Expo app) reads one server-side endpoint, `GET /api/engineering/status`, and renders three independently attributed sources. **GitHub Actions is the primary public reporting source**; Jenkins CI/CD is a separate, secondary integration and Vercel reports the deployment.
+The Engineering section reads one server-side endpoint, `GET /api/engineering/status`, and renders three independently attributed sources. **GitHub Actions is the primary public reporting source**; Jenkins CI/CD is a separate, secondary integration and Vercel reports the deployment.
 
 | Source | What it supplies | How it is read |
 |---|---|---|
@@ -238,35 +234,31 @@ The Engineering section of the site (and the Expo app) reads one server-side end
 | Jenkins CI/CD | Its own build, tests, coverage and stages, published to GitHub as `engineering/jenkins*` statuses (or read live from a local controller in development) | Same route, separate fields (`jenkins`, `jenkinsReport`); shown in a collapsible "Jenkins CI/CD · independent evidence" section |
 | Vercel | The production deployment and the commit it runs | GitHub Deployments API (`deployment`, `provenance.deployed`) |
 
-### The seven quality cards
+### The three quality cards
 
-The Live engineering status section shows a compact summary (overall status, verified checks out of seven, latest `master` commit, latest successful CI run, production deployment, last-checked time in UTC) above seven cards. Each card reads **its own tool's evidence**; a green workflow never turns a card green. Results come from `tools` in the status response, built by `src/lib/engineering/tools.ts`.
+The Live engineering status section shows a compact summary (overall status, verified checks out of three, latest `master` commit, latest successful CI run, production deployment, last-checked time in UTC) above three cards. Each card reads **its own tool's evidence**; a green workflow never turns a card green. Results come from `tools` in the status response, built by `src/lib/engineering/tools.ts`. CI test and coverage reports remain available as run artefacts and through the independent Jenkins evidence; the separate c8 summary card is no longer shown.
 
 | Card | Evidence | Notes |
 |---|---|---|
 | ESLint | The `ESLint` step of `ci.yml`; `engineering/eslint` commit status (errors, warnings) | Counts exist only for `master` pushes |
-| TypeScript | The `TypeScript (web)` step; the Expo type check is a separate item | The error count is not published separately |
-| Node.js test runner | The `Tests with coverage` step and `engineering/test-report` | Named after the framework actually used; no Jest or Vitest suite is configured |
-| Playwright | The `E2E and accessibility tests` step; `engineering/playwright` (counts, flaky, projects run) | Categories and "cross-browser" are reported only when their projects ran |
-| axe-core | `engineering/axe-ci` (commit check) and `engineering/axe-production` (scheduled audit of the live site), shown as separate items | Automated checks do not establish WCAG conformance |
+| TypeScript | The `TypeScript (web)` step | The error count is not published separately |
 | CodeQL | `codeql.yml` job; open code-scanning alerts (needs a server-side `GITHUB_TOKEN` with code scanning access) | A passing analysis is never shown as zero findings |
-| Lighthouse CI | `lighthouse.yml` job; `engineering/lighthouse-mobile` and `-desktop` statuses | Audits the commit's production build on the runner; Not run until the workflow has run on `master` |
 
 `scripts/ci/tool-evidence.mjs` turns the real report files into the one-line statuses (and refuses to print anything when a report is missing). Statuses are published on `master` pushes only.
 
 How the numbers are kept honest:
 
 - **Attribution.** Master's HEAD is read from the branch itself (`/commits/master`), never from a workflow run. A passing run for any other commit is shown as **Stale** with both commits named; it is evidence, but not verification of the latest commit. Deployment verification is compared with the commit production runs, and the accessibility audit (which tests a live URL, not a commit) is compared with nothing and goes stale only when the weekly schedule is overdue.
-- **Real jobs, not guesses.** CI rows (lint, type checking, unit/component/integration tests, browser tests, Next.js build, Expo tests and bundles, design-token build) are matched to the run's real jobs and steps by name. A step GitHub did not report is *Unavailable*, never *Passed*. The unit, component and integration suites run as one CI step, so they are reported together.
+- **Real jobs, not guesses.** CI rows (lint, type checking, unit/component/integration tests, browser and API tests, Next.js build, design-token build) are matched to the run's real jobs and steps by name. A step GitHub did not report is *Unavailable*, never *Passed*. The unit, component and integration suites run as one CI step, so they are reported together.
 - **Tests.** Parsed and validated from the `engineering/test-report` status description. Pass rate = passed ÷ (passed + failed); skipped tests are never counted as passed, and a run that executed nothing shows *Unavailable*, not 100%. No per-suite breakdown is drawn for GitHub Actions because CI publishes none.
 - **Coverage.** Lines, branches, functions and statements (statements only when CI published them: `scripts/report-summary.mjs` now includes `statements=`; older reports show *Not published*). Thresholds are read from `.c8rc.json`. Coverage is never substituted by the pass rate.
 - **Jenkins is never merged.** Jenkins counts are not added to or substituted for GitHub Actions counts. With no Jenkins build for a commit the section says "Jenkins results have not been published for this commit."; a missing Jenkins report never hides GitHub Actions results and is not a global "Not configured".
 - **CodeQL.** A successful analysis run is shown as such; it is not proof that zero vulnerabilities exist.
 - **Public vs restricted.** Verified GitHub Actions results are public. Only the account or billing text GitHub attaches to a run that never started is withheld from the public page (`publicStatus` in `src/lib/engineering/format.ts`); it appears only with developer diagnostics (`NEXT_PUBLIC_ENGINEERING_DIAGNOSTICS=1` or a non-production build).
-- **Credentials.** `GITHUB_TOKEN` (read-only, optional but recommended: unauthenticated GitHub calls allow 60 requests an hour) and the Jenkins credentials are read on the server only and never appear in a response, the HTML or the Expo bundle.
+- **Credentials.** `GITHUB_TOKEN` (read-only, optional but recommended: unauthenticated GitHub calls allow 60 requests an hour) and the Jenkins credentials are read on the server only and never appear in a response or the HTML.
 - **Caching and refresh.** Each GitHub call is cached for 5 minutes (`REVALIDATE_SECONDS`), the route sends `s-maxage=300, stale-while-revalidate=600` and is rate limited, and a GitHub rate limit or outage serves the last good answer flagged *stale*. The client revalidates every 5 minutes and when the tab becomes visible again; the Refresh button has a 30-second cooldown and a failed refresh keeps the previous answer on screen.
 
-The same shared modules drive the website and the Expo app (native iOS, native Android and Expo Web): `src/lib/engineering/{types,actions,parse,format,dashboard}.ts` hold the response types, workflow parsing, pass-rate and coverage logic; `apps/mobile/components/engineering/ActionsEvidence.tsx` renders them with React Native primitives and Reanimated (honouring the system reduce-motion setting).
+The shared modules in `src/lib/engineering/{types,actions,parse,format,dashboard}.ts` hold the response types, workflow parsing, pass-rate and coverage logic used by the website.
 
 <a id="github-actions"></a>
 
@@ -283,7 +275,7 @@ flowchart LR
     Dev["Developer commits and pull requests"] --> Repo["GitHub repository<br/>domwokorach/DW-Professional"]
 
     subgraph GHA["GitHub Actions workflows"]
-        CI["CI<br/>lint, type-check, tests, Next.js build,<br/>Playwright and axe, Expo bundles,<br/>design-token package build"]
+        CI["CI<br/>lint, type-check, tests, Next.js build,<br/>Playwright and axe, design-token package"]
         SEC["Security<br/>npm audit, repository hygiene,<br/>dependency review"]
         CQL["CodeQL<br/>JavaScript and TypeScript analysis"]
         A11Y["Accessibility<br/>axe-core, scheduled or on demand"]
@@ -328,7 +320,7 @@ flowchart TB
         A4["Security: Failed (cross-spawn advisory, secret-scan fixtures)"]
         A5["CodeQL: Passed"]
         A6["Accessibility axe-core: Passed"]
-        A7["Expo bundles and token package: Passed"]
+        A7["Design-token package build"]
         A8["Deployment verification: Failed (1 of 7 smoke tests)"]
     end
 
@@ -363,7 +355,7 @@ Verified against the YAML in `.github/workflows` on 2026-12-01.
 
 | Workflow | Configuration | Triggers | Jobs and quality gates |
 |---|---|---|---|
-| CI | [`ci.yml`](.github/workflows/ci.yml) | `pull_request`, push to `master`, `workflow_dispatch` | **Lint and type-check** (ESLint, web and Expo `tsc`). **Unit, integration and component tests** against a throwaway PostgreSQL 16 service, `npm run test:coverage` enforcing the `.c8rc.json` 80 % thresholds. **Build and browser tests**: `npm run build`, then Playwright `chromium`, `mobile`, `a11y` and `a11y-mobile` projects. **Design-token package and Expo bundles**: `package:build`, Expo Doctor, import check, jest-expo tests, `expo export` for web, iOS and Android. |
+| CI | [`ci.yml`](.github/workflows/ci.yml) | `pull_request`, push to `master`, `workflow_dispatch` | **Lint and type-check** (ESLint, TypeScript). **Unit, integration and component tests** against a throwaway PostgreSQL service, `npm run test:coverage` enforcing `.c8rc.json` thresholds. **Build and browser tests**: `npm run build`, Playwright browser, accessibility and API projects, plus the design-token package build. |
 | Security | [`security.yml`](.github/workflows/security.yml) | `pull_request`, push to `master`, weekly (Mon 05:17 UTC), `workflow_dispatch` | **Dependency audit** (`npm audit signatures`; `npm audit --omit=dev --audit-level=high` blocks). **Repository hygiene** (no tracked `.env*` files; pattern scan for private keys and cloud tokens). **Dependency review** (pull requests only, fails on high severity). |
 | CodeQL | [`codeql.yml`](.github/workflows/codeql.yml) | `pull_request`, push to `master`, weekly (Tue 04:41 UTC), `workflow_dispatch` | **Analyze (javascript-typescript)** with the `security-extended` query suite, uploading to code scanning. |
 | Accessibility | [`accessibility.yml`](.github/workflows/accessibility.yml) | Weekly (Mon 06:23 UTC), `workflow_dispatch` (optional `url`) | **axe-core** (`a11y` and `a11y-mobile` Playwright projects) against the production URL. Pull requests get the same suite inside `ci.yml`. |
@@ -407,17 +399,14 @@ From CI run [#56](https://github.com/domwokorach/DW-Professional/actions/runs/46
 | Playwright E2E (`chromium`, `mobile`) | **Failed**: see failure causes above |
 | Accessibility (axe-core) | **Passed** in the Accessibility workflow (#3, 24 passed, 2 skipped). In CI no `a11y` project test failed |
 | Cross-browser (Firefox, WebKit, Safari profile) | **Not configured** in GitHub Actions: CI installs Chromium only; `test:e2e:cross` is not run there |
-| Mobile (jest-expo) | **Passed**: 6 suites, 51 of 51 tests |
-| Expo Doctor and import check | **Passed**: 20 of 20 checks |
-| Expo bundle validation | **Passed**: web, iOS and Android exports completed |
 | Next.js production build | **Passed** (the `npm run build` step succeeded before the Playwright step) |
 | Design-token package build | **Passed** (`npm run package:build`) |
 
-Reports produced by CI: the `test-reports` artefact (JUnit `all.xml` and the c8 coverage report with `coverage-summary.json` and `lcov.info`), `playwright-reports` (HTML report, traces and `e2e.xml`; large, about 564 MiB for run #56) and `expo-reports` (`mobile.xml`). GitHub retains artefacts and logs for 90 days. The `test` job also publishes an `engineering/test-report` commit status on `master` pushes.
+Reports produced by CI: `test-reports` (JUnit and c8 coverage output) and `playwright-reports` (HTML report, traces and browser/API JUnit output). GitHub retains artefacts and logs for 90 days. The test job also publishes an `engineering/test-report` commit status on `master` pushes.
 
 ### Archived evidence
 
-GitHub run records can become inaccessible, so sanitised summaries are kept in the repository under [`docs/evidence/github-actions/2026-12-01/`](docs/evidence/github-actions/2026-12-01/): [`runs.json`](docs/evidence/github-actions/2026-12-01/runs.json) (current and historical run metadata), [`ci-56-summary.json`](docs/evidence/github-actions/2026-12-01/ci-56-summary.json), [`ci-56-coverage-total.json`](docs/evidence/github-actions/2026-12-01/ci-56-coverage-total.json), [`ci-56-expo-mobile-junit.xml`](docs/evidence/github-actions/2026-12-01/ci-56-expo-mobile-junit.xml) and failure-log excerpts for CI #56, Security #47 and Deployment verification #74. Timestamps and runner prefixes were removed; no secrets are included. The full Playwright report and coverage HTML were not archived because of their size.
+GitHub run records can become inaccessible, so sanitised summaries are kept in the repository under [`docs/evidence/github-actions/2026-12-01/`](docs/evidence/github-actions/2026-12-01/): [`runs.json`](docs/evidence/github-actions/2026-12-01/runs.json) (historical run metadata), [`ci-56-summary.json`](docs/evidence/github-actions/2026-12-01/ci-56-summary.json), [`ci-56-coverage-total.json`](docs/evidence/github-actions/2026-12-01/ci-56-coverage-total.json) and failure-log excerpts for CI #56, Security #47 and Deployment verification #74. Timestamps and runner prefixes were removed; no secrets are included. The full Playwright report and coverage HTML were not archived because of their size.
 
 ### Billing recovery and historical failures
 
@@ -502,7 +491,7 @@ Open <http://localhost:3000/en-gb>. `/` redirects to the localised home route. O
 | `npm run build` | Generate icons and Prisma clients and create the production build. |
 | `npm start` | Serve the completed production build. |
 | `npm run lint` | ESLint (flat config, CLI). `npm run lint:fix` applies safe fixes. |
-| `npm run typecheck` | TypeScript for the web app and the Expo app (`typecheck:web`, `typecheck:mobile`). |
+| `npm run typecheck` | TypeScript for the Next.js application. |
 | `npm test` | All Node/TypeScript test suites with JUnit output; `test:unit`, `test:integration`, `test:component`, `test:coverage` run parts. |
 | `npm run test:e2e` / `test:a11y` | Playwright browser and axe accessibility tests. See [docs/TESTING.md](docs/TESTING.md). |
 | `npm run package:build` | Generate the reusable design-token package from the canonical CSS source. |
@@ -519,18 +508,6 @@ Open <http://localhost:3000/en-gb>. `/` redirects to the localised home route. O
 | `npm run admin -- <command>` | Manage administrator accounts and sessions from the terminal. |
 
 Linting runs through the ESLint CLI (`npm run lint`); `next build` no longer lints. CI runs lint, both type-checks, the tests and a production build on every pull request.
-
-## Mobile app
-
-`apps/mobile` is an Expo Router app that runs in Expo Go on iOS and Android, and in the browser. It imports this site's data modules from `src/data`, so content is edited once. See [apps/mobile/README.md](apps/mobile/README.md).
-
-```bash
-npm install                  # from the repository root (npm workspaces)
-cd apps/mobile
-npx expo start               # scan the QR code with Expo Go
-npm run web                  # syncs public/ into apps/mobile/public, then starts the web build
-npm run typecheck
-```
 
 ## Database setup and migrations
 
@@ -552,7 +529,7 @@ To create an administrator, temporarily set `ADMIN_EMAIL` and `ADMIN_PASSWORD`, 
 
 | Suite | Command | What it covers | Report |
 |---|---|---|---|
-| Unit | `npm run test:unit` | Pure logic: dates and durations, content data, GitHub contributions, validation, authentication, engineering status, HTML email markup, Expo asset references. | `reports/junit/unit.xml` |
+| Unit | `npm run test:unit` | Pure logic: dates and durations, content data, GitHub contributions, validation, authentication, engineering status and HTML email markup. | `reports/junit/unit.xml` |
 | Component | `npm run test:component` | React components rendered in jsdom. | `reports/junit/component.xml` |
 | Integration | `npm run test:integration` | Company search, résumé flow and migrations against PostgreSQL. | `reports/junit/integration.xml` |
 | Coverage | `npm run test:coverage` | All Node suites with V8 coverage and the thresholds in `.c8rc.json`. | `reports/coverage/` |
@@ -567,7 +544,7 @@ Automated accessibility checks find only a subset of issues and are not a WCAG c
 ### Pipelines
 
 - **GitHub Actions** (`.github/workflows`): `ci.yml` (lint, type-checks, tests with coverage against a PostgreSQL service, Playwright and axe), `security.yml` (npm audit, signatures, dependency review, secret and env-file checks), `codeql.yml`, `accessibility.yml` (scheduled), `deployment-verification.yml` (smoke tests after a deployment) and `publish-package.yml`. Actions are pinned to commit SHAs and use least-privilege permissions. Dependabot (`.github/dependabot.yml`) updates npm and GitHub Actions weekly.
-- **Jenkins** (`Jenkinsfile`, job `DW-Professional-CI`): checkout, environment validation, `npm ci`, Prisma clients, parallel ESLint / web type-check / Expo type-check / dependency audit, parallel unit / component / integration suites, coverage gate, production build, parallel Playwright and Expo web export, accessibility tests, and an optional deployment smoke test. JUnit reports in `reports/junit/*.xml` are published even when a stage fails (`allowEmptyResults: false`), and reports, coverage and Playwright output are archived. Pipeline parameters: `TEST_DATABASE_URL` and `DEPLOYMENT_URL`.
+- **Jenkins** (`Jenkinsfile`, job `DW-Professional-CI`): checkout, environment validation, `npm ci`, Prisma clients, parallel ESLint / TypeScript / dependency audit, unit / component / integration suites, coverage gate, production build, Playwright browser/API tests, accessibility checks, and an optional deployment smoke test. JUnit reports in `reports/junit/*.xml` are published even when a stage fails (`allowEmptyResults: false`), and reports, coverage and Playwright output are archived. Pipeline parameters: `TEST_DATABASE_URL` and `DEPLOYMENT_URL`.
 - **Vercel** deploys from Git. Nothing in this repository deploys to production automatically beyond that integration.
 
 ### How results are reported
@@ -593,7 +570,7 @@ An unavailable, skipped or stale result is never shown as passed.
 
 ![Jenkins DW-Professional-CI job page: build list, last successful artifacts, test result trend from build 18 to 23 and the Stage View with per-stage timings](docs/images/jenkins-dashboard.webp)
 
-*The `DW-Professional-CI` job page: the build list (#23 on 28 November, #18 on 27 November), the last successful build's archived artifacts (build and coverage summaries, `junit.xml`, `lcov.info`, build logs, the Next.js build, the Expo web export, `npm-audit.json` and `test-summary.json`), the Test Result Trend from #18 to #23, and the Stage View with average and per-stage timings for the 18-stage pipeline (about 11 minutes end to end).*
+*The `DW-Professional-CI` job page: the build list (#23 on 28 November, #18 on 27 November), archived build and coverage summaries, JUnit and LCOV reports, logs, the Next.js build, dependency audit and test summary, plus the historical Test Result Trend and Stage View.*
 
 ### Verified status snapshot (1 December 2026)
 
@@ -602,9 +579,8 @@ Every row was produced or checked on 2026-12-01 for this documentation review, o
 | Check | Result | Source |
 |---|---|---|
 | ESLint | **Failed**: 1 error, 39 warnings (unused import in `tests/jenkins-test-evidence.test.ts`) | `npm run lint`, local |
-| TypeScript (web and Expo) | Passed (exit 0) | `npm run typecheck`, local |
-| Unit / component / mobile suites | 310/310, 207/207 and 56/56 passed, 0 skipped | `test:unit`, `test:component`, `test:mobile`, local |
-| Mobile import check | Passed | `npm run check:mobile-imports` |
+| TypeScript | Passed (exit 0) | `npm run typecheck`, local |
+| Unit / component suites | See `npm run test:unit` and `npm run test:component` results recorded for the original branch; not a result for this cleanup branch | Original local reports |
 | Node suites with coverage | 615 passed, 0 failed, 0 skipped, with a throwaway PostgreSQL on :5440 | `npm run test:coverage`, local |
 | Coverage (c8, `src/**` less exclusions) | Statements 81.03 % (17,874/22,056), branches 85.22 % (5,126/6,015), functions 84.24 % (797/946), lines 81.03 %. Enforced threshold 80 %; the 100 % target is **not** met | `reports/coverage/coverage-summary.json` |
 | `npm audit`, `npm audit --omit=dev` | 0 vulnerabilities | local, live registry |
@@ -614,7 +590,7 @@ Every row was produced or checked on 2026-12-01 for this documentation review, o
 | GitHub Actions | **Billing lock removed; workflows now execute.** Latest results on `726021c`: CodeQL and Accessibility passed; CI, Security and Deployment verification **failed** with real causes (see [GitHub Actions](#github-actions)). Earlier `25f32b8` failures were the billing lock and are historical | GitHub API, 2026-12-01 16:5x UTC |
 | Production | Latest production deployment `dpl_7zkdNBDf…` is Ready; the engineering endpoint reports commit `d850e53` (`master`). `/.well-known/security.txt` returns 200 and `Content-Security-Policy-Report-Only` is sent | Vercel CLI, live requests |
 
-**Not run for this review:** the Playwright suites (`test:e2e`, `test:e2e:cross`, `test:responsive`, `test:a11y`, `test:visual`, `test:expo-web`), `test:lighthouse`, `npm run build`, `doctor:mobile`, and the native Expo exports. An earlier local run recorded in `reports/junit-summary.txt` (modified 2026-12-01 13:14) lists 801 tests with **10 failed** and 1 skipped in the Chromium end-to-end report; the cause was not investigated here, and that run predates the current commit. The Jenkins figures above came from a different pipeline scope (it measures only the files its run loaded), so they are not comparable with the local coverage figures.
+**Not run for the original review:** the Playwright suites, Lighthouse and production build. An earlier local browser run recorded in `reports/junit-summary.txt` (modified 2026-12-01 13:14) lists 801 tests with **10 failed** and 1 skipped in the Chromium report; the cause was not investigated here, and that run predates this cleanup branch. Historical Jenkins figures use a different coverage scope and are not comparable with local results.
 
 ## Production build
 
@@ -647,8 +623,6 @@ Never expose Prisma Studio, administrator scripts, database URLs or long-lived A
 ```mermaid
 flowchart LR
   visitor[Visitor browser] --> web[Next.js on Vercel]
-  phone[Expo app: iOS, Android, web] -->|reads production API| web
-  phone -. shares .-> data[src/data and design tokens]
   web --> data
   web --> pg[(PostgreSQL: portfolio schema)]
   web --> cdb[(PostgreSQL: company schema)]
@@ -673,8 +647,6 @@ Diagram checked against the route handlers, Prisma schemas, `Jenkinsfile` and Ve
 /
 ├── .github/workflows/       CI, security, CodeQL, accessibility, deployment verification and package publishing
 ├── docs/                    Operational guides for comments, company data and S3
-├── apps/
-│   └── mobile/              Expo app for iOS, Android and web (see its README)
 ├── packages/
 │   └── design-tokens/       Reusable generated light/dark CSS token package
 ├── prisma/                  Main and company schemas plus committed migrations
@@ -744,7 +716,6 @@ Security controls reduce risk but are not a certification. Review dependencies, 
 | [SECURITY.md](SECURITY.md), [PRIVACY.md](PRIVACY.md) | Security posture and data flows |
 | [LICENSE.md](LICENSE.md), [COPYRIGHT.md](COPYRIGHT.md) | Licence and ownership |
 | [DESIGN.md](DESIGN.md) | Design system |
-| [apps/mobile/README.md](apps/mobile/README.md) | Expo app |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md), [docs/BROWSER_TESTING.md](docs/BROWSER_TESTING.md), [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Engineering guides |
 | [docs/COMMENTS.md](docs/COMMENTS.md), [docs/COMPANIES.md](docs/COMPANIES.md), [docs/RESUME.md](docs/RESUME.md), [docs/S3_SETUP.md](docs/S3_SETUP.md) | Feature guides |
 

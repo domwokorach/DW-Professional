@@ -23,7 +23,6 @@ await writeFile(outputPath, `${banner}\n${source.slice(start, end).trim()}\n`, "
 
 console.log(`Built ${outputPath}`);
 
-// Also emit the same tokens as a TypeScript module so the Expo app reads one source of truth.
 const parse = (block) =>
   Object.fromEntries([...block.matchAll(/--([\w-]+):([^;}]+?)(?=;|\})/g)].map(([, name, value]) => [name, value.trim()]));
 const light = source.match(/:root\{([\s\S]*?)color-scheme:light\}/)?.[1];

@@ -9,7 +9,6 @@ An npm-workspaces monorepo:
 | Path | What it is |
 |---|---|
 | `src/` | The website: Next.js (App Router), React, TypeScript, plain scoped CSS. |
-| `apps/mobile/` | The companion app: Expo / React Native (iOS, Android, Expo Web). Imports the website's content from `src/data`; it does not duplicate it. |
 | `packages/design-tokens/` | `@domwokorach/dw-professional-design-tokens`: the light and dark CSS tokens, published to GitHub Packages by `publish-package.yml` on a GitHub release. |
 | `prisma/` | Two Prisma schemas: the portfolio database (`prisma/schema.prisma`) and the company directory (`prisma/company/schema.prisma`). |
 | `tests/`, `.github/workflows/`, `Jenkinsfile` | Automated quality assurance and delivery (see below). |
@@ -19,7 +18,6 @@ An npm-workspaces monorepo:
 ```mermaid
 flowchart LR
   visitor([Visitor browser]) -->|HTTPS| vercel[Vercel: Next.js site and API routes]
-  expo([Expo app: iOS, Android, Web]) -->|HTTPS: /api/github, /api/engineering| vercel
   admin([Administrator]) -->|HTTPS + session cookie| vercel
   vercel --> pg1[(PostgreSQL: portfolio schema)]
   vercel --> pg2[(PostgreSQL: companies schema)]
@@ -54,7 +52,6 @@ flowchart TB
   api --> lib["src/lib/*.server.ts: stores, email, crypto, S3, rate limit"]
   admin --> lib
   lib --> prisma[(Prisma Client 7 + pg adapter)]
-  data --> expo[apps/mobile]
   tokens[packages/design-tokens] -.-> comps
 ```
 
@@ -62,7 +59,7 @@ flowchart TB
   dynamic data (comments, GitHub activity, engineering status) loads from API routes after render.
 - **Styling**: plain CSS per section (`src/styles/*.css`) over the tokens in `base.css`; no Tailwind.
 - **Server/browser boundary**: server code lives in `*.server.ts`; a test (`tests/resume-unit.test.ts`) fails if browser code imports it.
-- **Shared types**: `src/lib/github/types.ts` and `src/lib/engineering/types.ts` are used by the website, the API routes and the Expo app.
+- **Shared types**: `src/lib/github/types.ts` and `src/lib/engineering/types.ts` are used by the website and its API routes.
 
 ## Data
 
@@ -163,7 +160,7 @@ flowchart LR
   Least-privilege permissions, actions pinned to SHAs, concurrency groups, npm cache.
 - **Jenkins** (`Jenkinsfile`): a second, self-hosted runner for the same gates. It is not exposed publicly.
 - **Vercel**: deployment only; see [DEPLOYMENT.md](DEPLOYMENT.md), including rollback.
-- **Quality gates**: ESLint, TypeScript for web and Expo, unit/integration/component tests with coverage thresholds,
+- **Quality gates**: ESLint, TypeScript, unit/integration/component tests with coverage thresholds,
   Playwright end-to-end and axe accessibility, `npm audit`, CodeQL. See [TESTING.md](TESTING.md), [ACCESSIBILITY.md](ACCESSIBILITY.md) and [../SECURITY.md](../SECURITY.md).
 
 ## Source versus published

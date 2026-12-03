@@ -5,8 +5,8 @@ import { clientIp, createRateLimit } from '@/lib/rate-limit.server';
 /**
  * GET /api/github/contributions[?year=2025]
  * The public contribution calendar for the portfolio owner, read server-side from GitHub's GraphQL API with GITHUB_TOKEN
- * (never sent to a client). No `year` = rolling last 12 months. Used by the website and the Expo app, so neither holds a
- * token. Read-only; the year is validated; responses carry counts and dates only, never error details.
+ * (never sent to a client). No `year` = rolling last 12 months. The website holds no token.
+ * Read-only; the year is validated; responses carry counts and dates only, never error details.
  */
 const rateLimited = createRateLimit({ windowMs: 60 * 1000, max: 30 });
 

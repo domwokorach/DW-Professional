@@ -14,7 +14,7 @@ report is missing, a stage failed before it could be written.
 | `npm run test:coverage` | All suites with V8 coverage via `c8`; fails below the thresholds in `.c8rc.json`. |
 | `npm run test:e2e` | Playwright browser tests (desktop and mobile Chromium). |
 | `npm run test:a11y` | Playwright + axe-core accessibility tests. See [ACCESSIBILITY.md](ACCESSIBILITY.md). |
-| `npm run lint` / `typecheck` | ESLint, and TypeScript for the web app and the Expo app. |
+| `npm run lint` / `npm run typecheck` | ESLint and TypeScript for the Next.js application. |
 
 ### Why the Node test runner
 
@@ -25,10 +25,10 @@ Node has no HTML or JSON-summary coverage reporter and no threshold enforcement.
 ## Layout
 
 ```
-tests/*.test.ts      node:test suites (unit, integration, component; assignment in scripts/run-tests.mjs)
-tests/e2e/*.spec.ts  Playwright: site.spec.ts, a11y.spec.ts, deployment.spec.ts (post-deploy smoke)
-playwright.config.ts projects: chromium, mobile, a11y, a11y-mobile, smoke
-.c8rc.json           coverage scope, reporters and thresholds
+tests/*.test.ts        node:test suites (unit, integration, component; assignment in scripts/run-tests.mjs)
+tests/e2e/*.spec.ts    Playwright browser, API, accessibility and deployment checks
+playwright.config.ts   desktop, responsive browser emulation, accessibility and smoke projects
+.c8rc.json             coverage scope, reporters and thresholds
 scripts/run-tests.mjs  suite runner (always writes JUnit; optional coverage)
 ```
 
@@ -36,7 +36,7 @@ scripts/run-tests.mjs  suite runner (always writes JUnit; optional coverage)
 
 | Report | Location | Produced by |
 |---|---|---|
-| JUnit XML | `reports/junit/<suite>.xml` (unit, component, integration), `mobile.xml` (jest-junit), `e2e-<group>.xml` (Playwright), `lighthouse.xml` | Node runner / jest-junit / Playwright / `scripts/ci/lighthouse.mjs` |
+| JUnit XML | `reports/junit/<suite>.xml` (unit, component, integration), `e2e-<group>.xml` (Playwright), `lighthouse.xml` | Node runner / Playwright / `scripts/ci/lighthouse.mjs` |
 | JUnit validation | `reports/junit-summary.{json,txt}`, `reports/junit-total.txt` | `scripts/ci/validate-junit.mjs` |
 | Coverage HTML | `reports/coverage/index.html` | c8 |
 | LCOV | `reports/coverage/lcov.info` | c8 |
@@ -110,7 +110,7 @@ Burn them down one component at a time; do not add suppressions.
 Every report is a real runner output; nothing is generated or edited to pass.
 
 - **One file per suite, no overwrites.** Node suites write `unit|component|integration.xml`, Playwright writes `e2e-<PW_GROUP>.xml`
-  (`chromium`, `firefox`, `webkit`, `expo-web`, `responsive`, `a11y`, `visual`, `smoke`, `branded`), Jest writes `mobile.xml`.
+  (`chromium`, `firefox`, `webkit`, `responsive`, `a11y`, `visual`, `smoke`, `branded`).
 - **Names Jenkins can count.** `scripts/ci/normalise-junit.mjs` runs after each node:test suite. node:test writes top-level
   `test()` calls as `<testcase classname="test">` directly under `<testsuites>`, which Jenkins' parser does not read, so they were
   missing from the totals. They are now grouped into one `<testsuite>` per test file with the file in the class name.
@@ -124,4 +124,3 @@ Every report is a real runner output; nothing is generated or edited to pass.
   the `junit` step in `post { always }`, and `Deployment readiness` runs only when every earlier stage and the report gate passed.
 - **Not JUnit:** `npm audit` (`reports/npm-audit.txt`), the secret-leak scan and Lighthouse HTML/JSON stay in their own formats.
   Coverage is published as HTML (HTML Publisher) because the Jenkins Coverage plugin is not installed on this controller.
-- **Native (Maestro).** No Maestro flows exist yet. Reports named `maestro-ios.xml` / `maestro-android.xml` are accepted when present.

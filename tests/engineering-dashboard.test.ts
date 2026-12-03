@@ -33,7 +33,7 @@ describe('engineering dashboard view model', () => {
 
   test('leaf stages exclude parent groups, so groups are never double-counted', () => {
     const leaves = leafStages(parseStagesDescription(BUILD_23_STAGES));
-    assert.equal(leaves.length, 15);
+    assert.equal(leaves.length, 13);
     assert.ok(!leaves.some((s) => ['Quality gates', 'Web and mobile', 'Data and security'].includes(s.label)));
     assert.equal(leaves.find((s) => s.id === 'at')?.group, 'Data and security');
     assert.equal(leaves.find((s) => s.id === 'rm')?.state, 'skipped');

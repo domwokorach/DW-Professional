@@ -4,7 +4,7 @@ import { DownloadIcon } from '@/components/animate-ui/icons/download';
 import { LinkIcon } from '@/components/animate-ui/icons/link';
 import { IconLink } from '@/components/ui';
 import RolexClock from '@/components/rolex-clock/RolexClock';
-import { ResumeButton } from '@/components/resume';
+import { RESUME_CV_PATH, RESUME_VIEW_PATH } from '@/config/resume';
 import { profile, quickFacts, socialLinks } from '@/data';
 import DeveloperIdCard from './DeveloperIdCard';
 import LondonClock from './LondonClock';
@@ -19,7 +19,8 @@ export default function AboutSection() {
           <h2 {...reveal({ order: 1 })}>Hi, I&apos;m <em>{profile.shortName}.</em></h2>
           {profile.summary.map((paragraph, i) => <p key={paragraph} {...reveal({ order: 2 + i })}>{paragraph}</p>)}
           <div className="button-row" {...reveal({ order: 4 })}>
-            <ResumeButton className="primary" icon={DownloadIcon}>Resume</ResumeButton>
+            <IconLink href={RESUME_VIEW_PATH} target="_blank" rel="noopener noreferrer" icon={LinkIcon} className="primary">View Resume</IconLink>
+            <IconLink href={RESUME_CV_PATH} icon={DownloadIcon}>Download CV</IconLink>
             {socialLinks.map(({ label, href }) => <IconLink key={label} href={href} target="_blank" rel="noopener noreferrer" icon={LinkIcon}>{label}</IconLink>)}
           </div>
         </article>

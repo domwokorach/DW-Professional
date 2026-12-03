@@ -75,7 +75,8 @@ export function parseCoverageDescription(description: string | null | undefined)
   return Number.isFinite(statements) && statements >= 0 && statements <= 100 ? { statements, lines, branches, functions } : null;
 }
 
-const SUITE_CODES: Record<string, SuiteKey> = { un: 'unit', co: 'component', in: 'integration', e2: 'e2e', mo: 'mobile', ax: 'a11y', sm: 'smoke', nt: 'native' };
+const SUITE_CODES: Record<string, SuiteKey> = { un: 'unit', co: 'component', in: 'integration', e2: 'e2e', ax: 'a11y', sm: 'smoke' };
+const RETIRED_SUITE_CODES = new Set(['mo', 'nt']);
 export const SUITE_CODE_FOR = Object.fromEntries(Object.entries(SUITE_CODES).map(([c, k]) => [k, c])) as Record<SuiteKey, string>;
 
 /** `engineering/jenkins-suites`: "build=24 un=267/0/0 co=197/0/0 in=4/0/7" (passed/failed/skipped per suite). Any malformed token rejects it. */
@@ -85,8 +86,10 @@ export function parseSuitesDescription(description: string | null | undefined): 
   for (const part of description.trim().split(/\s+/)) {
     if (/^build=\d+$/.test(part)) continue;
     const m = /^([a-z0-9]{2})=(\d+)\/(\d+)\/(\d+)$/.exec(part);
-    const key = m && SUITE_CODES[m[1]];
-    if (!m || !key) return null;
+    if (!m) return null;
+    const key = SUITE_CODES[m[1]];
+    if (!key && RETIRED_SUITE_CODES.has(m[1])) continue;
+    if (!key) return null;
     out[key] = { passed: Number(m[2]), failed: Number(m[3]), skipped: Number(m[4]) };
   }
   return Object.keys(out).length ? out : null;

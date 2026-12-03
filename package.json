@@ -29,8 +29,7 @@
     "test": "tests"
   },
   "workspaces": [
-    "packages/*",
-    "apps/*"
+    "packages/*"
   ],
   "scripts": {
     "dev": "next dev",
@@ -44,12 +43,7 @@
     "db:studio": "prisma studio",
     "db:seed": "prisma db seed",
     "postinstall": "prisma generate && npm run companies:generate",
-    "typecheck": "npm run typecheck:web && npm run typecheck:mobile",
-    "typecheck:web": "tsc --noEmit",
-    "typecheck:mobile": "npm run typecheck --workspace @domwokorach/dw-professional-mobile",
-    "check:mobile-imports": "node apps/mobile/scripts/check-imports.mjs",
-    "test:mobile": "npm run test --workspace @domwokorach/dw-professional-mobile --",
-    "doctor:mobile": "cd apps/mobile && npx expo-doctor",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=1000",
     "lint:fix": "eslint . --fix",
     "test": "node scripts/run-tests.mjs all",
@@ -81,7 +75,6 @@
     "test:responsive": "playwright test --project=responsive",
     "test:visual": "playwright test --project=visual-chromium --project=visual-firefox --project=visual-webkit --project=visual-mobile",
     "test:visual:update": "playwright test --project=visual-chromium --project=visual-firefox --project=visual-webkit --project=visual-mobile --update-snapshots",
-    "test:expo-web": "playwright test --project=expo-web",
     "test:lighthouse": "node scripts/ci/lighthouse.mjs",
     "test:performance": "node scripts/ci/lighthouse.mjs",
     "test:load": "node scripts/ci/k6-run.mjs",
@@ -145,15 +138,14 @@
     "d3-force": "^3.0.1",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.5",
-    "jest-junit": "^17.0.0",
     "jsdom": "^26.1.0",
     "prisma": "^7.10.1",
+    "server-only": "^0.0.1",
     "tsx": "^4.23.15",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.74.0"
   },
   "overrides": {
-    "react-native-worklets": "0.13.0",
     "effect": "^3.22.5",
     "minimatch": "^11.0.10",
     "glob": "^14.0.2",

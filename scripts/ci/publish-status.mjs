@@ -65,7 +65,7 @@ const junitDir = join(archive, 'junit');
 const tag = `build=${build}`;
 
 // Suites shown separately on the site. A suite exists only when at least one of its reports exists.
-const SUITE_SOURCES = { un: ['unit'], co: ['component'], in: ['integration'], e2: ['e2e-chromium', 'e2e-firefox', 'e2e-webkit', 'e2e-branded'], mo: ['mobile'], ax: ['e2e-a11y'], sm: ['e2e-smoke'], nt: ['maestro-ios', 'maestro-android'] };
+const SUITE_SOURCES = { un: ['unit'], co: ['component'], in: ['integration'], e2: ['e2e-chromium', 'e2e-firefox', 'e2e-webkit', 'e2e-branded'], ax: ['e2e-a11y'], sm: ['e2e-smoke'] };
 // Lighthouse writes one case per performance budget; it is reported as performance, not as a test suite.
 const NOT_TEST_SUITES = new Set(['lighthouse']);
 

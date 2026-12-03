@@ -1,4 +1,4 @@
-// Shared by the website, the API route and the Expo app. Pure types: safe for every bundle.
+// Shared by the website and API route. Pure types: safe for every bundle.
 
 export const GITHUB_LOGIN = 'domwokorach';
 export const GITHUB_PROFILE_URL = `https://github.com/${GITHUB_LOGIN}`;
