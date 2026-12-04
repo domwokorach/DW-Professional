@@ -1,5 +1,0 @@
-{
-  "/api/contact/route": "app/api/contact/route.js",
-  "/api/engineering/status/route": "app/api/engineering/status/route.js",
-  "/en-gb/page": "app/en-gb/page.js"
-}

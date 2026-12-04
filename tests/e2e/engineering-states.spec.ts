@@ -226,7 +226,7 @@ const REPORT = { tests: { total: 577, passed: 577, failed: 0, skipped: 0 }, cove
 for (const width of [320, 375, 768, 1024, 1440]) {
   test(`the live status has no horizontal overflow at ${width}px, with workflows expanded`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.route('**/api/engineering/status', (route) => route.fulfill({ json: { ...BASE, ci: { state: 'passed', detail: 'success' }, jenkins: { state: 'unavailable', detail: 'Jenkins results have not been published for this commit.' }, jenkinsReport: null, jenkinsLastSuccessful: null, report: REPORT, actions: ACTIONS } }));
+    await page.route('**/api/engineering/status', (route) => route.fulfill({ json: { ...BASE, tools: TOOLS.map((t) => (t.id === 'eslint' ? { ...t, state: 'failed' as const } : t)), ci: { state: 'passed', detail: 'success' }, jenkins: { state: 'unavailable', detail: 'Jenkins results have not been published for this commit.' }, jenkinsReport: null, jenkinsLastSuccessful: null, report: REPORT, actions: ACTIONS } }));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/en-gb');
     const live = page.locator('#engineering .eng-live');
@@ -237,8 +237,8 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     expect(box.scroll).toBeLessThanOrEqual(box.client);
     expect(box.doc).toBeLessThanOrEqual(box.view);
     // A failed tool stays visible and the verified count does not include it.
-    await expect(live.locator('[data-tool="axe"]')).toContainText('Failed');
-    await expect(live.locator('.eng-summary')).toContainText('out of 7');
+    await expect(live.locator('[data-tool="eslint"]')).toContainText('Failed');
+    await expect(live.locator('.eng-summary')).toContainText('out of 3');
   });
 }
 

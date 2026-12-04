@@ -68,3 +68,8 @@ test-results/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Generated Next.js test builds
+.next-e2e/
+.next-e2e-dev/
+.next-*/

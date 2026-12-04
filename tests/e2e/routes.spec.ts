@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 // All read-only, so it also runs against production.
 
 const PUBLIC_ROUTES: { path: string; heading: RegExp }[] = [
-  { path: '/en-gb', heading: /Dominic/i },
+  { path: '/en-gb', heading: /Software\s*Engineer/i },
   { path: '/privacy', heading: /privacy/i },
   { path: '/terms', heading: /terms/i },
   { path: '/cookies', heading: /cookie/i },
@@ -62,7 +62,8 @@ test.describe('links on the home page', () => {
     const internal = [...new Set(links.map((l) => l.href).filter((h) => h.startsWith('/') && !h.startsWith('//') && !/\.(webp|png|jpg|svg|ico|pdf)(\?|$)/.test(h) && !h.startsWith('/_next')))];
     expect(internal.length).toBeGreaterThan(2);
     for (const href of internal) {
-      const r = await request.get(new URL(href, baseURL).toString());
+      // Redirects are not followed: a redirecting route (such as /api/resume/view) must answer, but its off-site target is not our concern here.
+      const r = await request.get(new URL(href, baseURL).toString(), { maxRedirects: 0 });
       expect(r.status(), `internal link ${href}`).toBeLessThan(400);
     }
     // Same-page anchors point at an element that exists.
@@ -101,6 +102,8 @@ test.describe('links on the home page', () => {
 test.describe('interactive components', () => {
   test('contact form: submitting empty shows accessible errors and focuses the first invalid field', async ({ page }) => {
     await page.goto('/en-gb');
+    // The form is mounted lazily once the contact section approaches the viewport, so scroll to the section first.
+    await page.locator('#contact').scrollIntoViewIfNeeded();
     const form = page.getByRole('form', { name: 'Project enquiry' });
     await form.scrollIntoViewIfNeeded();
     const requests: string[] = [];

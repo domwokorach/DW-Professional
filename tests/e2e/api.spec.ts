@@ -49,11 +49,16 @@ test.describe('public API: read-only', () => {
     expect(await r.json()).toMatchObject({ enabled: expect.any(Boolean) });
   });
 
-  test('GET /api/companies/search rejects a missing or too-short query', async ({ request }) => {
+  test('GET /api/companies/search is off without a data source and rejects bad queries when on', async ({ request }) => {
     for (const q of ['', '?q=a']) {
       const r = await request.get(`/api/companies/search${q}`);
-      expect(r.status(), `query "${q}"`).toBe(400);
-      expect(await r.json()).toEqual({ error: 'invalid_request' });
+      // The route answers 404 until COMPANIES_HOUSE_API_KEY or COMPANY_DATABASE_URL is configured (the CI environment has neither).
+      if (r.status() === 404) {
+        expect(await r.json(), `query "${q}"`).toEqual({ error: 'not_found' });
+      } else {
+        expect(r.status(), `query "${q}"`).toBe(400);
+        expect(await r.json()).toEqual({ error: 'invalid_request' });
+      }
     }
   });
 
@@ -67,10 +72,12 @@ test.describe('public API: read-only', () => {
   });
 
   test('admin APIs refuse every method without a session', async ({ request }) => {
-    expect((await request.get('/api/admin/comments')).status()).toBe(401);
-    expect((await request.patch('/api/admin/comments/does-not-exist/approve')).status()).toBe(401);
-    expect((await request.delete('/api/admin/comments/does-not-exist')).status()).toBe(401);
-    const body = await (await request.get('/api/admin/comments')).json();
+    // `next start` reports plain http to the proxy, which would redirect; the header models the HTTPS edge, as the other specs do.
+    const headers = { 'x-forwarded-proto': 'https' };
+    expect((await request.get('/api/admin/comments', { headers })).status()).toBe(401);
+    expect((await request.patch('/api/admin/comments/does-not-exist/approve', { headers })).status()).toBe(401);
+    expect((await request.delete('/api/admin/comments/does-not-exist', { headers })).status()).toBe(401);
+    const body = await (await request.get('/api/admin/comments', { headers })).json();
     expect(body).toEqual({ error: 'unauthorized' });
   });
 

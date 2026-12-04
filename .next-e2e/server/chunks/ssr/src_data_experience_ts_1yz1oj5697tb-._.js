@@ -1,3 +1,0 @@
-module.exports=[16156,a=>{"use strict";let b=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],c=a=>{let[c,d]=a.split("/");return{label:`${b[Number(c)-1]} ${d}`,iso:`${d}-${c}`}};c("01/2024"),c("09/2024"),c("01/2026"),c("06/2024"),c("08/2024"),c("01/2022"),c("06/2024"),c("10/2014"),c("01/2020"),c("09/2018"),c("01/2020"),c("03/2016"),c("09/2018"),c("03/2015"),c("03/2016"),c("10/2014"),c("03/2015"),c("09/2013"),c("05/2014"),c("08/2013"),c("09/2013"),a.s(["f",0,[{institution:"Hammersmith & West London College",start:{label:"2005",iso:"2005"},end:{label:"2009",iso:"2009"},qualifications:["BTEC National Diploma (MMP)","BTEC First Diploma (M)","GNVQ (M)"]}]])}];
-
-//# sourceMappingURL=src_data_experience_ts_1yz1oj5697tb-._.js.map
