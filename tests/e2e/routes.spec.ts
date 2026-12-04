@@ -90,7 +90,7 @@ test.describe('links on the home page', () => {
   test('external project links answer (E2E_CHECK_EXTERNAL=1)', async ({ page, request }) => {
     test.skip(!process.env.E2E_CHECK_EXTERNAL, 'set E2E_CHECK_EXTERNAL=1 to contact third-party sites');
     await page.goto('/en-gb');
-    const urls = [...new Set((await hrefs(page)).map((l) => l.href).filter((h) => /vercel\.app|linkedin\.com|github\.com\/domwokorach\/?$/.test(h)))];
+    const urls = [...new Set((await hrefs(page)).map((l) => l.href).filter((h) => /^https:\/\/(?:[\w-]+\.)*(?:vercel\.app|linkedin\.com)(?:[/?#]|$)|^https:\/\/github\.com\/domwokorach\/?$/.test(h)))];
     for (const url of urls) {
       const r = await request.get(url, { timeout: 20_000, failOnStatusCode: false });
       // LinkedIn answers 999 to automated clients; any other 4xx/5xx is a real problem.
