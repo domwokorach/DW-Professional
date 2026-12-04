@@ -41,9 +41,12 @@ const MAX_BODY = 16 * 1024;
 
 /** The public feed: approved comments only, newest first. */
 export async function GET() {
-  if (!commentsEnabled()) return json({ comments: [], available: false }, 200);
+  // An unavailable feed is cached only briefly, so it recovers soon after the database does, but it is still shared
+  // rather than left uncacheable, so a visitor surge cannot hammer an unconfigured or failing backend.
+  const unavailable = () => json({ comments: [], available: false }, 200, { 'Cache-Control': 'public, s-maxage=10, stale-while-revalidate=10' });
+  if (!commentsEnabled()) return unavailable();
   const comments = await listApprovedComments();
-  if (comments === null) return json({ comments: [], available: false }, 200);
+  if (comments === null) return unavailable();
   // Short shared cache: an approval shows up within a minute without a request per visitor.
   return json({ comments, available: true }, 200, { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=30' });
 }

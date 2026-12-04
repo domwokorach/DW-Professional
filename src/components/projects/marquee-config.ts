@@ -34,3 +34,12 @@ export function buildMarqueeColumns(projects: Project[], columns: number = marqu
     }),
   );
 }
+
+/**
+ * The current intersection state from an IntersectionObserver callback. A slow device can deliver several queued
+ * entries in one call, oldest first; only the newest describes where the element is now, so reading the first entry
+ * can leave the state stuck on a stale "not visible".
+ */
+export function latestIntersecting(entries: ReadonlyArray<{ isIntersecting: boolean }>): boolean | null {
+  return entries.length ? entries[entries.length - 1].isIntersecting : null;
+}
