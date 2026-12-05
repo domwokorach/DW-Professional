@@ -141,9 +141,13 @@ describe('company search with PostgreSQL', { skip }, () => {
     process.env.COMPANIES_HOUSE_API_KEY = 'k';
     stub(() => ok({ company_number: '12345678', company_name: 'FRESH START LTD', company_status: 'active', type: 'ltd', registered_office_address: { locality: 'Cardiff' } }));
     assert.ok((await lookup.lookupCompany('12345678')) !== 'not_found');
-    await new Promise((r) => setTimeout(r, 200));
     delete process.env.COMPANIES_HOUSE_API_KEY;
-    const r = await search.searchCompaniesCombined('fresh start');
+    // The record is saved in the background, so poll for it rather than sleeping for a fixed time (a slow runner needs longer).
+    let r = await search.searchCompaniesCombined('fresh start');
+    for (let i = 0; i < 50 && r.companies[0]?.companyNumber !== '12345678'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      r = await search.searchCompaniesCombined('fresh start');
+    }
     assert.equal(r.companies[0]?.companyNumber, '12345678');
     assert.equal(r.companies[0]?.source, 'cached');
   });
