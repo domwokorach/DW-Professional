@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { projects } from '../src/data/projects';
-import { buildMarqueeColumns, marqueeConfig } from '../src/components/projects/marquee-config';
+import { buildMarqueeColumns, latestIntersecting, marqueeConfig } from '../src/components/projects/marquee-config';
 
 describe('projects data', () => {
   test('eight projects in the approved order', () => {
@@ -39,5 +39,16 @@ describe('3D marquee columns', () => {
   });
   test('no screenshots yields no marquee', () => {
     assert.deepEqual(buildMarqueeColumns(projects.map(({ image: _i, ...p }) => p)), []);
+  });
+});
+
+describe('marquee visibility', () => {
+  test('a batch of queued observer entries resolves to the newest one, not the oldest', () => {
+    assert.equal(latestIntersecting([{ isIntersecting: false }, { isIntersecting: true }]), true);
+    assert.equal(latestIntersecting([{ isIntersecting: true }, { isIntersecting: false }]), false);
+  });
+  test('a single entry is used as it is and an empty batch changes nothing', () => {
+    assert.equal(latestIntersecting([{ isIntersecting: true }]), true);
+    assert.equal(latestIntersecting([]), null);
   });
 });

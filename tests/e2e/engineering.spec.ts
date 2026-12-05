@@ -1,17 +1,16 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('engineering section', () => {
-  test('shows the heading and ten contiguously numbered cards, including GitHub Actions', async ({ page }) => {
+  test('shows the heading and eight contiguously numbered capability cards', async ({ page }) => {
     await page.goto('/en-gb');
     const section = page.locator('#engineering');
     await section.scrollIntoViewIfNeeded();
     await expect(section.getByRole('heading', { level: 2 })).toContainText('Built. Tested. Delivered.');
     const cards = section.locator('.eng-card');
-    await expect(cards).toHaveCount(10);
+    await expect(cards).toHaveCount(8);
     const numbers = await cards.locator('.eng-card__num').allTextContents();
-    expect(numbers).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']);
-    // GitHub Actions is the primary public reporting source, so its card is part of the public evidence.
-    await expect(section.locator('.eng-card__title').filter({ hasText: 'GitHub Actions' })).toHaveCount(1);
+    expect(numbers).toEqual(['01', '02', '03', '04', '05', '06', '07', '08']);
+    // GitHub Actions is the public reporting source and is named in the live-status description rather than as a capability card.
     await expect(section.locator('.eng-live__source')).toContainText('verified through GitHub Actions, Jenkins CI/CD and Vercel');
     await expect(section.getByText(/billing|account is locked|Blocked/i)).toHaveCount(0);
   });

@@ -56,12 +56,12 @@ test('the summary and the cards state the real results with text labels, not col
 
 test('evidence details are operable with the keyboard', async ({ page }) => {
   const live = await open(page);
-  const toggle = live.locator('[data-tool="eslint"] .eng-tool__toggle');
+  const toggle = live.locator('[data-tool="typescript"] .eng-tool__toggle');
   await toggle.focus();
   await expect(toggle).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(live.locator('[data-tool="eslint"]')).toContainText('ESLint');
+  await expect(live.locator('[data-tool="typescript"]')).toContainText('TypeScript');
   await page.keyboard.press('Space');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   // Focus stays visible on the toggle.
@@ -98,7 +98,7 @@ test('Refresh re-reads the status once and the last-checked time stays in UTC', 
   await page.goto('/en-gb');
   const live = page.locator('#engineering .eng-live');
   await live.scrollIntoViewIfNeeded();
-  await expect(live.locator('.eng-tool')).toHaveCount(5);
+  await expect(live.locator('.eng-tool')).toHaveCount(3);
   const before = calls;
   await live.getByRole('button', { name: 'Refresh' }).click();
   await expect.poll(() => calls).toBe(before + 1);

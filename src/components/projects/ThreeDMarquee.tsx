@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Project } from '@/types';
-import { buildMarqueeColumns, marqueeConfig } from './marquee-config';
+import { buildMarqueeColumns, latestIntersecting, marqueeConfig } from './marquee-config';
 
 /** True while the marquee is on screen and the tab is visible; the animation only runs then. */
 function useRunning(ref: React.RefObject<HTMLElement | null>) {
@@ -12,7 +12,10 @@ function useRunning(ref: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.05 });
+    const io = new IntersectionObserver((entries) => {
+      const now = latestIntersecting(entries);
+      if (now !== null) setInView(now);
+    }, { threshold: 0.05 });
     io.observe(el);
     const onVis = () => setTabVisible(!document.hidden);
     onVis();

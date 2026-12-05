@@ -51,6 +51,34 @@ describe('EngineeringSection', () => {
   const ready = async () => dom.waitFor(() => assert.match(text(), /Last verified/), { timeout: 3000 });
   const tab = (name: string | RegExp) => dom.screen.getByRole('tab', { name });
 
+  test('PageSpeed retains scores when refresh is throttled or fails', async () => {
+    const PageSpeedPanel = (await import('../src/components/engineering/PageSpeedPanel')).default;
+    const run = { analysedAt: NOW, scores: { performance: 90, seo: 50, accessibility: 0 }, audits: {} };
+    const responses = [
+      Response.json({ mobile: { state: 'fresh', run }, desktop: { state: 'unavailable', run: null } }),
+      new Response(null, { status: 429 }),
+      new Response(null, { status: 502 }),
+    ];
+    const fetchMock = stubFetch(() => responses.shift() ?? new Response(null, { status: 500 }));
+    try {
+      const { container } = dom.render(e(PageSpeedPanel));
+      const details = container.querySelector('details');
+      assert.ok(details);
+      details.open = true;
+      const refresh = () => dom.fireEvent.click(dom.screen.getByRole('button', { name: 'Refresh PageSpeed Insights' }));
+      await dom.waitFor(() => assert.match(text(), /90 \/ 100\s*Good/));
+      assert.match(text(), /50 \/ 100\s*Needs improvement/);
+      assert.match(text(), /0 \/ 100\s*Poor/);
+      refresh();
+      await dom.waitFor(() => assert.match(text(), /Too many refresh requests/));
+      refresh();
+      await dom.waitFor(() => assert.match(text(), /could not be refreshed/));
+      assert.match(text(), /90 \/ 100/);
+    } finally {
+      fetchMock.restore();
+    }
+  });
+
   test('shows a checking state first, then the live results and the capability cards', async () => {
     const f = api();
     mount();

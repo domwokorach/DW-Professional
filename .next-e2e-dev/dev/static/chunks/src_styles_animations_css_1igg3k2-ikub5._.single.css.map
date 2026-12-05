@@ -1,6 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 1, "column": 0}, "map": {"version":3,"sources":["turbopack:///[project]/src/styles/animations.css"],"sourcesContent":["/* animations */\n.encrypted-text{position:relative;display:inline-block}\n.encrypted-text__ghost{visibility:hidden}\n.encrypted-text__live{position:absolute;inset:0;white-space:nowrap;opacity:.75}\n/* Heading text effects */\n.tt-word{white-space:nowrap}\n/* TextType: hidden until in view, then each character fades in on its own delay. */\n.tt-pending .tt-char{opacity:0}\n.tt-play .tt-char{animation:tt-in .06s ease-out both}\n@keyframes tt-in{from{opacity:0}to{opacity:1}}\n.tf-word{display:inline-block;transform-origin:50% 60%;will-change:filter,opacity,transform}\n"],"names":[],"mappings":"AACA;;;;;AACA;;;;AACA;;;;;;;AAEA;;;;AAEA;;;;AACA;;;;AACA;;;;;;;;;;AACA"}}]
-}

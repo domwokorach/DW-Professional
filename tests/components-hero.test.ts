@@ -69,9 +69,12 @@ describe('hero components', () => {
     } as unknown as Parameters<typeof mock.module>[1]);
 
     // motion/react stubs
+    const realMotion = await import('motion/react');
     mock.module('motion/react', {
       exports: {
+        ...realMotion,
         useReducedMotion: () => false,
+        useInView: () => true,
         useMotionValue: (init: number) => ({ get: () => init, set: () => {} }),
         animate: () => Promise.resolve(),
         LazyMotion: ({ children }: { children: import('react').ReactNode }) => children,

@@ -1,3 +1,0 @@
-{
-  "/api/admin/comments/[id]/unverify/route": "app/api/admin/comments/[id]/unverify/route.js"
-}

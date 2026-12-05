@@ -94,7 +94,8 @@ export default defineConfig({
         url: `${baseURL}/en-gb`,
         reuseExistingServer: !process.env.CI,
         // The admin sign-in throttle and rate limits key on the client address; tests send their own x-forwarded-for.
-        env: { TRUST_PROXY_HEADERS: 'true' },
+        // RESUME_PUBLIC_URL and RESUME_DOWNLOAD_URL are safe placeholders: the redirect routes are checked without ever contacting a real document host.
+        env: { TRUST_PROXY_HEADERS: 'true', RESUME_PUBLIC_URL: process.env.RESUME_PUBLIC_URL ?? 'https://example.com/resume.pdf', RESUME_DOWNLOAD_URL: process.env.RESUME_DOWNLOAD_URL ?? 'https://example.com/resume.pdf' },
         timeout: 180_000,
         stdout: 'ignore',
         stderr: 'pipe',
