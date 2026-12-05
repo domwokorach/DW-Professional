@@ -99,6 +99,8 @@ test('Refresh re-reads the status once and the last-checked time stays in UTC', 
   const live = page.locator('#engineering .eng-live');
   await live.scrollIntoViewIfNeeded();
   await expect(live.locator('.eng-tool')).toHaveCount(3);
+  // The cards render while the first status is still loading, so wait for the loaded state before counting requests.
+  await expect(page.locator('#engineering .eng-live__note')).toContainText('Last verified');
   const before = calls;
   await live.getByRole('button', { name: 'Refresh' }).click();
   await expect.poll(() => calls).toBe(before + 1);
