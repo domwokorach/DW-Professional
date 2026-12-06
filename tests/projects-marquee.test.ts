@@ -5,18 +5,28 @@ import { projects } from '../src/data/projects';
 import { buildMarqueeColumns, latestIntersecting, marqueeConfig } from '../src/components/projects/marquee-config';
 
 describe('projects data', () => {
-  test('eight projects in the approved order', () => {
+  test('ten projects in the approved order', () => {
     assert.deepEqual(projects.map((p) => p.title), [
       'Telecom Customer Portal',
       'PayFlow Acceptance Solution Platform',
       'Detection Monitor Platform',
       'HR Connect Dashboard',
       'Meridian Digital Banking',
-      'The Daily Wire News',
+      'UI Digital Transformation',
+      'Enterprise React Design System',
+      'PayFlow Acceptance Solution',
       'Azure DevOps Dashboard',
       'British Streaming — Web App, iOS & Android',
     ]);
-    assert.equal(new Set(projects.map((p) => p.id)).size, 8);
+    assert.equal(new Set(projects.map((p) => p.id)).size, projects.length);
+    assert.equal(projects.length, 10);
+  });
+});
+
+describe('removed project', () => {
+  test('The Daily Wire News is gone from the data and its screenshot is deleted', () => {
+    assert.ok(!projects.some((p) => /daily wire/i.test(`${p.id} ${p.title}`)));
+    assert.equal(existsSync('public/projects/the-daily-wire.webp'), false);
   });
 });
 

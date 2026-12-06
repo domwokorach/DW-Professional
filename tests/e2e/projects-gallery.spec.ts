@@ -6,14 +6,23 @@ const TITLES = [
   'Detection Monitor Platform',
   'HR Connect Dashboard',
   'Meridian Digital Banking',
-  'The Daily Wire News',
+  'UI Digital Transformation',
+  'Enterprise React Design System',
+  'PayFlow Acceptance Solution',
   'Azure DevOps Dashboard',
   'British Streaming — Web App, iOS & Android',
 ];
+/** Projects that have a screenshot: one image each in the reduced-motion gallery. */
+const SCREENSHOTS = 5;
 const carousel = (page: Page) => page.getByRole('region', { name: 'Projects', exact: true });
-const dot = (page: Page, n: number) => carousel(page).getByRole('button', { name: new RegExp(`^Show project ${n} of 8`) });
+const dot = (page: Page, n: number) => carousel(page).getByRole('button', { name: new RegExp(`^Show project ${n} of ${TITLES.length}`) });
 const status = (page: Page) => carousel(page).locator('[aria-live]');
 const heading = (page: Page) => page.locator('.pcr__title');
+/** Clicks the pagination dot until that project is selected: a click before hydration is lost, like the details button's. */
+const select = (page: Page, n: number) => expect(async () => {
+  await dot(page, n).click();
+  await expect(dot(page, n)).toHaveAttribute('aria-current', 'true', { timeout: 1500 });
+}).toPass({ timeout: 15_000 });
 /** Clicks until the dialog appears: the server-rendered button can be clicked before React has hydrated its handler. */
 const openDetails = (page: Page) => expect(async () => {
   await page.locator('[data-pcr-open]').click();
@@ -28,13 +37,13 @@ test.describe('project carousel', () => {
     await carousel(page).scrollIntoViewIfNeeded();
   });
 
-  test('opens on a project with a screenshot and exposes all eight via pagination', async ({ page }) => {
+  test('opens on a project with a screenshot and exposes all ten via pagination', async ({ page }) => {
     await expect(heading(page)).toHaveText(TITLES[5]);
-    await expect(carousel(page).getByRole('button', { name: /^Show project/ })).toHaveCount(8);
-    for (let i = 0; i < 8; i++) {
+    await expect(carousel(page).getByRole('button', { name: /^Show project/ })).toHaveCount(TITLES.length);
+    for (let i = 0; i < TITLES.length; i++) {
       await dot(page, i + 1).click();
       await expect(heading(page)).toHaveText(TITLES[i]);
-      await expect(status(page)).toHaveText(`Project ${i + 1} of 8: ${TITLES[i]}`);
+      await expect(status(page)).toHaveText(`Project ${i + 1} of ${TITLES.length}: ${TITLES[i]}`);
       await expect(dot(page, i + 1)).toHaveAttribute('aria-current', 'true');
     }
   });
@@ -49,17 +58,17 @@ test.describe('project carousel', () => {
   });
 
   test('arrows and keyboard wrap around circularly', async ({ page }) => {
-    await dot(page, 8).click();
+    await select(page, TITLES.length);
     await carousel(page).getByRole('button', { name: 'Next project' }).click();
     await expect(heading(page)).toHaveText(TITLES[0]);
     await carousel(page).getByRole('button', { name: 'Previous project' }).click();
-    await expect(heading(page)).toHaveText(TITLES[7]);
+    await expect(heading(page)).toHaveText(TITLES[TITLES.length - 1]);
     await carousel(page).focus();
     await page.keyboard.press('ArrowRight');
     await expect(heading(page)).toHaveText(TITLES[0]);
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowLeft');
-    await expect(heading(page)).toHaveText(TITLES[6]);
+    await expect(heading(page)).toHaveText(TITLES[TITLES.length - 2]);
   });
 
   test('pause and resume toggle the animation without changing the selection', async ({ page }) => {
@@ -76,11 +85,11 @@ test.describe('project carousel', () => {
   });
 
   test('View details opens the dialog without moving the carousel; Escape restores focus', async ({ page }) => {
-    await dot(page, 8).click();
+    await select(page, TITLES.length);
     await openDetails(page);
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('button', { name: /^Close/ })).toBeFocused();
-    await expect(dialog.getByRole('heading', { name: TITLES[7] })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: TITLES[TITLES.length - 1] })).toBeVisible();
     expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).toBe('hidden');
     for (let i = 0; i < 8; i++) {
       await page.keyboard.press('Tab');
@@ -89,7 +98,7 @@ test.describe('project carousel', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(page.locator('[data-pcr-open]')).toBeFocused();
-    await expect(heading(page)).toHaveText(TITLES[7]);
+    await expect(heading(page)).toHaveText(TITLES[TITLES.length - 1]);
     expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).not.toBe('hidden');
   });
 
@@ -105,7 +114,7 @@ test.describe('project carousel', () => {
   });
 
   test('View Project is a real new-tab link and does not close the dialog', async ({ page }) => {
-    await dot(page, 7).click();
+    await select(page, TITLES.length - 1);
     await openDetails(page);
     const link = page.getByRole('dialog').getByRole('link');
     await expect(link).toHaveAttribute('href', 'https://azure-devops-dashboard-chi.vercel.app/');
@@ -119,9 +128,9 @@ test.describe('project carousel', () => {
   test('every screenshot loads (including British Streaming) in the reduced-motion gallery', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const imgs = page.locator('.mq__static img');
-    await expect(imgs).toHaveCount(3);
+    await expect(imgs).toHaveCount(SCREENSHOTS);
     await imgs.evaluateAll((els) => els.forEach((e) => ((e as HTMLImageElement).loading = 'eager')));
-    await expect.poll(() => imgs.evaluateAll((els) => els.map((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0))).toEqual([true, true, true]);
+    await expect.poll(() => imgs.evaluateAll((els) => els.map((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0))).toEqual(Array(SCREENSHOTS).fill(true));
   });
 
   test('reduced motion still navigates and opens details', async ({ page }) => {

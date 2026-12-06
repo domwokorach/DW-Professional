@@ -156,5 +156,11 @@
   "packageManager": "npm@11.19.1",
   "engines": {
     "node": ">=22"
+  },
+  "allowScripts": {
+    "sharp@0.35.5": true,
+    "esbuild@0.28.2": true,
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true
   }
 }
