@@ -13,6 +13,14 @@ part of that draft release. The deployed production build is `d850e53`
 (`master`, merge of #31). Work that exists only on a branch or open pull request
 is listed separately under "Not yet on master".
 
+### Changed
+
+- Projects section (2026-12-06, branch `fix/ci-timing-races`, not yet on `master`):
+  removed The Daily Wire News (data entry and screenshot) and added UI Digital
+  Transformation, Enterprise React Design System and PayFlow Acceptance Solution,
+  each with a screenshot of its live site. The section now lists ten projects, and
+  the subheading count is derived from the project data.
+
 ### Removed
 
 - Retired the companion application workspace and its app-specific dependencies,
