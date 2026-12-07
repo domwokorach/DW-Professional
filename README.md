@@ -13,6 +13,16 @@ DOMINIC is a production-oriented developer portfolio for Dominic Wokorach Olanya
 
 *Live GitHub Actions workflow badges (latest `master` run of each workflow; the package badge shows the latest run on any ref). They show the real current state, which can be failing: see [GitHub Actions — CI/CD and Quality Gates](#github-actions) for the verified evidence and failure causes. Jenkins and Vercel are tracked separately.*
 
+## Screenshots
+
+Illustrative engineering demonstrations. All brands, data and results shown are fictional and simulated.
+
+![Engineering workspace: the Meridian Bank live preview, a simulated developer terminal and a simulated Jenkins CI/CD pipeline running a guided defect-resolution demo](docs/images/engineering-workspace.webp)
+
+![Enterprise design system accessibility guide listing built-in practices and the ARIA roles and key handling set in each component's source](docs/images/design-system-accessibility.webp)
+
+![Explore the catalogue: an API explorer sandbox with a Refund request form, request JSON and API response panels](docs/images/api-explorer.webp)
+
 ## Main features
 
 - Responsive portfolio sections for the hero, developer profile, skills, projects, career timeline, achievements, testimonials and contact details.
