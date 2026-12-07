@@ -18,7 +18,10 @@ is listed separately under "Not yet on master".
 - Lighthouse mobile performance (2026-12-07, branch `fix/lighthouse-mobile-performance`, not yet on `master`): the
   mobile audit of `/en-gb` on `f06c330` failed its budgets (performance 56, LCP 4,189 ms, TBT 1,624 ms). Work that is not
   needed for the first paint now waits until it is: the GitHub calendar, the engineering status and the comments feed are read
-  when their section is within a screen of the viewport instead of during hydration; the hero's eight turned heads and rig
+  when their section is within a screen of the viewport instead of during hydration; the skills and engineering logos draw from
+  the offline icon set, which is now its own chunk fetched when a row nears the viewport (the page's HTML fell from about 132 kB
+  to 46 kB gzipped, and the set left the first script; two project components also stop importing the `@/components/ui`
+  barrel, which had pulled it in); the hero's eight turned heads and rig
   manifest load 1.5 s after the page's `load` event and an idle moment; the 3D marquee grid is built only when near the viewport (and the static gallery only under
   reduced motion); the Developer ID's Evervault layer mounts on the first fine-pointer hover; the QR codes are drawn as single
   paths, with each mail-QR mask encoded when first shown; the company suggestions (Base UI combobox, about 50 kB of script) load

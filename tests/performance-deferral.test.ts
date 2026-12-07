@@ -21,6 +21,7 @@ describe('performance deferral', () => {
   let ThreeDMarquee: ComponentType<{ projects: Project[]; activeId: string; paused: boolean }>;
   let LazyCompanyField: ComponentType<Record<string, unknown>>;
   let RolexClock: ComponentType;
+  let CategoryLoop: ComponentType<{ items: { name: string; icon: string; color?: string }[]; label: string; direction: 'left' | 'right' }>;
 
   before(async () => {
     dom = await setupDom();
@@ -47,6 +48,7 @@ describe('performance deferral', () => {
     ThreeDMarquee = (await import('../src/components/projects/ThreeDMarquee')).default as typeof ThreeDMarquee;
     LazyCompanyField = (await import('../src/components/contact/LazyCompanyField')).default as unknown as ComponentType<Record<string, unknown>>;
     RolexClock = (await import('../src/components/rolex-clock/RolexClock')).default;
+    CategoryLoop = (await import('../src/components/skills/CategoryLoop')).default as typeof CategoryLoop;
   });
   after(() => dom.close());
   afterEach(() => { dom.cleanup(); observers.length = 0; reduced = false; });
@@ -130,6 +132,19 @@ describe('performance deferral', () => {
       assert.ok(net.calls.some((c) => c.url.includes('/api/engineering/status')), 'the status is read once enabled');
       assert.ok(net.calls.some((c) => c.url.includes('/api/github/contributions')), 'the calendar is read once enabled');
     } finally { net.restore(); }
+  });
+
+  test('skill logos are empty boxes until the row nears the viewport, then draw from the lazily loaded icon set', async () => {
+    reduced = true; // the static list, so the real LogoLoop is not needed
+    const items = [{ name: 'React', icon: 'simple-icons:react', color: '#087EA4' }, { name: 'Nothing', icon: 'simple-icons:does-not-exist' }];
+    const r = dom.render(e(CategoryLoop, { items, label: 'Frontend', direction: 'left' }));
+    await dom.act(async () => {}); // the reduced-motion query is read after mount
+    assert.equal(r.container.querySelectorAll('svg').length, 0, 'no SVG data before the row is near');
+    assert.equal(r.container.querySelectorAll('.core-tech__icon').length, 2, 'an empty box holds each logo\'s place');
+    report(true);
+    await dom.waitFor(() => assert.equal(r.container.querySelectorAll('svg.core-tech__icon').length, 1));
+    assert.match(r.container.querySelector('svg.core-tech__icon')!.getAttribute('class')!, /tech-colored/);
+    assert.equal(r.container.querySelector('i.tech-icon--fallback')!.textContent, 'No', 'an icon missing from the set falls back to initials');
   });
 
   test('the clock draws once on mount, stops ticking off screen and resumes with a fresh draw when it returns', () => {

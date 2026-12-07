@@ -135,13 +135,13 @@ describe('homepage section components', () => {
   });
 
   describe('CategoryLoop', () => {
-    let CategoryLoop: ComponentType<{ items: { name: string; icon: React.ReactNode }[]; label: string; direction: 'left' | 'right' }>;
+    let CategoryLoop: ComponentType<{ items: { name: string; icon: string; color?: string; colorDark?: string }[]; label: string; direction: 'left' | 'right' }>;
     before(async () => {
       ({ default: CategoryLoop } = await import('../src/components/skills/CategoryLoop'));
     });
     const items = [
-      { name: 'TypeScript', icon: e('span', null, 'TS') },
-      { name: 'React', icon: e('span', null, 'R') },
+      { name: 'TypeScript', icon: 'simple-icons:typescript', color: '#3178C6' },
+      { name: 'React', icon: 'simple-icons:react', color: '#087EA4' },
     ];
     test('renders a LogoLoop when motion is not reduced', () => {
       dom.render(e(CategoryLoop, { items, label: 'Languages', direction: 'left' }));

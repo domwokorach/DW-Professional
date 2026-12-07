@@ -1,5 +1,5 @@
 import { LinkIcon } from '@/components/animate-ui/icons/link';
-import { IconLink } from '@/components/ui';
+import IconLink from '@/components/ui/IconLink';
 import type { Project } from '@/types';
 
 /** The project's live site, opened in a new tab. Renders nothing for projects without a URL. */
