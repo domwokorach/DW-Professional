@@ -35,7 +35,7 @@ const err = (code: string, status = 500) => Response.json({ error: { code, messa
 describe('GitHubActivitySection', () => {
   let dom: Awaited<ReturnType<typeof setupDom>>;
   let Section: typeof import('../src/components/github/GitHubActivitySection').default;
-  before(async () => { dom = await setupDom(); Section = (await import('../src/components/github/GitHubActivitySection')).default; });
+  before(async () => { dom = await setupDom(undefined, { intersecting: true }); Section = (await import('../src/components/github/GitHubActivitySection')).default; });
   after(() => dom.close());
   afterEach(() => dom.cleanup());
 

@@ -13,6 +13,9 @@ import { revealOnLoad } from '@/components/animations/Reveal';
 // would otherwise land in every visitor's initial bundle.
 const HeroAvatar = dynamic(() => import('./avatar/HeroAvatar'), { ssr: false });
 
+/** Pause after load and idle before the hero starts fetching the turned heads and the rig manifest. */
+const HERO_EXTRAS_DELAY_MS = 1500;
+
 const HERO_SIZES = '(max-width: 720px) 60vw, (max-width: 1050px) 45vw, 30vw';
 /** The head box is 52% of the body's width. */
 const HEAD_SIZES = '(max-width: 720px) 32vw, (max-width: 1050px) 24vw, 16vw';
@@ -61,10 +64,32 @@ export default function HeroPortrait({ avatar }: { avatar?: AvatarAssets }) {
   const [rig, setRig] = useState<HeroRigManifest | null>(null);
   const [header, setHeader] = useState<HTMLElement | null>(null);
   const tracking = !reducedMotion && !avatarActive && !rig;
+  // The first paint is the body and the forward head only. Everything else the hero fetches (the layered rig manifest and the
+  // eight turned heads) waits for the page's load event, an idle moment and a short pause, so it never competes with the portrait
+  // for the network or the main thread. The heads are still in place long before a pointer reaches the page.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    let idle = 0;
+    let pause = 0;
+    const go = () => {
+      const done = () => { pause = window.setTimeout(() => setSettled(true), HERO_EXTRAS_DELAY_MS); };
+      const ric = window.requestIdleCallback;
+      if (ric) idle = ric(done, { timeout: 3000 });
+      else done();
+    };
+    if (document.readyState === 'complete') go();
+    else window.addEventListener('load', go, { once: true });
+    return () => {
+      window.removeEventListener('load', go);
+      if (window.cancelIdleCallback && idle) window.cancelIdleCallback(idle);
+      window.clearTimeout(pause);
+    };
+  }, []);
 
   // Layered rig (public/hero-rig): used only when its manifest is valid and every layer has loaded and decoded;
   // otherwise the crossfaded head crops above stay in place unchanged.
   useEffect(() => {
+    if (!settled) return;
     let cancelled = false;
     (async () => {
       try {
@@ -83,10 +108,10 @@ export default function HeroPortrait({ avatar }: { avatar?: AvatarAssets }) {
       } catch { /* no rig assets: keep the existing portrait */ }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [settled]);
 
   // The heads are only shown while tracking (never under reduced motion), so only then are they loaded; all of them load as soon as the hero mounts, so the first pointer move never waits on the network.
-  const heads = tracking;
+  const heads = tracking && settled;
 
   const onHeadLoad = (i: number, el: HTMLImageElement) => {
     el.decode().catch(() => {}).then(() => {

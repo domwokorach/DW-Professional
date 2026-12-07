@@ -23,7 +23,11 @@
 .cert-card__preview-fallback>span:not(.cert-card__skeleton){font-family:var(--font-mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase}
 .cert-card__preview-fallback strong{font-size:clamp(26px,4vw,42px);line-height:1;color:#f6f4ee;letter-spacing:-.035em}
 .cert-card__preview-fallback small{font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase}
-.cert-card__skeleton{width:42%;height:12px;border-radius:999px;background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(255,255,255,.18),rgba(255,255,255,.07));background-size:200% 100%;animation:cert-skeleton 1.4s linear infinite}
+.cert-card__skeleton{position:relative;overflow:hidden;width:42%;height:12px;border-radius:999px;background:rgba(255,255,255,.07)}
+/* The sheen is a transform on a pseudo-element, so it runs on the compositor; animating background-position repainted every stacked card on the main thread, every frame. */
+.cert-card__skeleton:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);transform:translateX(-100%);animation:cert-sheen 1.4s linear infinite}
+@keyframes cert-sheen{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.cert-card__skeleton:after{animation:none}}
 @keyframes cert-skeleton{to{background-position:-200% 0}}
 .cert-card__body{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;padding:20px 22px 22px}
 .cert-card__number{padding-top:5px;font-family:var(--font-mono);font-size:10px;color:rgba(246,244,238,.45)}

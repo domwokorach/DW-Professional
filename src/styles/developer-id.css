@@ -47,6 +47,8 @@
 .dev-id__mailqr svg{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);fill:var(--ink)}
 .dev-id__mailqr svg.is-in{animation:dev-id-qr-in .3s ease both}
 .dev-id__mailqr:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 35%,rgba(120,110,255,.2) 50%,transparent 65%);transform:translateY(-100%);animation:dev-id-qr-sweep 2s ease-in-out infinite}
+/* The glow and sweep run only while the code is on screen and the tab is visible (data-live, set by MailQr). */
+.dev-id__mailqr:not([data-live]),.dev-id__mailqr:not([data-live]):after{animation-play-state:paused}
 @keyframes dev-id-qr-sweep{0%{transform:translateY(-100%)}70%,100%{transform:translateY(100%)}}
 @keyframes dev-id-qr-glow{0%,100%{box-shadow:0 0 0 0 rgba(120,110,255,0)}50%{box-shadow:0 0 10px 1px rgba(120,110,255,.28)}}
 @keyframes dev-id-qr-in{from{opacity:0}to{opacity:1}}

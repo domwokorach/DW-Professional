@@ -5,6 +5,7 @@ import type { Testimonial } from '@/data/testimonials';
 import { initials } from './format';
 import VerifiedBadge from './VerifiedBadge';
 import { reveal } from '@/components/animations/Reveal';
+import { useOnScreen } from '@/hooks/use-on-screen';
 
 const VISUAL_COPIES = 3;
 
@@ -44,6 +45,9 @@ export default function TestimonialsMarquee({ items }: { items: Testimonial[] })
   const [paused, setPaused] = useState(false);
   const [interacting, setInteracting] = useState(false);
   const resumeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const frameRef = useRef<HTMLDivElement>(null);
+  // The scroll runs only while the marquee is on screen and the tab is visible.
+  const live = useOnScreen(frameRef, { whileTabVisible: true, initial: true });
 
   useEffect(() => () => clearTimeout(resumeTimer.current), []);
 
@@ -75,10 +79,10 @@ export default function TestimonialsMarquee({ items }: { items: Testimonial[] })
         </button>
       </div>
 
-      <div className="t19-frame">
+      <div ref={frameRef} className="t19-frame">
         <div
           className="t19-viewport"
-          data-paused={paused || interacting ? 'true' : undefined}
+          data-paused={paused || interacting || !live ? 'true' : undefined}
           onPointerDown={() => { clearTimeout(resumeTimer.current); setInteracting(true); }}
           onPointerUp={finishInteraction}
           onPointerCancel={finishInteraction}

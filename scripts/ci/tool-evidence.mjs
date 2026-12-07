@@ -13,6 +13,7 @@
 // Contexts: engineering/eslint, -playwright, -axe-ci, -axe-production, -lighthouse-mobile, -lighthouse-desktop.
 // A commit status description holds at most 140 characters, so every summary is a short run of key=value pairs.
 import { readFileSync } from 'node:fs';
+import { evaluateLighthouse } from './lighthouse-budgets.mjs';
 
 const args = process.argv.slice(2);
 const tool = args[0];
@@ -100,7 +101,9 @@ const summaries = {
     return {
       context: `engineering/lighthouse-${form}`,
       line: `perf=${numbers[0]} a11y=${numbers[1]} bp=${numbers[2]} seo=${numbers[3]} lcp=${numbers[4]} tbt=${numbers[5]} fcp=${numbers[6]} cls=${cls.toFixed(3)}${target ? ` u=${target}` : ''}`,
-      failed: false,
+      // Each device is judged on its own report against the shared budgets, never on the combined outcome of the audit step.
+      failed: evaluateLighthouse(lhr).some((r) => r.failure),
+      own: true,
     };
   },
 };
@@ -120,8 +123,9 @@ const repo = process.env.GITHUB_REPOSITORY;
 const sha = process.env.GITHUB_SHA;
 if (!token || !repo || !sha) fail('--publish needs GITHUB_TOKEN, GITHUB_REPOSITORY and GITHUB_SHA');
 const outcome = value('--outcome') ?? 'success';
-// The job's own outcome and the report both have a say: a report with failures is a failure even if the step was allowed to continue.
-const state = outcome === 'success' && !result.failed ? 'success' : 'failure';
+// The job's outcome and the report both have a say: a report with failures is a failure even if the step was allowed to continue.
+// Lighthouse is the exception: its step audits both devices, so the step outcome says nothing about one of them (`own`).
+const state = (result.own || outcome === 'success') && !result.failed ? 'success' : 'failure';
 const run = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
 const res = await fetch(`https://api.github.com/repos/${repo}/statuses/${sha}`, {
   method: 'POST',

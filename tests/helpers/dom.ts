@@ -6,7 +6,11 @@ import { mock } from 'node:test';
 
 export type Nav = { assigned: string[] };
 
-export async function setupDom(url = 'https://www.dominicwokorach.me/') {
+/**
+ * `intersecting: true` makes every IntersectionObserver report its target as on screen as soon as it is observed, for components
+ * that wait until they are near the viewport before fetching. The default observer never reports, so nothing waits on it.
+ */
+export async function setupDom(url = 'https://www.dominicwokorach.me/', { intersecting = false }: { intersecting?: boolean } = {}) {
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url, pretendToBeVisual: true });
   const win = dom.window as unknown as Window & typeof globalThis;
   const nav: Nav = { assigned: [] };
@@ -33,8 +37,13 @@ export async function setupDom(url = 'https://www.dominicwokorach.me/') {
     addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false,
   });
   (win as unknown as Record<string, unknown>).matchMedia = matchMedia;
-  class Observer { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } }
-  for (const name of ['ResizeObserver', 'IntersectionObserver']) (win as unknown as Record<string, unknown>)[name] ??= Observer;
+  class Observer { observe(_target?: Element) { void _target; } unobserve() {} disconnect() {} takeRecords() { return []; } }
+  class VisibleObserver extends Observer {
+    constructor(private cb: (entries: unknown[]) => void) { super(); }
+    observe(target: Element) { queueMicrotask(() => this.cb([{ target, isIntersecting: true }])); }
+  }
+  (win as unknown as Record<string, unknown>).ResizeObserver ??= Observer;
+  (win as unknown as Record<string, unknown>).IntersectionObserver ??= intersecting ? VisibleObserver : Observer;
   (win as unknown as Record<string, unknown>).scrollTo = () => {};
   win.HTMLElement.prototype.scrollIntoView = () => {};
   // jsdom has <dialog> but not showModal/close.

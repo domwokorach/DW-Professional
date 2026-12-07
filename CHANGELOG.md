@@ -15,6 +15,23 @@ is listed separately under "Not yet on master".
 
 ### Changed
 
+- Lighthouse mobile performance (2026-12-07, branch `fix/lighthouse-mobile-performance`, not yet on `master`): the
+  mobile audit of `/en-gb` on `f06c330` failed its budgets (performance 56, LCP 4,189 ms, TBT 1,624 ms). Work that is not
+  needed for the first paint now waits until it is: the GitHub calendar, the engineering status and the comments feed are read
+  when their section is within a screen of the viewport instead of during hydration; the hero's eight turned heads and rig
+  manifest load 1.5 s after the page's `load` event and an idle moment; the 3D marquee grid is built only when near the viewport (and the static gallery only under
+  reduced motion); the Developer ID's Evervault layer mounts on the first fine-pointer hover; the QR codes are drawn as single
+  paths, with each mail-QR mask encoded when first shown; the company suggestions (Base UI combobox, about 50 kB of script) load
+  when the comment form nears the viewport, with a plain input in the meantime; LogoLoop renders its looping copies only when near
+  the viewport. Continuous animation (the Rolex clock, the mail-QR glow and cycle, the testimonials marquee) pauses off screen
+  and in a background tab; the certificate skeleton sheen runs on the compositor; the snowfall starts after load, draws at about
+  30 fps and uses one pixel per CSS pixel on phones. The Rolex dial is served in 360, 520, 720 and 1000 px files with `srcset`, and the dial and hands are requested only when the
+  clock nears the viewport.
+  The Lighthouse budgets are unchanged; they now live in `scripts/ci/lighthouse-budgets.mjs`, and `scripts/ci/lighthouse.mjs` repeats an
+  audit once when Lighthouse itself fails to record a trace.
+- Lighthouse commit statuses (2026-12-07, same branch): `engineering/lighthouse-mobile` and `-desktop` are each published from
+  their own report and judged against the budgets on their own, instead of both taking the outcome of the combined audit step.
+
 - Projects section (2026-12-06, branch `fix/ci-timing-races`, not yet on `master`):
   removed The Daily Wire News (data entry and screenshot) and added UI Digital
   Transformation, Enterprise React Design System and PayFlow Acceptance Solution,

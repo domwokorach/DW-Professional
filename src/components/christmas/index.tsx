@@ -12,6 +12,9 @@ const LAYERS: Layer[] = [
   { count: 0.17, size: [6, 8], speed: [52, 78], alpha: [0.85, 1], sway: [14, 28], glow: true },
 ];
 
+/** Minimum time between drawn frames (a little under 1/30 s, so a 60 Hz display lands every second frame). */
+const FRAME_MS = 30;
+
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Pre-renders one flake so the frame loop only needs drawImage (no per-frame gradients or shadow blur).
@@ -67,7 +70,7 @@ export default function SnowfallLayer() {
 
     const build = () => {
       w = window.innerWidth; h = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, w < 640 ? 1 : 2); // soft flakes need no more than one pixel per CSS pixel on a phone
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const total = w < 640 ? 55 : w < 1024 ? 85 : 140;
@@ -75,6 +78,8 @@ export default function SnowfallLayer() {
     };
 
     const frame = (now: number) => {
+      // Drawn at about 30 fps: the motion is driven by elapsed time, so it keeps its speed, and the full-screen canvas is repainted half as often.
+      if (last && now - last < FRAME_MS) { raf = requestAnimationFrame(frame); return; }
       const dt = Math.min((now - (last || now)) / 1000, 0.05);
       last = now;
       windT += dt;
@@ -106,7 +111,11 @@ export default function SnowfallLayer() {
 
     buildSprites();
     build();
-    start();
+    // Snow is decoration: it starts once the page has loaded and the browser is idle, not during hydration.
+    let startTimer = 0;
+    const begin = () => { startTimer = window.setTimeout(start, 400); };
+    if (document.readyState === 'complete') begin();
+    else window.addEventListener('load', begin, { once: true });
 
     const onResize = () => { build(); };
     const themeObserver = new MutationObserver(buildSprites);
@@ -116,6 +125,8 @@ export default function SnowfallLayer() {
     reduce.addEventListener('change', sync);
     return () => {
       stop();
+      clearTimeout(startTimer);
+      window.removeEventListener('load', begin);
       themeObserver.disconnect();
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', sync);

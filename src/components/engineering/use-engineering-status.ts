@@ -29,8 +29,9 @@ const fetchStatus = (origin: string, signal: AbortSignal) =>
 /**
  * Reads the server-side status route from the website origin.
  * A failed manual refresh keeps the last good answer on screen rather than blanking the dashboard.
+ * While `enabled` is false nothing is read (the dashboard shows its loading state); the section enables it as it nears the viewport.
  */
-export function useEngineeringStatus(origin = ''): EngineeringStatusHook {
+export function useEngineeringStatus(origin = '', enabled = true): EngineeringStatusHook {
   const [state, setState] = useState<StatusState>({ phase: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
   const [coolingDown, setCoolingDown] = useState(false);
@@ -43,6 +44,7 @@ export function useEngineeringStatus(origin = ''): EngineeringStatusHook {
   const aborted = (error: unknown) => (error as { name?: string } | null)?.name === 'AbortError';
 
   useEffect(() => {
+    if (!enabled) return;
     const c = new AbortController();
     controller.current = c;
     fetchStatus(origin, c.signal)
@@ -69,7 +71,7 @@ export function useEngineeringStatus(origin = ''): EngineeringStatusHook {
       if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') document.removeEventListener('visibilitychange', onVisible);
       if (cooldown.current) clearTimeout(cooldown.current);
     };
-  }, [origin]);
+  }, [origin, enabled]);
 
   const refresh = useCallback(() => {
     if (refreshing || coolingDown) return;

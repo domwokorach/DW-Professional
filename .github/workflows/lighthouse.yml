@@ -45,15 +45,20 @@ jobs:
       - name: Lighthouse (mobile and desktop)
         id: lighthouse
         run: npm run test:lighthouse
-      - name: Publish the scores to the portfolio's live status (master only)
+      # Each device is published from its own report and judged against the budgets on its own, so a mobile failure never
+      # marks the desktop audit as failed (or the reverse). A device whose report is missing publishes nothing.
+      - name: Publish the mobile score to the portfolio's live status (master only)
         continue-on-error: true # a publishing problem never changes the audit result
         if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master' && hashFiles('reports/lighthouse/mobile.report.json') != ''
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          # Scores are read from the real reports; the outcome of the budget step decides success or failure.
-          node scripts/ci/tool-evidence.mjs lighthouse --form mobile --publish --outcome "${{ steps.lighthouse.outcome }}"
-          node scripts/ci/tool-evidence.mjs lighthouse --form desktop --publish --outcome "${{ steps.lighthouse.outcome }}"
+        run: node scripts/ci/tool-evidence.mjs lighthouse --form mobile --publish
+      - name: Publish the desktop score to the portfolio's live status (master only)
+        continue-on-error: true
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master' && hashFiles('reports/lighthouse/desktop.report.json') != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/tool-evidence.mjs lighthouse --form desktop --publish
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -15,7 +15,7 @@ describe('CommentsBoard', () => {
   let dom: Awaited<ReturnType<typeof setupDom>>;
   let Board: typeof import('../src/components/comments/CommentsBoard').default;
   before(async () => {
-    dom = await setupDom();
+    dom = await setupDom(undefined, { intersecting: true });
     (URL as unknown as Record<string, unknown>).createObjectURL = () => 'blob:preview';
     (URL as unknown as Record<string, unknown>).revokeObjectURL = () => {};
     Board = (await import('../src/components/comments/CommentsBoard')).default;
@@ -186,7 +186,7 @@ describe('CommentsCarousel', () => {
   const itemAvatar = { ...item('c3', 'Excellent engineer.'), avatarUrl: 'https://example.com/avatar.jpg' };
 
   before(async () => {
-    dom = await setupDom();
+    dom = await setupDom(undefined, { intersecting: true });
     Carousel = (await import('../src/components/comments/CommentsCarousel')).default;
   });
   after(() => dom.close());

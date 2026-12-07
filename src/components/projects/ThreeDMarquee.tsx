@@ -3,6 +3,8 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Project } from '@/types';
+import { useOnScreen } from '@/hooks/use-on-screen';
+import { useReducedMotionSafe } from '@/hooks/use-reduced-motion-safe';
 import { buildMarqueeColumns, latestIntersecting, marqueeConfig } from './marquee-config';
 
 /** True while the marquee is on screen and the tab is visible; the animation only runs then. */
@@ -34,6 +36,9 @@ function useRunning(ref: React.RefObject<HTMLElement | null>) {
 export default function ThreeDMarquee({ projects, activeId, paused }: { projects: Project[]; activeId: string; paused: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const running = useRunning(ref);
+  const reduceMotion = useReducedMotionSafe();
+  // The 40-tile grid is a heavy 3D layer: it is built the first time the marquee comes within a screen of the viewport, not with the page.
+  const near = useOnScreen(ref, { rootMargin: '600px', once: true });
   const columns = buildMarqueeColumns(projects);
   if (!columns.length) return null;
   const unique = columns.flat().filter((t) => t.primary);
@@ -51,6 +56,7 @@ export default function ThreeDMarquee({ projects, activeId, paused }: { projects
       data-has-active={hasActive ? 'true' : undefined}
       style={{ '--mq-rx': `${marqueeConfig.tilt.rotateX}deg`, '--mq-rz': `${marqueeConfig.tilt.rotateZ}deg`, '--mq-rx-m': `${marqueeConfig.tiltMobile.rotateX}deg`, '--mq-rz-m': `${marqueeConfig.tiltMobile.rotateZ}deg`, '--mq-travel': `${marqueeConfig.travelPx}px` } as CSSProperties}
     >
+      {near && !reduceMotion && (
       <div className="mq__anim" aria-hidden="true">
         <div className="mq__stage">
           <div className="mq__scale">
@@ -70,7 +76,9 @@ export default function ThreeDMarquee({ projects, activeId, paused }: { projects
           </div>
         </div>
       </div>
+      )}
       {/* Static gallery: shown instead of the animated grid when motion is reduced. One image per project. */}
+      {reduceMotion && (
       <ul className="mq__static">
         {unique.map((t) => (
           <li key={t.projectId} data-active={t.projectId === activeId ? 'true' : undefined}>
@@ -78,6 +86,7 @@ export default function ThreeDMarquee({ projects, activeId, paused }: { projects
           </li>
         ))}
       </ul>
+      )}
     </div>
   );
 }

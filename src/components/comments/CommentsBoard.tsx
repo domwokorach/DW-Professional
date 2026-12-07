@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import CommentsCarousel from './CommentsCarousel';
-import CompanyField, { type CompanySelection } from '@/components/contact/CompanyField';
+import LazyCompanyField from '@/components/contact/LazyCompanyField';
+import type { CompanySelection } from '@/components/contact/CompanyField';
 import { initials } from './format';
 import { reveal } from '@/components/animations/Reveal';
+import { useOnScreen } from '@/hooks/use-on-screen';
 import {
   AVATAR_ACCEPT,
   AVATAR_MAX_BYTES,
@@ -75,7 +77,11 @@ export default function CommentsBoard({ avatarsEnabled }: { avatarsEnabled: bool
   const avatarInput = useRef<HTMLInputElement>(null);
   const avatarPick = useRef(0); // guards against two quick selections finishing out of order
 
+  // The feed is read when the board is within a screen of the viewport, not while the page boots.
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const near = useOnScreen(layoutRef, { rootMargin: '800px 0px', once: true });
   useEffect(() => {
+    if (!near) return;
     const controller = new AbortController();
     fetch('/api/comments', { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('bad status'))))
@@ -86,7 +92,7 @@ export default function CommentsBoard({ avatarsEnabled }: { avatarsEnabled: bool
         setFeedFailed(true);
       });
     return () => controller.abort();
-  }, []);
+  }, [near]);
 
   useEffect(() => () => { if (avatar) URL.revokeObjectURL(avatar.preview); }, [avatar]);
 
@@ -231,7 +237,7 @@ export default function CommentsBoard({ avatarsEnabled }: { avatarsEnabled: bool
   const required = <><span className="cm-req" aria-hidden="true">*</span><span className="sr-only"> (required)</span></>;
 
   return (
-    <div className="cm-layout" {...reveal({ variant: 'fade', exit: false })}>
+    <div ref={layoutRef} className="cm-layout" {...reveal({ variant: 'fade', exit: false })}>
       <form className="cm-form" onSubmit={onSubmit} noValidate aria-labelledby="cm-form-title" aria-busy={submitting}>
         <h3 id="cm-form-title" className="cm-form__title">Add a comment</h3>
 
@@ -282,7 +288,7 @@ export default function CommentsBoard({ avatarsEnabled }: { avatarsEnabled: bool
 
         <div className="cm-field">
           <label htmlFor="cm-company">Company <span className="cm-opt">(optional)</span></label>
-          <CompanyField
+          <LazyCompanyField
             id="cm-company"
             value={fields.company}
             selection={companySelection}

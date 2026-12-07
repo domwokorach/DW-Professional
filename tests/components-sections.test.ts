@@ -10,7 +10,7 @@ describe('homepage section components', () => {
   let dom: Awaited<ReturnType<typeof setupDom>>;
 
   before(async () => {
-    dom = await setupDom();
+    dom = await setupDom(undefined, { intersecting: true });
     useNextImageStub();
 
     // next/link
