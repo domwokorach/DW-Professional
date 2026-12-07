@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { LinkIcon } from '@/components/animate-ui/icons/link';
-import { IconLink } from '@/components/ui';
+import IconLink from '@/components/ui/IconLink';
 import type { Project } from '@/types';
 import { LockKeyhole } from 'lucide-react';
 

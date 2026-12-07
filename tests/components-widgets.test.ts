@@ -45,7 +45,8 @@ describe('widgets', () => {
     const r = dom.render(e(RolexClock));
     const figure = r.container.querySelector('figure')!;
     assert.match(figure.getAttribute('aria-label')!, /^Current time in London: /);
-    const hands = [...r.container.querySelectorAll('img[src*="-hand"]')] as HTMLElement[];
+    // The dial comes first, then the hour, minute and second hands (their files load only once the clock is near the viewport).
+    const hands = [...r.container.querySelectorAll('figure img')].slice(1) as HTMLElement[];
     assert.equal(hands.length, 3);
     for (const hand of hands) assert.match(hand.style.transform, /^rotate\(.+deg\)$/);
     assert.match(r.container.querySelector('text')!.textContent ?? '', /^\d{2}$/, 'the date window shows a two-digit day');
@@ -61,7 +62,7 @@ describe('widgets', () => {
     reduced = true;
     try {
       const r = dom.render(e(RolexClock));
-      const second = r.container.querySelectorAll('img[src*="-hand"]')[2] as HTMLElement;
+      const second = r.container.querySelectorAll('figure img')[3] as HTMLElement;
       assert.equal(second.style.transition, '', 'transition is restored after the jump');
       assert.match(second.style.transform, /^rotate\(/);
       r.unmount();

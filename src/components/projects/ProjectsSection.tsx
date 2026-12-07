@@ -14,7 +14,7 @@ export default function ProjectsSection() {
   return (
     <section id="work" className="section work-section" aria-labelledby="work-heading">
       <div className="section-tag" {...reveal({ order: 0 })}><span>03</span><i/>PROJECTS</div>
-      <div className="section-heading"><TextType id="work-heading" prefix="Things I've" emphasis="built." duration={0.8} /><p {...reveal({ order: 1 })}>{projectCountWord} projects across telecom, fintech, banking, digital transformation, enterprise design systems, monitoring and DevOps.</p></div>
+      <div className="section-heading"><TextType id="work-heading" prefix="My" emphasis="Projects." duration={0.8} /><p {...reveal({ order: 1 })}>{projectCountWord} projects across telecom, fintech, banking, digital transformation, enterprise design systems, monitoring and DevOps.</p></div>
       <ProjectCarousel projects={projects} initialIndex={initialIndex} />
     </section>
   );

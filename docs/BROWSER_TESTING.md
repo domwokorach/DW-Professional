@@ -36,7 +36,7 @@ npm run test:responsive     # configured viewport widths
 npm run test:a11y           # axe-core, WCAG 2.0/2.1/2.2 A and AA, both themes
 npm run test:visual         # screenshot comparison, per engine
 npm run test:api            # public API route checks
-npm run test:lighthouse     # LCP, CLS, TBT, FCP and category scores (budgets via LH_* env vars)
+npm run test:lighthouse     # LCP, CLS, TBT, FCP and category scores (budgets in scripts/ci/lighthouse-budgets.mjs, tunable via LH_* env vars)
 ```
 
 ## Visual baselines

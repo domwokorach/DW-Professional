@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { GITHUB_PROFILE_URL } from '@/lib/github/types';
 import type { ContributionsErrorCode } from '@/lib/github/types';
 import ContributionCalendar from './ContributionCalendar';
@@ -9,6 +9,7 @@ import ContributionSkeleton from './ContributionSkeleton';
 import ContributionStats from './ContributionStats';
 import ContributionYearSelector from './ContributionYearSelector';
 import GitHubProfileLink from './GitHubProfileLink';
+import { useOnScreen } from '@/hooks/use-on-screen';
 import { useContributions } from './use-contributions';
 import { reveal } from '@/components/animations/Reveal';
 
@@ -26,13 +27,16 @@ const MESSAGES: Record<ContributionsErrorCode | 'network', string> = {
 /** `origin` is empty on the website; callers can supply an origin when needed. */
 export default function GitHubActivitySection({ origin = '' }: { origin?: string }) {
   const [year, setYear] = useState<number | null>(null);
-  const state = useContributions(year, origin);
+  const sectionRef = useRef<HTMLElement>(null);
+  // The calendar is read when the section is within a screen of the viewport, not while the page boots.
+  const near = useOnScreen(sectionRef, { rootMargin: '800px 0px', once: true });
+  const state = useContributions(year, origin, near);
   const data = state.data;
   const loading = state.status === 'loading';
   const total = data?.calendar.totalContributions ?? 0;
 
   return (
-    <section id="github" className="section github-section" aria-labelledby="github-heading">
+    <section ref={sectionRef} id="github" className="section github-section" aria-labelledby="github-heading">
       <div className="section-tag" {...reveal({ order: 0 })}><i />GITHUB ACTIVITY</div>
       <div className="section-heading">
         <h2 id="github-heading" {...reveal({ order: 1 })}>Consistency in <em>code.</em></h2>

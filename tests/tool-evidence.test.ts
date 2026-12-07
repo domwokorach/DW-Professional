@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { parsePairs } from '../src/lib/engineering/tools';
+import { evaluateLighthouse } from '../scripts/ci/lighthouse-budgets.mjs';
 
 const SCRIPT = resolve('scripts/ci/tool-evidence.mjs');
 const dirs: string[] = [];
@@ -54,6 +55,18 @@ describe('tool-evidence summaries', () => {
     const r = run(workspace({ 'reports/lighthouse/mobile.report.json': lhr }), 'lighthouse', '--form', 'mobile');
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(parsePairs(r.stdout), { perf: '91', a11y: '100', bp: '96', seo: '100', lcp: '2100', tbt: '120', fcp: '1300', cls: '0.012' });
+  });
+  test('lighthouse judges each device on its own report, so one failing device does not fail the other', () => {
+    const report = (perf: number, lcp: number, tbt: number) => ({ categories: { performance: { score: perf }, accessibility: { score: 0.96 }, 'best-practices': { score: 0.96 }, seo: { score: 1 } }, audits: { 'largest-contentful-paint': { numericValue: lcp }, 'total-blocking-time': { numericValue: tbt }, 'first-contentful-paint': { numericValue: 1000 }, 'cumulative-layout-shift': { numericValue: 0.02 } } });
+    const mobile = evaluateLighthouse(report(0.56, 4189, 1624), {});
+    const desktop = evaluateLighthouse(report(0.96, 914, 130), {});
+    assert.deepEqual(mobile.filter((r) => r.failure).map((r) => r.id), ['largest-contentful-paint', 'total-blocking-time', 'performance']);
+    assert.equal(desktop.some((r) => r.failure), false);
+  });
+  test('lighthouse budgets keep their gates and can only be tightened or loosened through the environment', () => {
+    const lhr = { categories: { performance: { score: 0.7 }, accessibility: { score: 1 }, 'best-practices': { score: 1 }, seo: { score: 1 } }, audits: { 'largest-contentful-paint': { numericValue: 3000 }, 'total-blocking-time': { numericValue: 100 }, 'first-contentful-paint': { numericValue: 1000 }, 'cumulative-layout-shift': { numericValue: 0 } } };
+    assert.equal(evaluateLighthouse(lhr, {}).some((r) => r.failure), false);
+    assert.deepEqual(evaluateLighthouse(lhr, { LH_LCP_MS: '2500', LH_MIN_PERF: '0.9' }).filter((r) => r.failure).map((r) => r.id), ['largest-contentful-paint', 'performance']);
   });
   test('a missing or unusable report prints nothing and fails, so no number is invented', () => {
     for (const args of [['eslint'], ['playwright'], ['axe-ci'], ['lighthouse', '--form', 'mobile']]) {

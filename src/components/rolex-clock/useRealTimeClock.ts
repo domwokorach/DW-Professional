@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
 const TIME_ZONE = 'Europe/London';
 // Created once; Intl resolves GMT/BST, month lengths and leap years, so no calendar rules live here.
@@ -33,7 +33,8 @@ export function calculateClockAngles(
   };
 }
 
-export function useRealTimeClock() {
+/** `figureRef` is the element that carries the clock: the ticking pauses while it is off screen. */
+export function useRealTimeClock(figureRef: RefObject<HTMLElement | null>) {
   const hourRef = useRef<HTMLImageElement>(null);
   const minuteRef = useRef<HTMLImageElement>(null);
   const secondRef = useRef<HTMLImageElement>(null);
@@ -84,25 +85,47 @@ export function useRealTimeClock() {
       setReady(true);
     };
 
+    // Ticks only while the clock is on screen and the tab is visible; it draws once on mount and again on return.
+    let onScreen = true;
+    const running = () => onScreen && document.visibilityState === 'visible';
+    const stop = () => { window.clearTimeout(timer); timer = 0; };
     const schedule = () => {
+      stop();
+      if (!running()) return;
       // Tick on the real second boundary so the hands never drift from the clock.
       timer = window.setTimeout(() => {
         render();
         schedule();
       }, 1000 - (Date.now() % 1000) + 5);
     };
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') render();
+    const resume = () => {
+      if (!running()) { stop(); return; }
+      render();
+      schedule();
     };
 
     render();
     schedule();
-    document.addEventListener('visibilitychange', onVisible);
+    const figure = figureRef.current;
+    const io = figure && typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver((entries) => {
+          const now = entries[entries.length - 1]?.isIntersecting;
+          if (now === undefined || now === onScreen) return;
+          onScreen = now;
+          resume();
+        }, { rootMargin: '100px' })
+      : null;
+    if (figure && io) {
+      onScreen = false; // until the observer reports; it fires straight away
+      io.observe(figure);
+    }
+    document.addEventListener('visibilitychange', resume);
     return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisible);
+      stop();
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', resume);
     };
-  }, []);
+  }, [figureRef]);
 
   return { hourRef, minuteRef, secondRef, dateRef, monthRef, label, ready };
 }

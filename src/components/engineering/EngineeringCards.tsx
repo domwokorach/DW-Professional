@@ -1,8 +1,10 @@
 'use client';
 
+import { useRef } from 'react';
 import { Activity, Clock, ExternalLink, RefreshCw, Workflow } from 'lucide-react';
 import { capabilities, engineeringLinks, repoUrl } from '@/data/engineering';
 import { checkFor, formatWhen, isStale, publicStatus } from '@/lib/engineering/format';
+import { useOnScreen } from '@/hooks/use-on-screen';
 import { useEngineeringStatus } from './use-engineering-status';
 import BrandMark from './BrandMark';
 import EngineeringIcon from './EngineeringIcon';
@@ -15,7 +17,10 @@ import { reveal } from '@/components/animations/Reveal';
 const NEW_TAB = <span className="sr-only"> (opens in a new tab)</span>;
 
 export default function EngineeringCards({ origin = '' }: { origin?: string }) {
-  const { state, refreshing, canRefresh, refresh, refreshFailed } = useEngineeringStatus(origin);
+  const gridRef = useRef<HTMLOListElement>(null);
+  // The status is read when the section is within a screen of the viewport, not while the page boots.
+  const near = useOnScreen(gridRef, { rootMargin: '800px 0px', once: true });
+  const { state, refreshing, canRefresh, refresh, refreshFailed } = useEngineeringStatus(origin, near);
   // GitHub Actions evidence is public; publicStatus only removes the restricted account text GitHub attaches to blocked runs.
   const status = publicStatus(state.phase === 'ready' ? state.data : null);
   const stale = status ? isStale(status) : false;
@@ -23,7 +28,7 @@ export default function EngineeringCards({ origin = '' }: { origin?: string }) {
 
   return (
     <>
-      <ol className="eng-grid">
+      <ol ref={gridRef} className="eng-grid">
         {visible.map((c, i) => {
           const check = state.phase === 'loading' ? null : checkFor(status, c.statusKey);
           return (

@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { encode } from 'uqr';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { DEVELOPER_ID_SCAN_URL, PORTFOLIO_ACCESS_URL } from '@/config';
+import { useOnScreen } from '@/hooks/use-on-screen';
 import DeveloperIdEvervault, { useEvervaultPointer } from './DeveloperIdEvervault';
 import FloatingCard from './FloatingCard';
 import FlipCaption from './FlipCaption';
@@ -46,14 +47,29 @@ function Barcode({ value }: { value: string }) {
   );
 }
 
+// Dark modules as one SVG path, a horizontal run of neighbours per sub-path: a few hundred path segments instead of
+// one element (or one segment) per module, which keeps the SVG cheap to parse, style and paint.
+function modulesToPath(data: boolean[][]) {
+  let d = '';
+  data.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) {
+      if (!row[c]) continue;
+      let end = c;
+      while (row[end + 1]) end++;
+      const run = end - c + 1;
+      d += `M${c} ${r}h${run}v1h-${run}z`;
+      c = end;
+    }
+  });
+  return d;
+}
+
 // A real, scannable QR code (not a decorative pattern): it opens the Portfolio Access page, which
 // hands the visitor the CV. Deterministic, so server and client render the same SVG.
 function QrBlock({ value }: { value: string }) {
-  const { size, cells } = useMemo(() => {
+  const { size, d } = useMemo(() => {
     const { size, data } = encode(value, { ecc: 'L', boostEcc: false });
-    const out: [number, number][] = [];
-    data.forEach((row, r) => row.forEach((on, c) => { if (on) out.push([r, c]); }));
-    return { size, cells: out };
+    return { size, d: modulesToPath(data) };
   }, [value]);
 
   // Four modules of quiet zone around the code, as the QR spec asks, so cameras lock on reliably.
@@ -61,7 +77,7 @@ function QrBlock({ value }: { value: string }) {
   return (
     <svg className="dev-id__qr" viewBox={`${-q} ${-q} ${size + q * 2} ${size + q * 2}`} shapeRendering="crispEdges" role="img" aria-label="QR code that opens DOMINIC's portfolio access page">
       <rect x={-q} y={-q} width={size + q * 2} height={size + q * 2} className="dev-id__qr-bg" />
-      {cells.map(([r, c]) => <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} />)}
+      <path d={d} />
     </svg>
   );
 }
@@ -74,19 +90,21 @@ const MAIL_QR_CYCLE_MS = 5000;
 const MAIL_QR_FADE_MS = 300;
 
 // One SVG path per QR mask pattern (ECC level Q: keeps the same module density as before for the longer URL). The mask only changes how the same data is laid out,
-// so every pattern decodes to MAIL_QR_VALUE. Deterministic, so the server HTML is already a working QR.
-function buildMailQrs() {
-  return MAIL_QR_MASKS.map((maskPattern) => {
-    const { size, data } = encode(MAIL_QR_VALUE, { ecc: 'Q', boostEcc: false, maskPattern });
-    let d = '';
-    data.forEach((row, r) => row.forEach((on, c) => { if (on) d += `M${c} ${r}h1v1h-1z`; }));
-    return { size, d };
-  });
+// so every pattern decodes to MAIL_QR_VALUE. Deterministic, so the server HTML is already a working QR. Each mask is encoded the first time it is
+// shown, not all eight when the module loads: the cycle starts only once the card is on screen.
+const mailQrCache = new Map<number, { size: number; d: string }>();
+function mailQr(index: number) {
+  let qr = mailQrCache.get(index);
+  if (!qr) {
+    const { size, data } = encode(MAIL_QR_VALUE, { ecc: 'Q', boostEcc: false, maskPattern: MAIL_QR_MASKS[index] });
+    qr = { size, d: modulesToPath(data) };
+    mailQrCache.set(index, qr);
+  }
+  return qr;
 }
-const MAIL_QRS = buildMailQrs();
 
 function MailQrSvg({ index, className }: { index: number; className?: string }) {
-  const { size, d } = MAIL_QRS[index];
+  const { size, d } = mailQr(index);
   const q = 1; // the cream card around the code supplies the rest of the quiet zone
   return (
     <svg className={className} viewBox={`${-q} ${-q} ${size + q * 2} ${size + q * 2}`} shapeRendering="crispEdges" aria-hidden="true">
@@ -101,22 +119,25 @@ function MailQr() {
   const [index, setIndex] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
   const current = useRef(0);
+  const ref = useRef<HTMLDivElement>(null);
+  // The pattern cycle and the CSS sweep run only while the code is on screen and the tab is visible.
+  const live = useOnScreen(ref, { whileTabVisible: true });
 
   useEffect(() => {
+    if (!live) return;
     let fade = 0;
     const id = window.setInterval(() => {
-      if (document.hidden) return;
       setPrev(current.current);
-      current.current = (current.current + 1) % MAIL_QRS.length;
+      current.current = (current.current + 1) % MAIL_QR_MASKS.length;
       setIndex(current.current);
       clearTimeout(fade);
       fade = window.setTimeout(() => setPrev(null), MAIL_QR_FADE_MS);
     }, MAIL_QR_CYCLE_MS);
     return () => { clearInterval(id); clearTimeout(fade); };
-  }, []);
+  }, [live]);
 
   return (
-    <div className="dev-id__mailqr" role="img" aria-label="QR code that opens a page with a button to email Dominic">
+    <div ref={ref} className="dev-id__mailqr" data-live={live ? 'true' : undefined} role="img" aria-label="QR code that opens a page with a button to email Dominic">
       {prev !== null && <MailQrSvg key={`p${prev}`} index={prev} />}
       <MailQrSvg key={`c${index}`} index={index} className={prev !== null ? 'is-in' : undefined} />
     </div>
@@ -136,6 +157,8 @@ export default function DeveloperIdCard({ flipOnHover = false, standalone = fals
   // Counts flips so the caption's text animation replays each time the card turns.
   const [flips, setFlips] = useState(0);
   const evervault = useEvervaultPointer();
+  // The hover effect is mounted on the first fine-pointer hover; until then (and on touch screens) it costs nothing.
+  const [evervaultOn, setEvervaultOn] = useState(false);
   // idle → pending (hidden, waiting to be seen) → enter (dropping) → idle
   // The standalone page drops the card in straight from the server HTML (pure CSS, no wait for JavaScript, no hide-then-show flicker).
   const [entrance, setEntrance] = useState<'idle' | 'pending' | 'enter'>(standalone ? 'enter' : 'idle');
@@ -169,6 +192,10 @@ export default function DeveloperIdCard({ flipOnHover = false, standalone = fals
   const hover = (next: boolean) => (e: PointerEvent<HTMLDivElement>) => {
     if (flipOnHover && e.pointerType === 'mouse') { setFlipped(next); setFlips((n) => n + 1); }
   };
+  const onPointerEnter = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'touch') setEvervaultOn(true);
+    hover(true)(e);
+  };
 
   return (
     <div className="dev-id-wrap">
@@ -193,14 +220,14 @@ export default function DeveloperIdCard({ flipOnHover = false, standalone = fals
         aria-describedby={hintId}
         onClick={toggle}
         onKeyDown={onKeyDown}
-        onPointerEnter={hover(true)}
+        onPointerEnter={onPointerEnter}
         onPointerLeave={hover(false)}
         onPointerMove={evervault.onPointerMove}
       >
         <div className="dev-id__inner">
           {/* Front */}
           <div className="dev-id__face dev-id__front" aria-hidden={flipped}>
-            <DeveloperIdEvervault pointer={evervault} />
+            {evervaultOn && <DeveloperIdEvervault pointer={evervault} />}
             <header className="dev-id__head dev-id__layer" style={{ '--z': '8px' } as CSSProperties}>
               <b>DO</b>
               <span>DEVELOPER ID<small>Portfolio · 2026</small></span>
@@ -224,7 +251,7 @@ export default function DeveloperIdCard({ flipOnHover = false, standalone = fals
 
           {/* Back */}
           <div className="dev-id__face dev-id__back" aria-hidden={!flipped}>
-            <DeveloperIdEvervault pointer={evervault} mirror />
+            {evervaultOn && <DeveloperIdEvervault pointer={evervault} mirror />}
             <header className="dev-id__back-head">
               <span>DEVELOPER PROFILE</span>
               <b>DO</b>

@@ -15,9 +15,10 @@ const keyOf = (year: number | null) => (year === null ? 'rolling' : String(year)
 
 /**
  * Contributions for the rolling year (null) or a calendar year. While another period loads, `data` keeps the one on
- * screen so the calendar can dim in place instead of collapsing to a skeleton (no layout shift).
+ * screen so the calendar can dim in place instead of collapsing to a skeleton (no layout shift). Nothing is read while
+ * `enabled` is false; the section enables it as it nears the viewport.
  */
-export function useContributions(year: number | null, origin = ''): ContributionsState {
+export function useContributions(year: number | null, origin = '', enabled = true): ContributionsState {
   const key = keyOf(year);
   const [loaded, setLoaded] = useState<{ key: string; data: ContributionsPayload } | null>(null);
   const [failure, setFailure] = useState<{ key: string; code: ContributionsErrorCode | 'network' } | null>(null);
@@ -30,7 +31,7 @@ export function useContributions(year: number | null, origin = ''): Contribution
   if (current && current !== shown) setShown(current);
 
   useEffect(() => {
-    if (memo.has(key) && attempt === 0) return;
+    if (!enabled || (memo.has(key) && attempt === 0)) return;
     const controller = new AbortController();
     fetchContributions(year, { origin, signal: controller.signal }).then((result) => {
       if (result.ok) {
@@ -41,7 +42,7 @@ export function useContributions(year: number | null, origin = ''): Contribution
       } else setFailure({ key, code: result.code });
     }).catch(() => undefined);
     return () => controller.abort();
-  }, [key, year, origin, attempt]);
+  }, [key, year, origin, attempt, enabled]);
 
   if (current) return { status: 'ready', data: current };
   if (failure?.key === key) return { status: 'error', data: shown, code: failure.code, retry };

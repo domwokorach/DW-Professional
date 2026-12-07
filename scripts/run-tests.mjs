@@ -14,7 +14,7 @@ const SUITES = {
   // Route handlers and stores; the database-backed cases need TEST_DATABASE_URL and report as skipped without it.
   integration: ['companies-db', 'resume-company', 'resume-flow', 'resume-regression', 'admin-comments', 'portfolio-access', 'avatar-and-resume-admin'],
   // React components rendered in jsdom with Testing Library.
-  component: ['certifications-carousel', 'scroll-reveal', 'components-admin', 'components-moderation', 'components-access-table', 'components-resume-table', 'components-contact', 'components-company-field', 'components-comments', 'components-portfolio-access', 'components-engineering', 'components-engineering-tools', 'components-github', 'components-resume', 'components-layout', 'components-projects', 'components-experience', 'components-widgets', 'avatar-hooks', 'components-developer-id', 'components-hero', 'components-sections', 'components-learning-extended', 'components-animations-extended', 'pages-coverage', 'components-misc-coverage'],
+  component: ['certifications-carousel', 'scroll-reveal', 'components-admin', 'components-moderation', 'components-access-table', 'components-resume-table', 'components-contact', 'components-company-field', 'components-comments', 'components-portfolio-access', 'components-engineering', 'components-engineering-tools', 'components-github', 'components-resume', 'components-layout', 'components-projects', 'components-experience', 'components-widgets', 'avatar-hooks', 'components-developer-id', 'components-hero', 'components-sections', 'components-learning-extended', 'components-animations-extended', 'pages-coverage', 'components-misc-coverage', 'performance-deferral'],
 };
 
 SUITES.unit.push('pagespeed');

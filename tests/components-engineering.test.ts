@@ -41,7 +41,7 @@ const status = (over: Record<string, unknown> = {}) => ({
 describe('EngineeringSection', () => {
   let dom: Awaited<ReturnType<typeof setupDom>>;
   let Section: typeof import('../src/components/engineering/EngineeringSection').default;
-  before(async () => { dom = await setupDom(); Section = (await import('../src/components/engineering/EngineeringSection')).default; });
+  before(async () => { dom = await setupDom(undefined, { intersecting: true }); Section = (await import('../src/components/engineering/EngineeringSection')).default; });
   after(() => dom.close());
   afterEach(() => dom.cleanup());
 

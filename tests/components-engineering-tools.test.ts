@@ -55,7 +55,7 @@ const status = (over: Partial<EngineeringStatus> = {}, tools: ToolStatus[] = bui
 describe('Live engineering status', () => {
   let dom: Awaited<ReturnType<typeof setupDom>>;
   let Cards: typeof import('../src/components/engineering/EngineeringCards').default;
-  before(async () => { dom = await setupDom(); Cards = (await import('../src/components/engineering/EngineeringCards')).default; });
+  before(async () => { dom = await setupDom(undefined, { intersecting: true }); Cards = (await import('../src/components/engineering/EngineeringCards')).default; });
   after(() => dom.close());
   afterEach(() => dom.cleanup());
 

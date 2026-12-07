@@ -1,4 +1,8 @@
-// From React Bits LogoLoop (https://reactbits.dev/r/LogoLoop-TS-CSS.json), unmodified.
+// From React Bits LogoLoop (https://reactbits.dev/r/LogoLoop-TS-CSS.json). Two changes, both to keep the DOM small:
+// - COPY_HEADROOM is 1, not 2: a seamless loop needs the track to cover the container plus one sequence (the offset never
+//   exceeds one sequence), so a third extra copy only added nodes.
+// - Only one copy is rendered (and sent in the HTML) until the loop comes within a screen of the viewport; the looping copies
+//   are added then. The first copy is the one assistive technology reads, so nothing is lost.
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -42,8 +46,8 @@ export interface LogoLoopProps {
 
 const ANIMATION_CONFIG = {
   SMOOTH_TAU: 0.25,
-  MIN_COPIES: 2,
-  COPY_HEADROOM: 2
+  MIN_COPIES: 1,
+  COPY_HEADROOM: 1
 } as const;
 
 const toCssLength = (value?: number | string): string | undefined =>
@@ -222,6 +226,8 @@ export const LogoLoop = React.memo<LogoLoopProps>(
     const [seqHeight, setSeqHeight] = useState<number>(0);
     const [copyCount, setCopyCount] = useState<number>(ANIMATION_CONFIG.MIN_COPIES);
     const [isHovered, setIsHovered] = useState<boolean>(false);
+    const [armed, setArmed] = useState<boolean>(false);
+    const armedRef = useRef(false);
 
     const effectiveHoverSpeed = useMemo(() => {
       if (hoverSpeed !== undefined) return hoverSpeed;
@@ -260,14 +266,28 @@ export const LogoLoop = React.memo<LogoLoopProps>(
           setSeqHeight(Math.ceil(sequenceHeight));
           const viewport = containerRef.current?.clientHeight ?? parentHeight ?? sequenceHeight;
           const copiesNeeded = Math.ceil(viewport / sequenceHeight) + ANIMATION_CONFIG.COPY_HEADROOM;
-          setCopyCount(Math.max(ANIMATION_CONFIG.MIN_COPIES, copiesNeeded));
+          setCopyCount(armedRef.current ? Math.max(2, copiesNeeded) : ANIMATION_CONFIG.MIN_COPIES);
         }
       } else if (sequenceWidth > 0) {
         setSeqWidth(Math.ceil(sequenceWidth));
         const copiesNeeded = Math.ceil(containerWidth / sequenceWidth) + ANIMATION_CONFIG.COPY_HEADROOM;
-        setCopyCount(Math.max(ANIMATION_CONFIG.MIN_COPIES, copiesNeeded));
+        setCopyCount(armedRef.current ? Math.max(2, copiesNeeded) : ANIMATION_CONFIG.MIN_COPIES);
       }
     }, [isVertical]);
+
+    // Arm the loop (add its looping copies) the first time it is within a screen of the viewport.
+    useEffect(() => {
+      const el = containerRef.current;
+      if (!el) return;
+      const arm = () => { armedRef.current = true; setArmed(true); };
+      if (typeof IntersectionObserver === 'undefined') { arm(); return; }
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) { arm(); io.disconnect(); }
+      }, { rootMargin: '300px' });
+      io.observe(el);
+      return () => io.disconnect();
+    }, []);
+    useEffect(() => { if (armed) updateDimensions(); }, [armed, updateDimensions]);
 
     useResizeObserver(updateDimensions, [containerRef, seqRef], [logos, gap, logoHeight, isVertical]);
 
