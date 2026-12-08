@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { normaliseCompanyNumber, type CompanySummary } from '../src/lib/companies';
 import {
-  getCompanyProfile, resetCompaniesHouseCaches, searchCompaniesLive, takeUpstreamSlot, toLiveHits,
+  getCompanyProfile, resetCompaniesHouseCaches, resetUpstreamBudget, searchCompaniesLive, takeUpstreamSlot, toLiveHits,
 } from '../src/lib/companies-house.server';
 import { mergeResults, searchCompaniesCombined } from '../src/lib/company-search.server';
 
@@ -171,5 +171,92 @@ describe('searchCompaniesCombined without a database', () => {
   test('the API key never appears in any result', async () => {
     stub(() => ok({ items: [tesco] }));
     assert.ok(!JSON.stringify(await searchCompaniesCombined('tesco')).includes(KEY));
+  });
+});
+
+describe('company profile edge cases', () => {
+  const profile = (over: Record<string, unknown> = {}) => ({ company_name: 'ACME LTD', company_number: 'ab123456', company_status: 'active', type: 'ltd', registered_office_address: { premises: '1', address_line_1: 'High Street', locality: 'Leeds', postal_code: 'ls1 1aa' }, ...over });
+
+  test('a profile is mapped with the building number before the first address line, and a number that is not echoed falls back to the one requested', async () => {
+    stub(() => ok(profile()));
+    const first = await getCompanyProfile('AB123456');
+    assert.ok(first !== 'not_found' && first !== 'unavailable');
+    assert.equal(first.profile.addressLine1, '1 High Street');
+    assert.equal(first.profile.postcode, 'LS1 1AA');
+    assert.equal(first.profile.companyNumber, 'AB123456');
+    resetCompaniesHouseCaches();
+    stub(() => ok(profile({ company_number: undefined, registered_office_address: undefined })));
+    const bare = await getCompanyProfile('00000001');
+    assert.ok(bare !== 'not_found' && bare !== 'unavailable');
+    assert.deepEqual([bare.profile.companyNumber, bare.profile.addressLine1, bare.profile.postcode, bare.profile.postTown], ['00000001', null, null, null]);
+  });
+
+  test('a profile with no name, or an unreadable body, is unavailable and is not cached', async () => {
+    stub(() => ok(profile({ company_name: '  ' })));
+    assert.equal(await getCompanyProfile('00000002'), 'unavailable');
+    stub(() => new Response('<html>', { status: 200 }));
+    assert.equal(await getCompanyProfile('00000002'), 'unavailable');
+    assert.equal(calls.length, 2, 'both attempts went upstream');
+  });
+
+  test('a network failure is unavailable, and answers are cached so the second call is free', async () => {
+    stub(() => { throw new DOMException('timed out', 'TimeoutError'); });
+    assert.equal(await getCompanyProfile('00000003'), 'unavailable');
+    stub(() => ok(profile()));
+    await getCompanyProfile('00000003');
+    await getCompanyProfile('00000003');
+    assert.equal(calls.length, 2);
+  });
+
+  test('a rejected key pauses live calls and logs once, for profiles and for searches', async () => {
+    const errors: string[] = [];
+    const original = console.error;
+    console.error = (...a: unknown[]) => { errors.push(a.map(String).join(' ')); };
+    try {
+      stub(() => new Response('no', { status: 401 }));
+      assert.equal(await getCompanyProfile('00000004'), 'unavailable');
+      assert.equal(await getCompanyProfile('00000005'), 'unavailable');
+      assert.equal(calls.length, 1, 'paused after the first rejection');
+      assert.equal(await searchCompaniesLive('acme', 'acme'), 'unavailable');
+      assert.equal(calls.length, 1);
+      assert.equal(errors.length, 1);
+      assert.ok(errors.every((e) => !e.includes(KEY)));
+      resetCompaniesHouseCaches();
+      stub(() => new Response('no', { status: 403 }));
+      assert.equal(await searchCompaniesLive('acme', 'acme2'), 'unavailable');
+      assert.equal(errors.length, 2);
+      resetCompaniesHouseCaches();
+      stub(() => new Response('busy', { status: 429 }));
+      assert.equal(await getCompanyProfile('00000006'), 'unavailable');
+      assert.equal(await searchCompaniesLive('acme', 'acme3'), 'unavailable');
+      assert.equal(errors.length, 2, 'a rate limit is not a rejected key');
+    } finally { console.error = original; }
+  });
+
+  test('an exhausted budget skips live profile lookups and search', async () => {
+    for (let i = 0; i < 400; i++) assert.equal(takeUpstreamSlot(), true);
+    stub(() => ok(profile()));
+    assert.equal(await getCompanyProfile('00000007'), 'unavailable');
+    assert.equal(calls.length, 0);
+  });
+
+  test('the answer caches stay bounded: the oldest entry is dropped at the limit', async () => {
+    stub((url) => (url.includes('/search/') ? ok({ items: [] }) : ok(profile())));
+    for (let i = 0; i < 501; i++) {
+      resetUpstreamBudget();
+      await getCompanyProfile(String(i).padStart(8, '0'));
+      await searchCompaniesLive(`q${i}`, `q${i}`);
+    }
+    calls = [];
+    await getCompanyProfile('00000000');
+    assert.equal(calls.length, 1, 'the first entry was evicted and is fetched again');
+    await getCompanyProfile('00000500');
+    assert.equal(calls.length, 1, 'recent entries are still cached');
+  });
+
+  test('search hits without a number or name are dropped, and optional parts default to null', () => {
+    const hits = toLiveHits({ items: [{ company_number: 'ab1', title: 'A' }, { title: 'No number' }, { company_number: 'x' }, {}] });
+    assert.deepEqual(hits, [{ companyNumber: 'AB1', companyName: 'A', status: null, companyType: null, addressSnippet: null, locality: null, postcode: null }]);
+    assert.deepEqual(toLiveHits({}), []);
   });
 });

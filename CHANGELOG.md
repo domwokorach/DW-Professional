@@ -52,6 +52,14 @@ is listed separately under "Not yet on master".
 
 ### Added
 
+- Test coverage above 90 % (2026-12-07, branch `test/coverage-90`, not yet on `master`): 1,260 tests pass (0 failed, 0 skipped) with
+  91.72 % statements and lines, 90.47 % branches and 91.02 % functions over the unchanged `.c8rc.json` scope (local run with the
+  throwaway database; the enforced gate stays 80 %). New suites cover the admin proxy (`src/proxy.ts`, previously untested), the
+  attachment field's image conversion and camera flow, the certifications carousel, the engineering dashboard and tool mappers,
+  LinkedIn token verification and signed cookies, the GitHub contributions fetcher (stale copies, rate limits, malformed shapes),
+  the Companies House cache and rejected-key pause, form validators and file signatures, the admin session page, and every store
+  when the database is missing or failing. The comments test that waited 1 s for a cold lazy import now waits 5 s.
+
 - Added a Google PageSpeed Insights panel to Live Engineering Status with separate mobile and desktop lab results for the production site.
 - Live engineering status redesigned as a compact summary plus eight tool cards (ESLint,
   TypeScript, Node.js test runner, Playwright, axe-core, CodeQL, SonarQube, Lighthouse CI).
