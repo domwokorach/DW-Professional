@@ -5,6 +5,7 @@ import { after, afterEach, before, describe, test } from 'node:test';
 import { createElement as e } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { getWeatherIcon, weatherIconUrl } from '../src/lib/weather/icon';
+import { textLinksTo } from './helpers/url';
 
 const realFetch = globalThis.fetch;
 const env = { key: process.env.OPENWEATHER };
@@ -99,7 +100,7 @@ describe('moderation email', () => {
   });
   test('links only to the sign-in-protected admin page, with no remote images, tokens or forms', () => {
     const { html, text } = render(input());
-    assert.ok(html.includes('https://www.dominicwokorach.me/admin/comments') && text.includes('https://www.dominicwokorach.me/admin/comments'));
+    assert.ok(textLinksTo(html, 'www.dominicwokorach.me', '/admin/comments') && textLinksTo(text, 'www.dominicwokorach.me', '/admin/comments'));
     assert.ok(!/<img|<form|<script|token|password/i.test(html.replace(/&lt;script&gt;.*?&lt;\/script&gt;/g, '')));
     assert.ok(html.includes('mailto:jane%40acme.com') || html.includes('mailto:jane@acme.com'));
   });

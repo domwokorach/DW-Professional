@@ -7,6 +7,7 @@ import { Workflow } from 'lucide-react';
 import type { ToolMeta } from '../src/components/engineering/tool-meta';
 import type { ToolStatus } from '../src/lib/engineering/types';
 import { setupDom } from './helpers/dom';
+import { isHttpsUrlOn } from './helpers/url';
 
 const REPO = 'https://github.com/domwokorach/DW-Professional';
 const SHA = 'a'.repeat(40);
@@ -107,7 +108,8 @@ describe('engineering cards', () => {
     dom.fireEvent.click(toggle);
     await dom.waitFor(() => assert.ok(text().includes('Only a subset of issues is found.')));
     assert.ok(text().includes('Files linted'), 'metrics beyond the headline sit in the panel');
-    assert.ok(text().includes('https://www.dominicwokorach.me'));
+    const targetTerm = [...document.querySelectorAll('dt')].find((dt) => dt.textContent === 'Target');
+    assert.ok(isHttpsUrlOn(targetTerm?.nextElementSibling?.textContent ?? '', 'www.dominicwokorach.me'), 'the audited target is shown as the exact production origin');
     assert.ok(text().includes('No evidence found'));
     assert.ok(text().includes('A note.'));
     assert.equal(text().includes('Workflow run'), false);
