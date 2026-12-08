@@ -5,13 +5,12 @@ import { projects } from '../src/data/projects';
 import { buildMarqueeColumns, latestIntersecting, marqueeConfig } from '../src/components/projects/marquee-config';
 
 describe('projects data', () => {
-  test('eleven projects in the approved order', () => {
+  test('ten projects in the approved order', () => {
     assert.deepEqual(projects.map((p) => p.title), [
       'Telecom Customer Portal',
       'PayFlow Acceptance Solution Platform',
       'Detection Monitor Platform',
-      'HR Connect Dashboard',
-      'Meridian Digital Banking',
+      'Human Resource Platform',
       'UI Digital Transformation',
       'Enterprise React Design System',
       'PayFlow Acceptance Solution',
@@ -20,7 +19,7 @@ describe('projects data', () => {
       'Catalogue Services',
     ]);
     assert.equal(new Set(projects.map((p) => p.id)).size, projects.length);
-    assert.equal(projects.length, 11);
+    assert.equal(projects.length, 10);
   });
   test('Catalogue Services links the exact live demo, with a real screenshot and only verified technologies', () => {
     const p = projects.find((x) => x.id === 'catalogue-services');

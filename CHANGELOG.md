@@ -45,6 +45,9 @@ is listed separately under "Not yet on master".
   live site. Its technology badges (Python, REST API, Playwright, GitHub Actions, Docker) were checked against the
   `domwokorach/catalogue-services` repository. The section now lists eleven projects; the count and carousel
   navigation follow the project data.
+- Projects section (2026-12-08, branch `feat/catalogue-services-project`, not yet on `master`): removed the
+  Meridian Digital Banking placeholder card and renamed the HR Connect Dashboard placeholder to Human Resource
+  Platform. The section now lists ten projects; the count and carousel indicators follow the project data.
 
 ### Removed
 
