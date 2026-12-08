@@ -4,16 +4,16 @@ const TITLES = [
   'Telecom Customer Portal',
   'PayFlow Acceptance Solution Platform',
   'Detection Monitor Platform',
-  'HR Connect Dashboard',
-  'Meridian Digital Banking',
+  'Human Resource Platform',
   'UI Digital Transformation',
   'Enterprise React Design System',
   'PayFlow Acceptance Solution',
   'Azure DevOps Dashboard',
   'British Streaming — Web App, iOS & Android',
+  'Catalogue Services',
 ];
 /** Projects that have a screenshot: one image each in the reduced-motion gallery. */
-const SCREENSHOTS = 5;
+const SCREENSHOTS = 6;
 const carousel = (page: Page) => page.getByRole('region', { name: 'Projects', exact: true });
 const dot = (page: Page, n: number) => carousel(page).getByRole('button', { name: new RegExp(`^Show project ${n} of ${TITLES.length}`) });
 const status = (page: Page) => carousel(page).locator('[aria-live]');
@@ -38,7 +38,7 @@ test.describe('project carousel', () => {
   });
 
   test('opens on a project with a screenshot and exposes all ten via pagination', async ({ page }) => {
-    await expect(heading(page)).toHaveText(TITLES[5]);
+    await expect(heading(page)).toHaveText(TITLES[4]);
     await expect(carousel(page).getByRole('button', { name: /^Show project/ })).toHaveCount(TITLES.length);
     for (let i = 0; i < TITLES.length; i++) {
       await dot(page, i + 1).click();
@@ -81,7 +81,7 @@ test.describe('project carousel', () => {
     // The marquee also pauses by design while it is off screen (useRunning), so bring it into view before asserting it runs.
     await page.locator('.mq').scrollIntoViewIfNeeded();
     await expect(page.locator('.mq')).toHaveAttribute('data-paused', 'false');
-    await expect(heading(page)).toHaveText(TITLES[5]);
+    await expect(heading(page)).toHaveText(TITLES[4]);
   });
 
   test('View details opens the dialog without moving the carousel; Escape restores focus', async ({ page }) => {
@@ -114,7 +114,7 @@ test.describe('project carousel', () => {
   });
 
   test('View Project is a real new-tab link and does not close the dialog', async ({ page }) => {
-    await select(page, TITLES.length - 1);
+    await select(page, TITLES.indexOf('Azure DevOps Dashboard') + 1);
     await openDetails(page);
     const link = page.getByRole('dialog').getByRole('link');
     await expect(link).toHaveAttribute('href', 'https://azure-devops-dashboard-chi.vercel.app/');
@@ -136,7 +136,7 @@ test.describe('project carousel', () => {
   test('reduced motion still navigates and opens details', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await carousel(page).getByRole('button', { name: 'Next project' }).click();
-    await expect(heading(page)).toHaveText(TITLES[6]);
+    await expect(heading(page)).toHaveText(TITLES[5]);
     await openDetails(page);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
