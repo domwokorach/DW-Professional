@@ -279,3 +279,109 @@ describe('summary', () => {
     assert.equal(s.state, 'unavailable');
   });
 });
+
+describe('tool fallbacks when evidence is partial', () => {
+  const noJobs = (key: WorkflowKey, r: RunLike) => ev(key, r, []);
+
+  test('no CI workflow makes every CI-backed tool unavailable with a reason', () => {
+    const t = by(buildTools(inputs({ workflows: workflows({ ci: null }) })));
+    for (const id of ['eslint', 'typescript', 'unit', 'playwright'] as const) {
+      assert.equal(t[id].state, 'unavailable', id);
+      assert.match(t[id].reason ?? '', /did not return this workflow/);
+    }
+  });
+
+  test('a run with no jobs, or without the step, says which piece GitHub did not report', () => {
+    const empty = by(buildTools(inputs({ workflows: workflows({ ci: noJobs('ci', run(1)) }) })));
+    assert.match(empty.eslint.reason ?? '', /did not report the jobs of this run/);
+    const missing = by(buildTools(inputs({ workflows: workflows({ ci: ev('ci', run(1), ciJobs({ quality: [step('Something else')] })) }) })));
+    assert.match(missing.eslint.reason ?? '', /did not report this step/);
+    assert.equal(missing.eslint.jobUrl, `${REPO}/actions/runs/1/job/11`, 'the job link is kept even when the step is missing');
+  });
+
+  test('statusFor and parsePairs tolerate missing input', () => {
+    assert.deepEqual(parsePairs(null), {});
+    assert.deepEqual(parsePairs('=x y= bare'), { y: '' });
+    const t = by(buildTools(inputs({ statuses: {} })));
+    assert.match(t.eslint.notes.join(' '), /none were published/);
+    assert.equal(metric(t.playwright, 'browsers'), 'Not published');
+    assert.equal(t.playwright.items.every((x) => x.state === 'unavailable'), true);
+  });
+
+  test('negative or non-numeric counts are not published as numbers', () => {
+    const t = by(buildTools(inputs({ statuses: { [sha('a')]: [st(CONTEXTS.eslint, 'errors=-3 warnings=abc files=')] } })));
+    assert.equal(metric(t.eslint, 'errors'), 'Not published');
+    assert.equal(metric(t.eslint, 'warnings'), 'Not published');
+    assert.equal(t.eslint.metrics.some((m) => m.key === 'files'), false);
+  });
+
+  test('Playwright failures fail the card, record the duration and list the engines', () => {
+    const t = by(buildTools(inputs({ statuses: { [sha('a')]: [st(CONTEXTS.playwright, 'total=10 passed=8 failed=2 skipped=0 secs=90 projects=firefox,webkit,api,visual-chromium')] } }))).playwright;
+    assert.equal(t.state, 'failed');
+    assert.equal(t.durationMs, 90_000);
+    assert.equal(metric(t, 'browsers'), 'Firefox, WebKit');
+    assert.equal(t.items.find((x) => x.id === 'cross')?.state, 'unavailable', 'two engines but failures: no pass is credited');
+    assert.equal(t.items.find((x) => x.id === 'visual')?.state, 'unavailable');
+    assert.equal(t.items.find((x) => x.id === 'auth')?.state, 'not_run');
+  });
+
+  test('a published project list with no browser engine says so', () => {
+    const t = by(buildTools(inputs({ statuses: { [sha('a')]: [st(CONTEXTS.playwright, 'total=3 passed=3 failed=0 skipped=0 projects=api')] } }))).playwright;
+    assert.equal(metric(t, 'browsers'), 'None');
+    assert.match(t.items.find((x) => x.id === 'cross')?.note ?? '', /Only no browser engine was executed/);
+  });
+
+  test('axe without a CI run falls back to the standalone audit, or to nothing', () => {
+    const auditOnly = by(buildTools(inputs({ workflows: workflows({ ci: null }) }))).axe;
+    assert.equal(auditOnly.environment, 'production');
+    assert.equal(auditOnly.source, 'github-actions');
+    assert.equal(auditOnly.freshness, 'unknown');
+    assert.equal(auditOnly.sha, sha('b'));
+    assert.match(auditOnly.target ?? '', /dominicwokorach\.me/);
+    const nothing = by(buildTools(inputs({ workflows: workflows({ ci: null, accessibility: null }) }))).axe;
+    assert.equal(nothing.state, 'unavailable');
+    assert.equal(nothing.source, 'none');
+    assert.equal(nothing.target, 'Production build of the commit (CI)');
+    const neverRun = by(buildTools(inputs({ workflows: workflows({ ci: null, accessibility: noJobs('accessibility', run(2, 'b')) }) }))).axe;
+    assert.equal(neverRun.state, 'failed', 'the published production audit reports two violations');
+  });
+
+  test('an audit with no workflow run yet is Not run, and its target comes from the published status', () => {
+    const wf = { ...workflows().accessibility as WorkflowEvidence, sha: null, shortSha: null };
+    const unrun = by(buildTools(inputs({ workflows: workflows({ accessibility: wf }) }))).axe;
+    assert.equal(unrun.items.find((x) => x.id === 'audit')?.state, 'not_run');
+    const noTarget = { ...workflows().accessibility as WorkflowEvidence, target: null };
+    const fromStatus = by(buildTools(inputs({ workflows: workflows({ accessibility: noTarget }) }))).axe;
+    assert.match(fromStatus.items.find((x) => x.id === 'audit')?.label ?? '', /https:\/\/www\.dominicwokorach\.me/);
+    const unpublished = by(buildTools(inputs({ statuses: { [sha('a')]: [] } }))).axe;
+    assert.match(unpublished.items.find((x) => x.id === 'audit')?.note ?? '', /not published|not tied/i);
+    assert.match(unpublished.items.find((x) => x.id === 'ci')?.note ?? '', /not published/);
+  });
+
+  test('CodeQL names its languages, and a missing run or sha is explained', () => {
+    const named = by(buildTools(inputs({ workflows: workflows({ codeql: ev('codeql', run(4), [job(41, 'Analyze (javascript-typescript, python)', [])]) }) }))).codeql;
+    assert.equal(metric(named, 'languages'), 'javascript-typescript, python');
+    const bare = by(buildTools(inputs({ workflows: workflows({ codeql: ev('codeql', run(4), [job(41, 'Analyze', [])]) }) }))).codeql;
+    assert.equal(metric(bare, 'languages'), 'Not published');
+    const noSha = by(buildTools(inputs({ workflows: workflows({ codeql: noJobs('codeql', run(4)) }) }))).codeql;
+    assert.ok(noSha.reportUrl);
+    const lost = { ...workflows().codeql as WorkflowEvidence, sha: null };
+    assert.equal(by(buildTools(inputs({ workflows: workflows({ codeql: lost }) }))).codeql.state, 'not_run');
+    const unreadable = by(buildTools(inputs({ codeScanning: { outcome: 'unavailable', url: 'https://x.example/scan' } }))).codeql;
+    assert.match(unreadable.notes.join(' '), /code scanning results could not be read/);
+    assert.equal(unreadable.reportUrl, 'https://x.example/scan');
+    const reasoned = by(buildTools(inputs({ codeScanning: { outcome: 'unavailable', reason: 'token lacks scope', url: 'u' } }))).codeql;
+    assert.match(reasoned.notes.join(' '), /token lacks scope/);
+    const defaulted = by(buildTools(inputs({ codeScanning: { outcome: 'ok', url: 'u' } }))).codeql;
+    assert.equal(metric(defaulted, 'open'), '0');
+    assert.equal(by(buildTools(inputs({ codeScanning: null }))).codeql.reportUrl, `${REPO}/security/code-scanning`);
+  });
+
+  test('the roll-up names blocked and pending, and is partial when nothing else applies', () => {
+    const tool = (state: ToolStatus['state']): ToolStatus => ({ ...by(buildTools(inputs())).eslint, state });
+    assert.equal(summariseTools([tool('blocked'), tool('passed')]).label, 'Blocked');
+    assert.equal(summariseTools([tool('pending'), tool('passed')]).label, 'Pending');
+    assert.equal(summariseTools([tool('not_run'), tool('passed')]).label, 'Partially verified');
+    assert.equal(summariseTools([]).state, 'unavailable');
+  });
+});

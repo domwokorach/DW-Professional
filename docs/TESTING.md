@@ -72,14 +72,16 @@ CI does the same against a `postgres:16` service container that exists only for 
 
 **Enforced thresholds:** 80 % statements, branches, functions and lines. The 100 % goal is a future target and is not met.
 
-**Latest local result** (2026-12-01, `25f32b8`, throwaway database on :5440, 615 tests passed, 0 skipped; `reports/coverage/coverage-summary.json`):
+**Latest local result** (2026-12-07, branch `test/coverage-90` on top of `7c83518` with uncommitted tests, throwaway database on :5440, 1,260 tests passed, 0 failed, 0 skipped; `reports/coverage/coverage-summary.json`):
 
 | Metric | Covered / total | Result |
 |---|---|---|
-| Statements | 17,874 / 22,056 | 81.03 % |
-| Branches | 5,126 / 6,015 | 85.22 % |
-| Functions | 797 / 946 | 84.24 % |
-| Lines | 17,874 / 22,056 | 81.03 % |
+| Statements | 21,637 / 23,589 | 91.72 % |
+| Branches | 7,082 / 7,828 | 90.47 % |
+| Functions | 984 / 1,081 | 91.02 % |
+| Lines | 21,637 / 23,589 | 91.72 % |
+
+All four are above 90 % in the same scope as before; nothing was excluded and no threshold was changed to get there. The branch margin is about 37 branches, so a small change that adds untested branches can take it back below 90 %. This is a local result, not a CI or `master` result, and the enforced gate is still 80 %. `src/types/index.ts` and `src/lib/weather/types.ts` hold only type declarations but still count as uncovered lines (about 143 lines, 0.6 %). The previous record (2026-12-01, `25f32b8`, 615 tests) was 81.03 % statements and lines, 85.22 % branches and 84.24 % functions.
 
 Without `TEST_DATABASE_URL` the integration suites are skipped and coverage is lower, so `test:coverage` needs the database. A 100 % pass rate is not 100 % coverage. Jenkins reports a different scope (only files loaded by its run: 83.08 % lines for build #24), so those figures must not be compared with these.
 

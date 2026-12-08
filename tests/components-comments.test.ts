@@ -39,7 +39,8 @@ describe('CommentsBoard', () => {
   test('shows approved comments, and says so when there are none or the feed fails', async () => {
     let f = api();
     mount();
-    await dom.waitFor(() => assert.ok(text().includes('Ada Lovelace') && text().includes('Wonderful to work with.')));
+    // The first mount in the file pays for the lazy company field's cold import, which can outlast the 1 s default.
+    await dom.waitFor(() => assert.ok(text().includes('Ada Lovelace') && text().includes('Wonderful to work with.')), { timeout: 5000 });
     f.restore(); dom.cleanup();
     f = api(undefined, { comments: [] });
     mount();
@@ -257,5 +258,76 @@ describe('CommentsCarousel', () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 10));
     // No crash; body text just shows nothing specific
     assert.ok(typeof text() === 'string');
+  });
+
+  const active = () => document.querySelector('.cm-slide.is-active .cm-text')?.textContent;
+  const three = () => mount([item('c1', 'Alpha comment.'), item('c2', 'Beta comment.'), item('c3', 'Gamma comment.')]);
+  // jsdom has no PointerEvent, so build the event by hand with the properties React reads.
+  const pointer = (type: string, init: { pointerType: string; clientX?: number; clientY?: number }, target: Element = document.querySelector('.cm-viewport')!) => {
+    const ev = new window.MouseEvent(type, { bubbles: type !== 'pointerenter' && type !== 'pointerleave', clientX: init.clientX ?? 0, clientY: init.clientY ?? 0 });
+    Object.defineProperty(ev, 'pointerType', { value: init.pointerType });
+    dom.fireEvent(target, ev);
+  };
+  const touch = (type: 'pointerDown' | 'pointerUp' | 'pointerCancel', x: number, y = 0, pointerType = 'touch') =>
+    pointer(type.toLowerCase(), { pointerType, clientX: x, clientY: y });
+
+  test('a horizontal touch swipe changes the comment, a short or vertical one does not, and a mouse never swipes', async () => {
+    three();
+    await dom.waitFor(() => assert.equal(active(), 'Alpha comment.'));
+    touch('pointerDown', 200); touch('pointerUp', 100);
+    await dom.waitFor(() => assert.equal(active(), 'Beta comment.'));
+    touch('pointerDown', 100); touch('pointerUp', 220);
+    await dom.waitFor(() => assert.equal(active(), 'Alpha comment.'));
+    touch('pointerDown', 100); touch('pointerUp', 120);
+    assert.equal(active(), 'Alpha comment.', 'under the minimum distance');
+    touch('pointerDown', 100, 0); touch('pointerUp', 20, 200);
+    assert.equal(active(), 'Alpha comment.', 'mostly vertical movement is left to page scrolling');
+    touch('pointerDown', 200); touch('pointerCancel', 50);
+    assert.equal(active(), 'Alpha comment.', 'a cancelled gesture is ignored');
+    touch('pointerDown', 200, 0, 'mouse'); touch('pointerUp', 50, 0, 'mouse');
+    assert.equal(active(), 'Alpha comment.', 'a mouse keeps normal text selection');
+  });
+
+  test('End and Home jump to the last and first comment, and the arrows wrap around', async () => {
+    three();
+    const viewport = document.querySelector('.cm-viewport')!;
+    dom.fireEvent.keyDown(viewport, { key: 'End' });
+    await dom.waitFor(() => assert.equal(active(), 'Gamma comment.'));
+    dom.fireEvent.keyDown(viewport, { key: 'ArrowRight' });
+    await dom.waitFor(() => assert.equal(active(), 'Alpha comment.'), { timeout: 2000 });
+    dom.fireEvent.keyDown(viewport, { key: 'ArrowLeft' });
+    await dom.waitFor(() => assert.equal(active(), 'Gamma comment.'));
+    dom.fireEvent.keyDown(viewport, { key: 'Home' });
+    await dom.waitFor(() => assert.equal(active(), 'Alpha comment.'));
+    dom.fireEvent.keyDown(viewport, { key: 'a' });
+    assert.equal(active(), 'Alpha comment.');
+  });
+
+  test('the mouse over a comment holds autoplay without changing the visitor\'s own Pause setting; a touch pointer does not', async () => {
+    const view = three();
+    const viewport = document.querySelector('.cm-viewport')!;
+    const live = () => viewport.getAttribute('aria-live');
+    await dom.waitFor(() => assert.equal(live(), 'off'), { timeout: 2000 });
+    pointer('pointerover', { pointerType: 'mouse' });
+    await dom.waitFor(() => assert.equal(live(), 'polite'));
+    assert.ok(view.getByRole('button', { name: /pause autoplay/i }), 'the visitor\'s setting is unchanged');
+    pointer('pointerout', { pointerType: 'mouse' });
+    await dom.waitFor(() => assert.equal(live(), 'off'));
+    pointer('pointerover', { pointerType: 'touch' });
+    assert.equal(live(), 'off');
+    pointer('pointerout', { pointerType: 'touch' });
+    dom.fireEvent.blur(viewport);
+    dom.fireEvent.focus(viewport);
+  });
+
+  test('a comment can be hearted and un-hearted, and the choice survives sliding away and back', async () => {
+    const view = three();
+    const like = () => view.getAllByRole('button', { name: 'Like comment', hidden: true })[0];
+    const unlike = () => view.getAllByRole('button', { name: 'Unlike comment', hidden: true })[0];
+    assert.match(like().getAttribute('aria-label') ?? '', /^Like comment/);
+    dom.fireEvent.click(like());
+    await dom.waitFor(() => assert.ok(unlike()));
+    dom.fireEvent.click(unlike());
+    await dom.waitFor(() => assert.match(like().getAttribute('aria-label') ?? '', /^Like comment/));
   });
 });

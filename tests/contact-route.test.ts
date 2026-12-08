@@ -73,6 +73,21 @@ describe('contact route', () => {
     delete process.env.CONTACT_TO_EMAIL;
     assert.equal((await send()).status, 503);
   });
+  test('a company picked from the suggestions is accepted, and an unknown number never blocks the enquiry', async () => {
+    const res = await send({ ...valid, company: 'Acme Ltd', companyNumber: '00445790' });
+    assert.equal(res.status, 200);
+    assert.equal(outbox.length, 1);
+    assert.equal((await send({ ...valid, company: '', companyNumber: '00445790' })).status, 200, 'a number with no company name is ignored');
+    assert.equal((await send({ ...valid, company: 'Acme', companyNumber: 'not a number' })).status, 200);
+  });
+  test('the form\'s own submission id keys the email, and a malformed one is replaced', async () => {
+    const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    await send({ ...valid, submissionId: id });
+    assert.equal(outbox[0].options.idempotencyKey, `contact-${id}`);
+    await send({ ...valid, submissionId: 'not-a-uuid' });
+    assert.match(outbox[1].options.idempotencyKey, /^contact-[0-9a-f-]{36}$/);
+    assert.notEqual(outbox[1].options.idempotencyKey, 'contact-not-a-uuid');
+  });
   test('more than five requests from one address in ten minutes are rate limited', async () => {
     const headers = { 'x-forwarded-for': '198.18.0.1' };
     for (let i = 0; i < 5; i++) assert.equal((await send(valid, undefined, headers)).status, 200);

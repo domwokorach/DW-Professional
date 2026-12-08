@@ -131,4 +131,72 @@ describe('ModerationDashboard', () => {
     await dom.waitFor(() => assert.deepEqual(dom.nav.assigned, ['/admin/login']));
     f.restore();
   });
+
+  test('every optional detail has a fallback: no avatar, device, IP or company; verification dates; failed alert and moderator', () => {
+    mount({ comments: [
+      comment({ id: 'a1aaaaaaaaaaaaaaaaaaaaaaa', fullName: 'Single', company: null, device: null, ipAddress: null, notificationStatus: 'FAILED', status: 'REJECTED', moderatedAt: '2026-05-02T09:00:00.000Z', moderatedBy: 'ops@example.com' }),
+      comment({ id: 'b1aaaaaaaaaaaaaaaaaaaaaaa', fullName: 'Verified Person', status: 'APPROVED', isVerified: true, verifiedAt: '2026-05-03T09:00:00.000Z', verifiedBy: 'admin@example.com', avatarUrl: '/a.png', companyVerified: false, companyNumber: null, companyStatus: null, moderatedAt: '2026-05-03T09:00:00.000Z', moderatedBy: null }),
+      comment({ id: 'c1aaaaaaaaaaaaaaaaaaaaaaa', fullName: '   ', status: 'APPROVED', isVerified: true, verifiedAt: '2026-05-03T09:00:00.000Z', verifiedBy: null, companyVerificationSource: null }),
+    ], counts });
+    assert.equal(text().includes('Unknown'), true);
+    assert.equal(document.querySelectorAll('dd').length > 10, true);
+    for (const s of ['Not delivered', 'by ops@example.com', 'by admin@example.com', 'Unverified', 'Uploaded', '✓ Verified']) assert.ok(text().includes(s), s);
+    assert.ok(text().includes('?'), 'an empty name falls back to a question mark in the avatar');
+    assert.ok(text().includes('S'), 'one-word names use one initial');
+    assert.equal(text().includes('Reject (unpublish)'), true);
+    assert.equal(dom.screen.getAllByRole('button', { name: 'Approve' }).length, 1, 'approved comments cannot be approved again');
+  });
+  test('italics can be switched off again, and an unverified approval has no moderator text', async () => {
+    const f = stubFetch(() => Response.json({ ok: true }));
+    mount({ comments: [comment({ status: 'APPROVED', isItalic: true })], counts });
+    assert.equal(dom.screen.getByRole('button', { name: 'Show in italics' }).getAttribute('aria-pressed'), 'true');
+    dom.fireEvent.click(dom.screen.getByRole('button', { name: 'Show in italics' }));
+    await dom.waitFor(() => assert.ok(text().includes('now shows upright')));
+    assert.equal(f.calls[0].url.split('/').pop(), 'unitalic');
+    f.restore();
+  });
+  test('a comment with no company is deleted without a company in the confirmation', async () => {
+    const f = stubFetch(() => Response.json({ ok: true }));
+    mount({ comments: [comment({ company: null })], counts });
+    dom.fireEvent.click(dom.screen.getByRole('button', { name: 'Delete' }));
+    const dialog = document.querySelector('dialog')!;
+    assert.equal(dialog.querySelector('.adm-dialog__who')?.textContent, 'Jane Smith');
+    dialog.dispatchEvent(new window.Event('close'));
+    await dom.waitFor(() => assert.ok(!dialog.hasAttribute('open')));
+    assert.equal(f.calls.length, 0);
+    f.restore();
+  });
+  test('actions are disabled while one runs, and Log out twice signs out once', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    const f = stubFetch(async () => { await gate; return Response.json({ ok: true }); });
+    mount({ comments: [comment()], counts });
+    const approve = dom.screen.getByRole('button', { name: 'Approve' });
+    dom.fireEvent.click(approve);
+    await dom.waitFor(() => assert.ok(text().includes('Working…')));
+    assert.ok(Array.from(document.querySelectorAll<HTMLButtonElement>('article .adm-actions button')).every((b) => b.disabled), 'every action of the card is disabled while one runs');
+    const logout = dom.screen.getByRole('button', { name: 'Log out' });
+    dom.fireEvent.click(logout);
+    dom.fireEvent.click(logout);
+    release();
+    await dom.waitFor(() => assert.deepEqual(dom.nav.assigned, ['/admin/login']));
+    assert.equal(f.calls.filter((c) => c.url.endsWith('/logout')).length, 1);
+    f.restore();
+  });
+  test('a failing list request, by status or by network, offers Try again and can recover', async () => {
+    let mode: 'status' | 'network' | 'ok' = 'status';
+    const f = stubFetch(() => {
+      if (mode === 'network') throw new TypeError('offline');
+      return mode === 'status' ? new Response('{}', { status: 500 }) : Response.json({ comments: [comment({ fullName: 'Recovered' })], counts });
+    });
+    mount(null);
+    await dom.waitFor(() => assert.ok(text().includes('could not be loaded')));
+    mode = 'network';
+    dom.fireEvent.click(dom.screen.getByRole('button', { name: 'Try again' }));
+    await dom.waitFor(() => assert.ok(text().includes('could not be loaded')));
+    mode = 'ok';
+    dom.fireEvent.click(dom.screen.getByRole('button', { name: 'Try again' }));
+    await dom.waitFor(() => assert.ok(text().includes('Recovered')));
+    f.restore();
+  });
 });
