@@ -17,7 +17,7 @@ const SUITES = {
   component: ['certifications-carousel', 'scroll-reveal', 'components-admin', 'components-moderation', 'components-access-table', 'components-resume-table', 'components-contact', 'components-company-field', 'components-comments', 'components-portfolio-access', 'components-engineering', 'components-engineering-tools', 'components-github', 'components-resume', 'components-layout', 'components-projects', 'components-experience', 'components-widgets', 'avatar-hooks', 'components-developer-id', 'components-hero', 'components-sections', 'components-learning-extended', 'components-animations-extended', 'pages-coverage', 'components-misc-coverage', 'performance-deferral', 'components-engineering-cards', 'components-attachment-field'],
 };
 
-SUITES.unit.push('pagespeed');
+SUITES.unit.push('pagespeed', 'helpers-url');
 SUITES.integration.push('pagespeed-route');
 
 const [suite = 'all', ...flags] = process.argv.slice(2);
