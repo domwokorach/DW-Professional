@@ -30,7 +30,17 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Verify registry signatures and provenance
-        run: npm audit signatures
+        # The registry occasionally answers an attestation request with a plain-text body, which npm reports as
+        # FETCH_ERROR. Only that transient error is retried (three attempts); a signature or provenance failure,
+        # or any other error, fails the job immediately and verification is never skipped.
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if npm audit signatures 2>&1 | tee audit-signatures.log; then exit 0; fi
+            if ! grep -q 'FETCH_ERROR' audit-signatures.log || [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Registry fetch error on attempt ${attempt}; retrying in $((attempt * 15))s"
+            sleep $((attempt * 15))
+          done
       - name: Block on high or critical production vulnerabilities
         # Tightened from "critical" once the tree reported 0 vulnerabilities (verified 2026-11-28). A new high/critical
         # advisory fails this job; fix it with a normal update, never `npm audit fix --force`.
