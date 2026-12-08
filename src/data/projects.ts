@@ -146,4 +146,25 @@ export const projects: Project[] = [
     linkLabel: 'View Project',
     image: { src: '/projects/british-streaming.webp', width: 1200, height: 750 },
   },
+  {
+    id: 'catalogue-services',
+    hideLabel: true,
+    title: 'Catalogue Services',
+    headline: 'A Python backend microservice for catalogue management, product and offer retrieval, and refunds.',
+    description: [
+      'A Python backend microservice demonstrating catalogue management, product and offer eligibility, charge calculation, available catalogue retrieval and refunds. It exposes a versioned REST API with no third-party runtime dependencies, backed by automated unit, integration, browser and accessibility tests, a GitHub Actions CI/CD pipeline and deployment to Vercel. The live demo is an API explorer that runs each operation against the deployed service using fictional data.',
+    ],
+    features: [
+      'Evaluate a basket for customer eligibility and product compatibility.',
+      'Price a basket, discover available products and calculate refunds.',
+      'Unit, HTTP integration and Playwright end-to-end tests with a 90% coverage gate.',
+      'GitHub Actions pipeline with Docker image checks and post-deployment smoke tests.',
+    ],
+    category: 'Python & Backend Engineering',
+    focus: ['Backend', 'API Development', 'CI/CD'],
+    tech: ['Python', 'REST API', 'Playwright', 'GitHub Actions', 'Docker'],
+    url: 'https://catalogue-services.vercel.app/',
+    linkLabel: 'Live Demo',
+    image: { src: '/projects/catalogue-services.webp', width: 1200, height: 750 },
+  },
 ];

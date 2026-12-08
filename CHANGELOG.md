@@ -40,6 +40,11 @@ is listed separately under "Not yet on master".
   Transformation, Enterprise React Design System and PayFlow Acceptance Solution,
   each with a screenshot of its live site. The section now lists ten projects, and
   the subheading count is derived from the project data.
+- Projects section (2026-12-08, branch `test/coverage-90`, not yet on `master`): added Catalogue Services
+  (Python & Backend Engineering, live demo at <https://catalogue-services.vercel.app/>) with a screenshot of the
+  live site. Its technology badges (Python, REST API, Playwright, GitHub Actions, Docker) were checked against the
+  `domwokorach/catalogue-services` repository. The section now lists eleven projects; the count and carousel
+  navigation follow the project data.
 
 ### Removed
 

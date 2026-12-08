@@ -5,7 +5,7 @@ import { projects } from '../src/data/projects';
 import { buildMarqueeColumns, latestIntersecting, marqueeConfig } from '../src/components/projects/marquee-config';
 
 describe('projects data', () => {
-  test('ten projects in the approved order', () => {
+  test('eleven projects in the approved order', () => {
     assert.deepEqual(projects.map((p) => p.title), [
       'Telecom Customer Portal',
       'PayFlow Acceptance Solution Platform',
@@ -17,9 +17,19 @@ describe('projects data', () => {
       'PayFlow Acceptance Solution',
       'Azure DevOps Dashboard',
       'British Streaming — Web App, iOS & Android',
+      'Catalogue Services',
     ]);
     assert.equal(new Set(projects.map((p) => p.id)).size, projects.length);
-    assert.equal(projects.length, 10);
+    assert.equal(projects.length, 11);
+  });
+  test('Catalogue Services links the exact live demo, with a real screenshot and only verified technologies', () => {
+    const p = projects.find((x) => x.id === 'catalogue-services');
+    assert.ok(p);
+    assert.equal(p.url, 'https://catalogue-services.vercel.app/');
+    assert.equal(p.category, 'Python & Backend Engineering');
+    assert.equal(p.linkLabel, 'Live Demo');
+    assert.deepEqual(p.tech, ['Python', 'REST API', 'Playwright', 'GitHub Actions', 'Docker']);
+    assert.ok(p.image && existsSync(`public${p.image.src}`));
   });
 });
 

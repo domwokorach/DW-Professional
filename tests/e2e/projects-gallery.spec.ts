@@ -11,9 +11,10 @@ const TITLES = [
   'PayFlow Acceptance Solution',
   'Azure DevOps Dashboard',
   'British Streaming — Web App, iOS & Android',
+  'Catalogue Services',
 ];
 /** Projects that have a screenshot: one image each in the reduced-motion gallery. */
-const SCREENSHOTS = 5;
+const SCREENSHOTS = 6;
 const carousel = (page: Page) => page.getByRole('region', { name: 'Projects', exact: true });
 const dot = (page: Page, n: number) => carousel(page).getByRole('button', { name: new RegExp(`^Show project ${n} of ${TITLES.length}`) });
 const status = (page: Page) => carousel(page).locator('[aria-live]');
@@ -114,7 +115,7 @@ test.describe('project carousel', () => {
   });
 
   test('View Project is a real new-tab link and does not close the dialog', async ({ page }) => {
-    await select(page, TITLES.length - 1);
+    await select(page, TITLES.indexOf('Azure DevOps Dashboard') + 1);
     await openDetails(page);
     const link = page.getByRole('dialog').getByRole('link');
     await expect(link).toHaveAttribute('href', 'https://azure-devops-dashboard-chi.vercel.app/');
