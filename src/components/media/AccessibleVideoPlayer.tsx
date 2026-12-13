@@ -52,6 +52,7 @@ export default function AccessibleVideoPlayer({ title, sources, poster, width, h
           poster={poster}
           preload="none"
           playsInline
+          data-meaningful-audio={audible ? '' : undefined}
           aria-label={title}
           aria-describedby={describedBy}
           width={width}

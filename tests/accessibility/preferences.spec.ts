@@ -62,6 +62,9 @@ for (const [name, prefs] of [
     await seed(page, prefs);
     await page.goto('/accessibility');
     await page.waitForLoadState('load');
+    // The cookie banner mounts after a short delay and then fades in over 0.5 s. Axe must not sample it mid-fade
+    // (blended colours give a false contrast failure), so wait for it to be shown and for every animation to finish.
+    await page.locator('.cookie-consent.is-shown').waitFor({ timeout: 5000 }).catch(() => undefined);
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
     const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     expect(violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s) — ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
@@ -83,4 +86,19 @@ test('forced colours: the panel button stays visible', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await page.goto('/accessibility');
   await expect(page.getByRole('button', { name: 'Accessibility', exact: true })).toBeVisible();
+});
+
+test('the "More settings below" cue shows only while content remains, and the last setting is reachable', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto('/accessibility');
+  await openPanel(page);
+  const cue = page.locator('.a11y-dialog__more');
+  await expect(cue).toBeVisible();
+  const body = page.locator('.a11y-dialog__body');
+  await body.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await expect(cue).toBeHidden();
+  const last = page.getByLabel('Read-aloud controls');
+  await expect(last).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
 });

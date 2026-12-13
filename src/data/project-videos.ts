@@ -11,6 +11,9 @@ export interface VideoCaptionTrack { src: string; srclang: string; label: string
 export interface ProjectVideo {
   id: string;
   title: string;
+  /** Optional section heading and one-line introduction shown above the player. */
+  heading?: string;
+  intro?: string;
   cloudinary: CloudinaryVideoRef;
   width: number;
   height: number;
@@ -26,41 +29,42 @@ export interface ProjectVideo {
   transcript: TranscriptEntry[];
 }
 
-export const londonWalking: ProjectVideo = {
-  id: 'london-walking',
-  title: 'A walk to work in London',
-  cloudinary: { publicId: 'london-walking_jer4pf', version: 1791742538 },
+export const accessibilityDemo: ProjectVideo = {
+  id: 'lbg-accessibility-demo',
+  title: 'BSL translation software at Lloyds Bank',
+  heading: 'Accessibility Demonstration',
+  intro: 'Explore the accessibility improvements and reusable design-system components demonstrated in this project.',
+  // q_auto,f_auto is refused for this asset (401, verified 2026-12-13), so the exact original URL is the only source.
+  cloudinary: { publicId: 'lbg-dw_1_zmh5gs', version: 1791742187, optimised: false },
   width: 1280,
   height: 676,
-  durationSeconds: 52.24,
-  poster: { src: '/media/london-walking-poster.jpg' },
-  audible: false,
+  durationSeconds: 49.88,
+  poster: { src: '/media/lbg-dw-poster.jpg' },
+  audible: true,
+  // The English captions are burned into the picture (open captions), so there is no separate WebVTT track: a second
+  // track would show every line twice. See ACCESSIBILITY.md section 16 for the decision and its limits.
   captions: [],
   summary:
-    'A 52-second silent film of a walk to work through London: a man in a suit crosses the city on foot and by the river, enters an office, and hands type on a laptop, before a closing montage of the city at dusk. There is no speech, music or sound. It does not show screens or interfaces.',
+    'A 50-second film about accessibility at Lloyds Bank. A presenter signing in British Sign Language (BSL) explains Signly, software that pops up BSL translations when a visitor hovers over website text, then talks to a colleague about it. English captions are part of the picture. The frames reviewed show no code and no design-system components.',
   transcript: [
-    { at: 0, text: 'Daylight on a glass-sided footbridge. Pedestrians walk towards a domed building in the distance.' },
-    { at: 1, text: 'Looking up between two modern glass office buildings towards the Shard. A crowd walks along the street below.' },
-    { at: 7, text: 'Close-up from behind of a man in a navy suit, his head turned as he looks out into a pale sky.' },
-    { at: 10, text: 'Low to the ground, feet and legs of commuters stride quickly across a grey walkway, in trainers and brown leather shoes.' },
-    { at: 14, text: 'Under an old brick railway arch, a street musician sits playing an acoustic guitar. The man in the suit, in a white shirt and dark tie and carrying a black bag, walks past him towards the camera.' },
-    { at: 23, text: 'Out of focus, the man walks along a riverside path beneath a bridge.' },
-    { at: 25, text: 'On the river, a small green and white boat speeds towards the camera, throwing up white wash.' },
-    { at: 29, text: 'The man, now in a blue suit and earphones, walks along a riverside path towards the camera. Other commuters pass behind him.' },
-    { at: 33, text: 'From behind, he walks up to a building with dark glass doors. The screen cuts to black.' },
-    { at: 37, text: 'Inside a bright office, the man, now in a white shirt with a lanyard, walks past a grey-haired man working at a desk.' },
-    { at: 39, text: 'Close-up, with a shallow focus, of fingers typing on a laptop keyboard.' },
-    { at: 44, text: 'A small orange helicopter flies across a pale grey sky.' },
-    { at: 46, text: 'Night. A red double-decker bus with lit windows passes. Its orange advert begins with the words “You can”, and the rest is out of frame.' },
-    { at: 47, text: 'A lamp-lit stone arcade, with a few people walking in the distance.' },
-    { at: 48, text: 'A crowd crosses a busy city street at night.' },
-    { at: 49, text: 'Tower Bridge and the Shard, seen past a dark sculpture of a figure.' },
-    { at: 50, text: 'Looking up at an ornate Gothic stone tower, a lamp post and bare tree branches against a pale sky.' },
-    { at: 51, text: 'The silhouette of the Big Ben clock tower against a bright orange sunset. The video ends.' },
+    { at: 0, text: 'A bright open-plan office with rows of desks and monitors. A woman with dark curly hair, in a blue blouse, signs in British Sign Language straight to the camera. English captions are burned into the bottom of the picture throughout.' },
+    { at: 2, text: 'Caption: “All businesses are obliged to follow the Equality Act”' },
+    { at: 4, text: 'Caption: “but some want to go beyond to make their website fully accessible.”' },
+    { at: 8, text: 'Caption: “How can they do this?” She raises her eyebrows and signs the question.' },
+    { at: 10, text: 'Caption: “Well, Signly have created new software that enables BSL translations to pop up when you hover over website text.”' },
+    { at: 18, text: 'Caption: “I’m here at Lloyds Bank who are the first company to use the software.”' },
+    { at: 24, text: 'Caption: “I’m going to meet Lloyds’ employees to find out more!” She turns and walks away across the office.' },
+    { at: 26, text: 'Close-up of a computer screen showing the Lloyds Bank website, which has a green header and the Lloyds Bank logo. A mouse pointer opens the “Products and services” menu, which lists Current accounts, Credit cards, Savings accounts, Loans, Car finance, Insurance and more, with an “Our products” panel beside it. There are no captions.' },
+    { at: 32, text: 'A seated conversation in a meeting area. A man in a light-coloured shirt and tie sits in an orange armchair and the woman in blue sits on a blue sofa. A laptop between them shows the Lloyds Bank website with a small video of a BSL signer on the page. They sign to each other.' },
+    { at: 34, text: 'Caption: “which is brilliant.”' },
+    { at: 36, text: 'The woman signs a question. Caption: “Can you download the software onto tablets and phones?”' },
+    { at: 38, text: 'The camera moves to the man, who signs his answer. Caption: “Not at the moment.”' },
+    { at: 40, text: 'Caption: “The software only works on desktops but an expansion to smartphones and tablets is a possibility in the near future.”' },
+    { at: 44, text: 'Caption: “It is important for Deaf customers to give feedback that we can develop it in the near future, hopefully!” The video ends shortly after.' },
   ],
 };
 
 /** Which video belongs to which approved role, keyed like `previewForRole` (`${organisation or employer}|${title}`). */
 export const videoForRole: Record<string, ProjectVideo> = {
-  'Lloyds Banking Group|Frontend Developer': londonWalking,
+  'Lloyds Banking Group|Frontend Developer': accessibilityDemo,
 };

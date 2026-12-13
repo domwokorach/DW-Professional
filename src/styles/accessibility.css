@@ -17,7 +17,7 @@
 .a11y-dialog__inner{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
 .a11y-dialog__head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex:none;padding:calc(14px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 12px 20px;background:var(--cream2);border-bottom:1px solid var(--line)}
 .a11y-dialog__scroll{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
-.a11y-dialog__body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;scroll-padding-block:16px;padding:4px calc(20px + env(safe-area-inset-right)) 28px 20px}
+.a11y-dialog__body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;scroll-padding-block:16px 56px;padding:4px calc(20px + env(safe-area-inset-right)) 28px 20px}
 .a11y-dialog__more{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 6px;text-align:center;font-size:13px;font-weight:700;color:var(--ink);pointer-events:none;background:linear-gradient(to bottom,transparent,var(--cream2) 70%)}
 .a11y-dialog__more::before{content:"\2193\00a0"}
 .a11y-dialog h2{margin:0;font-size:22px}

@@ -81,6 +81,8 @@ export default defineConfig({
 
     // Viewport matrix (375px to 2560px); Chromium is enough because the checks are layout, not engine behaviour.
     { name: 'responsive', testMatch: /responsive\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'responsive-firefox', testMatch: /responsive\.spec\.ts/, use: { ...devices['Desktop Firefox'] } },
+    { name: 'responsive-webkit', testMatch: /responsive\.spec\.ts/, use: { ...devices['Desktop Safari'] } },
     // Screenshot baselines, per engine so each browser compares with its own rendering.
     { name: 'visual-chromium', testMatch: /visual\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
     { name: 'visual-firefox', testMatch: /visual\.spec\.ts/, use: { ...devices['Desktop Firefox'] } },

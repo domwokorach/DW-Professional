@@ -54,3 +54,14 @@ html[data-reveal="armed"] .tl,html[data-reveal="ready"] .tl{--tl-p:0}
   /* single column: every card slides in from the right (shorter travel on phones) */
   .tl [data-reveal="right"]{--rv-x:var(--reveal-x)}
 }
+/* Text size 150% and 200% zooms the body, which halves the width the layout sees while the media queries still read the real viewport.
+   Use the single-column timeline at those sizes so cards (and the video inside them) keep a readable width (SC 1.4.4, 1.4.10). */
+html[data-a11y-text="150"] .tl,html[data-a11y-text="200"] .tl{--tl-gap:20px}
+html[data-a11y-text="150"] .tl:before,html[data-a11y-text="150"] .tl:after,html[data-a11y-text="200"] .tl:before,html[data-a11y-text="200"] .tl:after{left:7px;margin-left:-1px}
+html[data-a11y-text="150"] .tl-item,html[data-a11y-text="200"] .tl-item{grid-template-columns:14px minmax(0,1fr);column-gap:var(--tl-gap)}
+html[data-a11y-text="150"] .tl-mark,html[data-a11y-text="200"] .tl-mark{grid-column:1}
+html[data-a11y-text="150"] .tl-item>.exp-role,html[data-a11y-text="150"] .tl-item>.exp-employer,html[data-a11y-text="150"] .tl-item:nth-child(even)>.exp-role,html[data-a11y-text="150"] .tl-item:nth-child(even)>.exp-employer,html[data-a11y-text="200"] .tl-item>.exp-role,html[data-a11y-text="200"] .tl-item>.exp-employer,html[data-a11y-text="200"] .tl-item:nth-child(even)>.exp-role,html[data-a11y-text="200"] .tl-item:nth-child(even)>.exp-employer{grid-column:2;padding:18px}
+html[data-a11y-text="150"] .tl-mark:before,html[data-a11y-text="150"] .tl-item:nth-child(even) .tl-mark:before,html[data-a11y-text="200"] .tl-mark:before,html[data-a11y-text="200"] .tl-item:nth-child(even) .tl-mark:before{left:100%;right:auto;margin:0 0 0 2px;width:calc(var(--tl-gap) - 4px)}
+html[data-a11y-text="150"] .tl [data-reveal="right"],html[data-a11y-text="200"] .tl [data-reveal="right"]{--rv-x:var(--reveal-x)
+html[data-a11y-text="150"] .tl .exp-role--nested,html[data-a11y-text="200"] .tl .exp-role--nested{padding-left:8px}
+html[data-a11y-text="150"] .tl-item>.exp-role,html[data-a11y-text="150"] .tl-item>.exp-employer,html[data-a11y-text="200"] .tl-item>.exp-role,html[data-a11y-text="200"] .tl-item>.exp-employer{padding:14px}

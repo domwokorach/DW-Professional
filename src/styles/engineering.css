@@ -276,7 +276,7 @@
 @media(prefers-reduced-motion:reduce){.eng-stat,.eng-ring,.eng-tab,.eng-seg__btn,.eng-group__chev,.eng-refresh{transition:none}}
 
 /* Reporting source line and grids that stay full after GitHub Actions is hidden publicly. */
-.eng-live__source{margin:0 0 16px;font-size:13.5px;line-height:1.55;color:var(--eng-body)}.eng-live__source strong{color:var(--ink);font-weight:600}
+.eng-live__source{max-width:75ch;margin:0 0 16px;font-size:13.5px;line-height:1.55;color:var(--eng-body)}.eng-live__source strong{color:var(--ink);font-weight:600}
 .eng-stats>li:last-child:nth-child(3n+2){grid-column:span 2}
 @media(max-width:1050px){.eng-grid>li:last-child:nth-child(odd){grid-column:1/-1}.eng-stats>li:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:720px){.eng-grid>li:last-child:nth-child(odd),.eng-stats>li:last-child:nth-child(odd),.eng-stats>li:last-child:nth-child(3n+2){grid-column:auto}}

@@ -96,7 +96,7 @@
 
 /* Moderation permission: unticked by default, required. */
 .cm-consent{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:start}
-.cm-consent input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--ink);cursor:pointer}
+.cm-consent input{width:24px;height:24px;margin:0;accent-color:var(--ink);cursor:pointer}
 .cm-consent input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .cm-consent input[aria-invalid="true"]{outline:2px solid var(--cm-error);outline-offset:2px}
 .cm-consent label{font-size:14.5px;line-height:1.5;color:var(--ink);cursor:pointer}

@@ -64,7 +64,7 @@
 .contact-info a,.contact-link{color:var(--contact-dark);text-decoration:underline;text-decoration-color:var(--contact-border-strong);text-underline-offset:4px;transition:color .18s ease,text-decoration-color .18s ease}
 .contact-info a:hover,.contact-link:hover{color:var(--contact-accent);text-decoration-color:var(--contact-accent)}
 .contact-info a:focus-visible,.contact-link:focus-visible{outline:2px solid var(--contact-accent);outline-offset:3px;border-radius:3px}
-.contact-link{display:inline-flex;gap:6px;margin-top:26px;font-size:14px;font-weight:600}
+.contact-link{display:inline-flex;align-items:center;min-height:44px;gap:6px;margin-top:18px;font-size:14px;font-weight:600}
 .contact-meta{margin:44px 0 0;font-family:var(--font-mono);font-size:10px;letter-spacing:.24em;color:var(--contact-muted)}
 .contact-meta:before{content:"+ "}
 
