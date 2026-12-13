@@ -4,11 +4,16 @@ import { useEffect } from 'react';
 
 const MEDIA = 'audio, video';
 
-/** Mutes every audio and video element on the page, including ones added later, while "sound effects off" is on. */
+/**
+ * Mutes every audio and video element on the page, including ones added later, while "sound effects off" is on.
+ * A video marked `data-meaningful-audio` (speech or sound the visitor chose to play, with its own mute control) is left
+ * alone: the preference turns off effects, not content.
+ */
 export default function SoundGuard() {
   useEffect(() => {
     const muted = new Map<HTMLMediaElement, boolean>();
     const mute = (el: HTMLMediaElement) => {
+      if (el.hasAttribute('data-meaningful-audio')) return;
       if (!muted.has(el)) muted.set(el, el.muted);
       el.muted = true;
     };

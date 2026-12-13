@@ -6,11 +6,11 @@ import { openVideo, videoState } from './video-helpers';
 
 test('Tab reaches every control in a logical order and Shift+Tab goes back', async ({ page }) => {
   const vp = await openVideo(page);
-  await vp.getByRole('button', { name: 'Play video: A walk to work in London' }).focus();
+  await vp.getByRole('button', { name: 'Play video: BSL translation software at Lloyds Bank' }).focus();
   const name = () => page.evaluate(() => { const el = document.activeElement as HTMLInputElement; return el.getAttribute('aria-label') ?? el.labels?.[0]?.textContent?.trim() ?? el.textContent?.trim() ?? ''; });
   const seen: string[] = [];
-  for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); seen.push(await name()); }
-  expect(seen.slice(0, 5)).toEqual(['Play', 'Replay', 'Seek', 'Speed', 'Full screen']);
+  for (let i = 0; i < 8; i++) { await page.keyboard.press('Tab'); seen.push(await name()); }
+  expect(seen.slice(0, 7)).toEqual(['Play', 'Replay', 'Seek', 'Mute', 'Volume', 'Speed', 'Full screen']);
   await page.keyboard.press('Shift+Tab');
   expect(await name()).toBe('Full screen');
 });
@@ -37,9 +37,9 @@ test('the seek slider works with the arrow keys alone (no dragging needed)', asy
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expect(seek).toHaveValue('3');
-  await expect(seek).toHaveAttribute('aria-valuetext', /^0:03 of 0:52$/);
+  await expect(seek).toHaveAttribute('aria-valuetext', /^0:03 of 0:49$/);
   await page.keyboard.press('End');
-  await expect(seek).toHaveValue('52');
+  await expect(seek).toHaveValue('49');
   await page.keyboard.press('Home');
   await expect(seek).toHaveValue('0');
 });

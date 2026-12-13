@@ -7,12 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added — accessible video preview (branch `feat/accessible-video-preview`, 2026-12-13)
+### Added — Special Accessibility Video Demonstration (branch `feat/accessible-video-preview`, 2026-12-13)
 
-- A reusable accessible video player (`src/components/media/`) over a native `<video>`, with Cloudinary delivery (`london-walking_jer4pf`), a local poster, a descriptive transcript, 44 px controls, black-and-yellow high-contrast styling, no autoplay or loop, and a retryable error state. Shown under the Frontend Developer role that carries the WCAG 2.1 AA bullet.
-- The video is silent, so no captions or volume controls are provided; the player supports both for videos that have sound. The footage is a London commute film, not a demo of the project's interfaces, and the description says so.
-- Tests: `tests/video-preview.test.ts` (9), `tests/accessibility/video-*.spec.ts` (20) and `tests/e2e/video-preview.spec.ts` (7 per device project). Docs: ACCESSIBILITY.md section 15, RESPONSIVE.md, docs/TESTING.md.
-- `cloudinary-video-player` was not added: strict transformations on the account block adaptive streaming and derived posters (ACCESSIBILITY.md A-11).
+- "Accessibility Demonstration" under the Lloyds Banking Group Frontend Developer role (below the "Improved accessibility through WCAG 2.1 AA interfaces…" bullet): the Cloudinary video `lbg-dw_1_zmh5gs` (cloud `dkkuwmr42`, version `1791742187`) in the reusable accessible player, with a heading, introduction, summary, descriptive transcript and a direct MP4 link. It replaces the earlier London commute film, which did not show the project's subject.
+- The video has audible sound and English captions burned into the picture, so the player shows mute and volume, and no separate caption track is added (it would duplicate every line). The transcript reproduces the captions and describes the visuals; there is no separate spoken audio-description track (ACCESSIBILITY.md A-14).
+- Poster `public/media/lbg-dw-poster.jpg`. `cloudinary-video-player` was not added (ACCESSIBILITY.md A-11). `q_auto,f_auto` is refused for this asset (401), so `CloudinaryVideoRef.optimised: false` serves the exact original URL only.
+- Tests: `tests/video-preview.test.ts` (9), `tests/accessibility/video-*.spec.ts`, `tests/e2e/video-preview.spec.ts` (touch and 200 % text added). Docs: ACCESSIBILITY.md section 16, RESPONSIVE.md, docs/TESTING.md.
+
+### Changed — Special Accessibility Video Demonstration
+
+- "Turn sound effects off" no longer mutes a video marked `data-meaningful-audio` (content the visitor chose to play, with its own Mute control); decorative and other media are still muted. The panel hint says so.
+- At text size 150 % and 200 % the experience timeline uses its single-column layout (the zoomed body halves the width, but media queries read the real viewport), so cards and the video keep a readable width.
 
 ### Added — responsive audit (branch `feat/catalogue-services-project`, uncommitted, 2026-12-13)
 
@@ -180,7 +185,7 @@ Nothing from `feature/projects-3d-marquee`: this merge brings it to `master`. Op
 - The panel now has a fixed header and footer around a single scrolling body, a "more below" cue, a page scroll
   lock, safe-area padding and a Done button, so every setting is reachable on phone, tablet and desktop.
 - Added a "Turn sound effects off" setting that mutes all audio and video.
-- Tests and documentation updated (`docs/ACCESSIBILITY.md`, `docs/RESPONSIVE.md`). Playwright accessibility specs now live in `tests/accessibility/` and pass locally (Chromium, dev server).
+- Tests and documentation updated (`docs/ACCESSIBILITY.md`, `RESPONSIVE.md`). Playwright accessibility specs now live in `tests/accessibility/` and pass locally (Chromium, dev server).
 
 ### Known issues
 

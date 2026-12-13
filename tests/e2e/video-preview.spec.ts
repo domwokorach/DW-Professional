@@ -54,9 +54,35 @@ test('200% text size: the controls wrap instead of overflowing', async ({ page }
 
 test('the video is not loaded until it is played (lazy), keeping the page light', async ({ page }) => {
   const videoRequests: string[] = [];
-  page.on('request', (r) => { if (/london-walking_jer4pf\.mp4/.test(r.url())) videoRequests.push(r.url()); });
+  page.on('request', (r) => { if (/lbg-dw_1_zmh5gs\.mp4/.test(r.url())) videoRequests.push(r.url()); });
   await page.goto('/en-gb');
   await page.locator('.vp').scrollIntoViewIfNeeded();
   await page.waitForTimeout(1500);
   expect(videoRequests).toEqual([]);
+});
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test('a tap on Play starts the video and a tap on Pause stops it, with no hover needed', async ({ page }) => {
+    await page.goto('/en-gb');
+    const vp = page.locator('.vp');
+    await vp.scrollIntoViewIfNeeded();
+    await expect(vp.locator('video')).toHaveAttribute('preload', 'none');
+    const state = () => vp.locator('video').evaluate((v: HTMLVideoElement) => v.paused);
+    await expect(async () => {
+      await vp.getByRole('button', { name: 'Play', exact: true }).tap();
+      await expect.poll(state, { timeout: 4000 }).toBe(false);
+    }).toPass({ timeout: 30_000 });
+    await vp.getByRole('button', { name: 'Pause' }).tap();
+    await expect.poll(state).toBe(true);
+  });
+});
+
+test('200% text size on a desktop viewport: the video keeps a usable width (single-column timeline)', async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem('portfolio-a11y', JSON.stringify({ textSize: 200 })));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/en-gb');
+  await page.locator('.vp').scrollIntoViewIfNeeded();
+  const w = await page.locator('.vp').evaluate((el) => el.getBoundingClientRect().width);
+  expect(w).toBeGreaterThan(500);
 });

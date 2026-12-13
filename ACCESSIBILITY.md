@@ -27,6 +27,7 @@ it mandatory before touching UI. Last reviewed against the code on **2026-12-13*
 13. [Accessibility changelog](#13-accessibility-changelog)
 14. [References](#14-official-references)
 15. [Accessible Video Previews and Multimedia](#15-accessible-video-previews-and-multimedia)
+16. [Special Accessibility Video Demonstration](#16-special-accessibility-video-demonstration)
 
 ## 1. Commitment and objectives
 
@@ -78,6 +79,14 @@ separate Apply step; **Done** closes the panel. Source: `src/components/accessib
 `src/hooks/use-accessibility-preferences.ts`, logic in `src/lib/accessibility.ts`, styles in
 `src/styles/accessibility.css`. Plain CSS over the existing tokens; no Tailwind, no new dependencies.
 
+### Visual reference
+
+![Accessibility statement page in the black-and-yellow high-contrast theme with the Accessibility preferences panel open on the right. The panel has a bold yellow title and a Close button with a double outline in its header, then the intro text and the Colour theme, Text size and Text spacing groups with yellow radio buttons and sliders. A "More settings below" cue sits above the footer, which holds Reset all preferences, the Accessibility statement link and a Done button.](docs/accessibility/accessibility-preferences-desktop.webp)
+
+*Original screenshot, `docs/accessibility/accessibility-preferences-desktop.webp`, captured on desktop with high contrast on. It is the design reference: `#000000` background, `#FFFF00` text, borders and focus rings, a right-hand drawer, a fixed header and footer around one scrolling body.*
+
+Acceptance checks against it: the header (title, Close) and footer (Reset, statement link, Done) stay visible while the body scrolls; the cue appears only while content remains below and disappears at the bottom; the last setting can be scrolled fully clear of the cue (`scroll-padding-block-end: 56px`); Escape, Close and Done dismiss the panel with no save step.
+
 ### File map
 
 | File | Responsibility |
@@ -100,7 +109,7 @@ Three regions: a fixed **header** (title, Close), **one scrolling body** (`overf
 column, `100dvh`, `overscroll-behavior:contain`, no horizontal scroll) and a fixed **footer** (Reset all preferences,
 Accessibility statement, Done). A "More settings below" cue shows while content remains below. While open,
 `<html data-a11y-panel="open">` stops the page behind scrolling. Header and footer sit outside the scroller, so they
-cannot cover a focused control. Details per viewport are in [docs/RESPONSIVE.md](docs/RESPONSIVE.md).
+cannot cover a focused control. Details per viewport are in [RESPONSIVE.md](RESPONSIVE.md).
 
 ### Preferences
 
@@ -224,7 +233,7 @@ has been tested and recorded.** The manual procedure is in [section 8](#manual-t
 - No horizontal scrolling at 320 CSS px (SC 1.4.10) except for content that needs two dimensions.
 - Text can be resized to 200 % without loss (SC 1.4.4); spacing overrides do not hide content (SC 1.4.12).
 - Orientation is not locked (SC 1.3.4). Pointer targets meet SC 2.5.8; gestures have single-pointer alternatives.
-- Safe-area insets and `dvh` are used for fixed UI. See [docs/RESPONSIVE.md](docs/RESPONSIVE.md) for the panel's
+- Safe-area insets and `dvh` are used for fixed UI. See [RESPONSIVE.md](RESPONSIVE.md) for the panel's
   per-viewport behaviour and tests.
 
 ## 8. Testing
@@ -239,6 +248,9 @@ has been tested and recorded.** The manual procedure is in [section 8](#manual-t
 | `tests/accessibility/keyboard-navigation.spec.ts` | Skip link, dialog Tab trap, Escape and focus return, on-screen keyboard in the contact form, panel scrolling and reachability at six viewports, 200 % text size | `npm run test:accessibility` |
 | `tests/accessibility/preferences.spec.ts` | Persistence and reset, CSS-only uppercase, motion off before first paint, SC 1.4.12 overflow, axe with modes on and for the open panel, forced colours | `npm run test:accessibility` |
 | `tests/design-tokens-contrast.test.ts` | Token contrast | `npm run test:unit` |
+| `tests/video-preview.test.ts` | Cloudinary delivery URLs, role binding and transcript data, player behaviour (play, pause, replay, seek, speed, ended, error and retry, mute and volume, captions track, full screen and focus return) | `npm run test:unit` |
+| `tests/accessibility/video-*.spec.ts` | Names and 44 px targets, axe (default, high contrast, dark), keyboard operation, reduced motion and Disable animations, silence and no caption track, error state, real Cloudinary playback | `npm run test:accessibility` |
+| `tests/e2e/video-preview.spec.ts` | No horizontal scroll, no clipped or overlapping controls, aspect ratio, 200 % text, lazy loading, at 320 to 1440 px and on every device project | `npx playwright test tests/e2e/video-preview.spec.ts` |
 
 `accessibility.yml` runs the axe suite weekly against production; `ci.yml` runs it against each pull request's build.
 The Playwright suites need a build (`npm run build`); CI uses `next start`.
@@ -247,9 +259,6 @@ The Playwright suites need a build (`npm run build`); CI uses `next start`.
 
 Do this for every release that changes UI and record the result in the pull request.
 
-| `tests/video-preview.test.ts` | Cloudinary delivery URLs, role binding and transcript data, player behaviour (play, pause, replay, seek, speed, ended, error and retry, mute and volume, captions track, full screen and focus return) | `npm run test:unit` |
-| `tests/accessibility/video-*.spec.ts` | Names and 44 px targets, axe (default, high contrast, dark), keyboard operation, reduced motion and Disable animations, silence and no caption track, error state, real Cloudinary playback | `npm run test:accessibility` |
-| `tests/e2e/video-preview.spec.ts` | No horizontal scroll, no clipped or overlapping controls, aspect ratio, 200 % text, lazy loading, at 320 to 1440 px and on every device project | `npx playwright test tests/e2e/video-preview.spec.ts` |
 **VoiceOver (macOS Safari)**, `Cmd+F5`: landmarks (`VO+U`) show banner, navigation, main, footer; one `h1`, headings in
 order; Engineering cards read number, title, description, status and link; the theme toggle states the current theme;
 dialogs move focus in and restore it; the preferences panel reads each group and each hint.
@@ -272,6 +281,10 @@ tablet and desktop.
 | 2026-11-28 | axe suite and fixes listed in section 13 | Findings fixed; see changelog |
 | 2026-12-13 | `tsc --noEmit`, eslint on touched files; unit and component accessibility suites (22 tests) | Passed locally |
 | 2026-12-13 | `npm run test:accessibility` (projects `a11y` and `a11y-mobile`) against the local dev server, not a production build: 32 passed, 1 skipped (desktop); 30 passed, 3 skipped (Pixel 7). The run found two defects in the new panel, fixed in the same change (see section 13) | Passed after fixes; dev server, Chromium only |
+| 2026-12-13 | Responsive audit (see [RESPONSIVE.md](RESPONSIVE.md)): `a11y` and `a11y-mobile` re-run after target-size fixes: 61 passed, 4 skipped, 1 intermittent axe `color-contrast` on `.cookie-accept` (passed 3 of 3 on re-run) | Dev server, Chromium only |
+| 2026-12-13 | Video preview (section 15), dev server on :3000, not a production build: `tsc --noEmit` clean; eslint clean on the new files; `tests/video-preview.test.ts` 9 passed; `a11y` project 20 passed (video-player 9, video-keyboard 7, video-reduced-motion 2, video-captions 2); `tests/e2e/video-preview.spec.ts` 7 tests on each of chromium, mobile (Pixel 7), tablet-ipad, mobile-safari, firefox, webkit, tablet-ipad-landscape and mobile-galaxy: 56 passed | Passed. The run found and fixed two defects (section 15) |
+| 2026-12-13 | `npm run build` with the video preview | Succeeded (exit 0) |
+| 2026-12-13 | Special Accessibility Video Demonstration (section 16), dev server on :3000 and a production `npm run build` (exit 0): `tsc --noEmit` clean; eslint 0 errors (40 existing warnings); `npm run test:unit` 727 passed, 0 failed; `a11y` project 54 passed, 1 skipped, plus 1 intermittent axe `color-contrast` on `#cookie-consent-title` (on /en-gb dark in one run, /terms light in another; each passed on re-run; unrelated to the video); `tests/e2e/video-preview.spec.ts` 36 passed on Pixel 7, WebKit, Firefox and iPad Pro 11, 9 passed on Chromium; `responsive` project 53 passed with the video spec | Passed locally |
 | not done | Screen readers, voice control, switch access, 400 % zoom, usability testing, WAVE, Lighthouse for the panel | **Not tested** |
 
 ## 9. WCAG 2.2 success criteria tracking
@@ -280,9 +293,6 @@ Status key: **Auto** = covered by an automated test in this repository; **Impl**
 verified; **Open** = known gap; **N/A** = not applicable to this site. "Auto" is not a conformance claim.
 
 | SC | Level | Topic | Status | Evidence / note |
-| 2026-12-13 | Responsive audit (see [RESPONSIVE.md](RESPONSIVE.md)): `a11y` and `a11y-mobile` re-run after target-size fixes: 61 passed, 4 skipped, 1 intermittent axe `color-contrast` on `.cookie-accept` (passed 3 of 3 on re-run) | Dev server, Chromium only |
-| 2026-12-13 | Video preview (section 15), dev server on :3000, not a production build: `tsc --noEmit` clean; eslint clean on the new files; `tests/video-preview.test.ts` 9 passed; `a11y` project 20 passed (video-player 9, video-keyboard 7, video-reduced-motion 2, video-captions 2); `tests/e2e/video-preview.spec.ts` 7 tests on each of chromium, mobile (Pixel 7), tablet-ipad, mobile-safari, firefox, webkit, tablet-ipad-landscape and mobile-galaxy: 56 passed | Passed. The run found and fixed two defects (section 15) |
-| 2026-12-13 | `npm run build` with the video preview | Succeeded (exit 0) |
 |---|---|---|---|---|
 | 1.1.1 | A | Non-text content | Impl + axe | `image-alt` rule in axe; decorative `aria-hidden` |
 | 1.2.x | A/AA | Time-based media | Impl (see section 15) | One informational video (silent): descriptive transcript supplied; achievements background video is decorative |
@@ -340,8 +350,14 @@ Removed in WCAG 2.2: 4.1.1 Parsing is no longer assessed.
 | A-04 | High contrast flattens colour-only information in charts and the contribution calendar | SC 1.4.1 | Open |
 | A-05 | 64 ESLint warnings remain (breakdown in [docs/TESTING.md](docs/TESTING.md)); none is a jsx-a11y error | Hygiene | Open |
 | A-06 | Not yet automated: screen-reader announcement quality, 400 % reflow, the admin area | Coverage | Open |
+| A-14 | The video's English captions are burned into the picture (open captions): they cannot be turned off, restyled, or resized by the text-size and high-contrast preferences. There is no separate WebVTT track and no spoken audio-description track; the descriptive transcript is the media alternative. The audio track was not independently transcribed (no speech-to-text tool was available), so the transcript reproduces the on-screen captions and the visuals | SC 1.2.2 and 1.2.5 rest on the open captions and the transcript; wording differences between spoken audio and captions would not be caught | Open: owner to listen to the audio and confirm it matches the captions; decide whether a spoken description is required |
+| A-15 | At 150 % and 200 % text size on a 320 to 390 px phone the layout width is only 160 to 195 CSS px; the video and controls stack and wrap but the card is narrow. 400 % browser zoom not tested | Cramped but no horizontal scroll was found at 320 px | Open |
 | A-07 | Sound setting mutes media elements; the hero voice's `AudioContext` path has not been verified silent (avatar is currently off) | Preference may not apply to that path | Unverified |
 | A-08 | Panel specs ran only in Chromium (Desktop Chrome, Pixel 7 emulation) against the dev server, not a production build, Firefox, WebKit or physical devices | Evidence | Open |
+| A-10 | The video preview's content is a London commute film. It does not show the project's interfaces, design-system components or accessibility features, and the description says so | Content fit with the role bullet it sits under; owner to decide | Open |
+| A-11 | Cloudinary strict transformations block HLS (`sp_auto`), poster frames, resized variants and `.vtt` derivations, so delivery is one MP4 (6.5 MB optimised) with a local poster | Performance on slow connections; no adaptive bitrate | Open |
+| A-12 | The preview was not tested with a screen reader, voice control, physical touch devices or iPhone full screen (native player takes over there); Escape leaving full screen was not exercised by the automated run | Coverage | **Not tested** |
+| A-13 | Flash check for SC 2.3.1 was a crude luma-delta script (at most 3 large brightness changes in any second; 17 in 52 s, all scene cuts), not the Harding/PEAT test | Evidence | Open |
 | A-09 | CSP is report-only (not an accessibility item, listed so it is not described as enforced) | n/a | Info |
 
 ## 11. Remediation plan
@@ -350,15 +366,13 @@ Priority order; update the status here when an item changes.
 
 1. **A-08**: run `npm run test:accessibility` against a production build and in Firefox and WebKit; add a real-device check; record the result in the evidence log.
 2. **A-06 / screen readers**: run the manual procedure with VoiceOver and NVDA; log findings as new issues.
-| A-10 | The video preview's content is a London commute film. It does not show the project's interfaces, design-system components or accessibility features, and the description says so | Content fit with the role bullet it sits under; owner to decide | Open |
-| A-11 | Cloudinary strict transformations block HLS (`sp_auto`), poster frames, resized variants and `.vtt` derivations, so delivery is one MP4 (6.5 MB optimised) with a local poster | Performance on slow connections; no adaptive bitrate | Open |
-| A-12 | The preview was not tested with a screen reader, voice control, physical touch devices or iPhone full screen (native player takes over there); Escape leaving full screen was not exercised by the automated run | Coverage | **Not tested** |
-| A-13 | Flash check for SC 2.3.1 was a crude luma-delta script (at most 3 large brightness changes in any second; 17 in 52 s, all scene cuts), not the Harding/PEAT test | Evidence | Open |
 3. **A-03 / 400 % reflow**: replace `zoom` with a token-driven font scale if testing confirms overflow.
 4. **A-02**: route canvas effects through the shared motion preference.
 5. **A-01**: enlarge the hit area of grid cells or offer a list alternative.
 6. **A-04**: add non-colour cues (patterns, labels) to chart data.
 7. **A-07**: verify or extend `sound-guard.tsx` for Web Audio.
+8. **A-10 / A-12 / A-13**: owner to confirm the video fits the role (or supply a screen recording of the real interfaces, which then needs a new transcript); test the preview with VoiceOver, NVDA and TalkBack, and on a physical iPhone and Android phone; run PEAT on the final video.
+9. **A-11**: if adaptive streaming or a derived poster is wanted, relax Cloudinary strict transformations for this asset (owner's account setting), then reconsider `cloudinary-video-player`.
 
 ## 12. Regression prevention and mandatory development rules
 
@@ -367,8 +381,6 @@ Before creating, modifying, refactoring or removing **any** component, page, lay
 1. Read this file.
 2. Follow every applicable requirement above.
 3. Preserve existing accessibility functionality: skip link, panel, preferences, focus handling, live regions, labels.
-8. **A-10 / A-12 / A-13**: owner to confirm the video fits the role (or supply a screen recording of the real interfaces, which then needs a new transcript); test the preview with VoiceOver, NVDA and TalkBack, and on a physical iPhone and Android phone; run PEAT on the final video.
-9. **A-11**: if adaptive streaming or a derived poster is wanted, relax Cloudinary strict transformations for this asset (owner's account setting), then reconsider `cloudinary-video-player`.
 4. Implement and test the relevant accessibility improvements with the change.
 5. Update this file and the evidence log in the same change.
 6. Record unresolved issues in section 10 with an ID.
@@ -389,6 +401,9 @@ Controls that enforce this:
 
 | Date | Change |
 |---|---|
+| 2026-12-13 | Special Accessibility Video Demonstration (section 16): new Cloudinary video with audible sound and burned-in captions under the WCAG 2.1 AA bullet; mute and volume shown; "Sound effects off" no longer mutes video that carries meaningful audio; timeline single-column at 150 % and 200 % text; direct MP4 link |
+| 2026-12-13 | Accessible video preview (section 15): reusable player over a native `<video>` with Cloudinary delivery, descriptive transcript, 44 px controls, high-contrast styling and no autoplay. Fixed while testing: a `<source>` error bubbled to the video's `onError` and showed the error before the fallback source was tried; a server component imported a helper from a `'use client'` file (500 on the home page) |
+| 2026-12-13 | Added the panel's visual reference screenshot, alt text and acceptance checks (section 4); scroll padding at the end of the panel body so keyboard focus never lands under the "More settings below" cue; spec added for the cue and Escape (2 panel specs passed in Chromium against the dev server on 2026-12-13; other browsers, devices and screen readers not tested) |
 | 2026-12-13 | Components reorganised into the owner's file layout (provider, settings, high-contrast, typography, reduced-motion, kebab-case); Playwright accessibility specs moved to `tests/accessibility/` and split; `a11y` projects use that folder |
 | 2026-12-13 | Fixed while running the specs: (1) at 150 % and 200 % text size the panel's fixed footer fell off-screen because the dialog sits inside the zoomed body; the panel now fits the screen and scrolls as one at those sizes and on screens under 420 px high; (2) removed a stale hint saying the site has no sound setting |
 | 2026-12-13 | Root `ACCESSIBILITY.md` created as the single source of truth; `docs/ACCESSIBILITY.md` now points here |
@@ -397,8 +412,6 @@ Controls that enforce this:
 | 2026-12-13 | Global preferences panel, black-and-yellow high contrast, uppercase mode, text size and spacing, dyslexia typography, focus, targets, reading tools, on-screen keyboard, magnifier, read-aloud, skip link, live announcer |
 | 2026-11-28 | Hydration error #418 for reduced-motion visitors fixed (`useReducedMotionSafe`) |
 | 2026-11-28 | Contrast raised on the legal eyebrow, section tag "08" and Live badge |
-| 2026-12-13 | Accessible video preview (section 15): reusable player over a native `<video>` with Cloudinary delivery, descriptive transcript, 44 px controls, high-contrast styling and no autoplay. Fixed while testing: a `<source>` error bubbled to the video's `onError` and showed the error before the fallback source was tried; a server component imported a helper from a `'use client'` file (500 on the home page) |
-| 2026-12-13 | Added the panel's visual reference screenshot, alt text and acceptance checks (section 4); scroll padding at the end of the panel body so keyboard focus never lands under the "More settings below" cue; spec added for the cue and Escape (2 panel specs passed in Chromium against the dev server on 2026-12-13; other browsers, devices and screen readers not tested) |
 | 2026-11-28 | Label in Name (SC 2.5.3) fixed on brand button, project links, platform CTA, achievement panels, Developer ID card |
 | 2026-11-28 | Testimonial carousel group semantics moved to the inner article; pagination dots given a 24 px hit area; internal link opened in a new tab given `rel` |
 
@@ -415,6 +428,8 @@ Controls that enforce this:
 - [GOV.UK accessibility statement guidance](https://www.gov.uk/guidance/make-your-website-or-app-accessible-and-publish-an-accessibility-statement)
 
 ## 15. Accessible Video Previews and Multimedia
+
+> **Updated 2026-12-13.** The player described here is unchanged, but the video shown is now the one documented in [section 16](#16-special-accessibility-video-demonstration). The London commute film (`london-walking_jer4pf`) named in the tables below was a silent film and has been removed from the site; its details are kept as the record of how the player was first verified. Where this section says "silent", "no captions" or "18 entries", read section 16 for the current video.
 
 ### Cloudinary video integration
 
@@ -499,3 +514,57 @@ The picture keeps its 1280 : 676 ratio with `object-fit: contain`, controls wrap
 ### Test results and what is not covered
 
 See the evidence log in section 8 for dated counts. Manual checks **not done**: VoiceOver, NVDA, TalkBack, voice control, physical touch devices, iPhone full screen, Escape in full screen, Lighthouse for this component, and a PEAT flash test. Passing automated tests is not a conformance claim.
+
+## 16. Special Accessibility Video Demonstration
+
+### Special Accessibility Video Demonstration
+
+| Item | Value |
+|---|---|
+| Video source URL | `https://res.cloudinary.com/dkkuwmr42/video/upload/v1791742187/lbg-dw_1_zmh5gs.mp4` (HTTPS, HTTP 200 and `accept-ranges: bytes` checked 2026-12-13) |
+| Cloudinary configuration | Cloud `dkkuwmr42`; public ID `lbg-dw_1_zmh5gs`; resource type video; MP4 (H.264 and AAC); version `1791742187`; 1280 × 676, 49.88 s, 42 MB. No API key or secret is used |
+| Delivery forms | Only the original URL. `q_auto,f_auto` returns 401 (`Transformation q_auto,f_mp4,vc_h264 is not allowed`), so the data sets `optimised: false` and no failing request is made |
+| Poster | `public/media/lbg-dw-poster.jpg`, frame at 0.4 s (no caption in it), made with ffmpeg |
+| Placement | In `src/data/project-videos.ts` (`accessibilityDemo`, bound by `videoForRole` to `Lloyds Banking Group|Frontend Developer`), rendered by `ExperienceSection` after that role's bullet list, so it sits beneath the unchanged "Improved accessibility through WCAG 2.1 AA interfaces and reduced duplicated development effort using reusable design-system components." bullet. The bullet text is untouched |
+| Section content | Heading "Accessibility Demonstration" (`h5` inside the `h4` role), the introduction, a text summary (the video's `aria-describedby`), the player, a direct MP4 link and a descriptive transcript |
+
+**What the footage shows (reviewed frame by frame on 2026-12-13).** A film about Signly, software that pops up British Sign Language translations when a visitor hovers over website text, at Lloyds Bank. A presenter signs in an open-plan office, a close-up shows the Lloyds Bank website menu, and she talks with a colleague about whether it works on phones. English captions are part of the picture. The frames show no code and no design-system components, so the summary says so; the film is a demonstration of accessibility at the bank, not a recording of the owner's own interfaces. The owner should confirm that is the intended video.
+
+**Player.** The reusable native-`<video>` player from section 15: Play and Pause, Replay, Seek (also a keyboard slider), current time and duration, Mute, Volume, Speed (0.5× to 2×), Full screen, a retryable error message and live-region announcements. No autoplay, no loop, `preload="none"`, `playsinline`, aspect ratio 1280 : 676 with `object-fit: contain` (nothing cropped). `cloudinary-video-player` was not installed (A-11; it would also need owner approval to add a dependency).
+
+**Global preferences.** The player's CSS reads the existing `data-a11y-*` attributes: light and dark through the site tokens; black-and-yellow high contrast (`#000` background, `#FFFF00` text, borders and sliders, active controls yellow with black text, 3 px yellow focus ring; the footage is not filtered); text size 100 to 200 % (the body zoom; the timeline switches to one column at 150 % and 200 % so the card keeps its width); uppercase and dyslexia typography do not touch the numeric displays; larger targets give 48 px; reduced motion and Disable animations remove transitions (there are none to remove); enhanced focus uses the ring above. **Sound:** "Turn sound effects off" used to mute every media element. The video carries `data-meaningful-audio`, which `SoundGuard` now skips, so meaningful video sound is not silenced by that setting; the visitor still has the Mute button. Other media are still muted.
+
+**Keyboard.** Tab order: big Play button (until started), Play or Pause, Replay, Seek, Mute, Volume, Speed, Full screen, direct link, transcript summary. Enter and Space activate; Seek and Volume take Arrow keys, Home and End; Escape leaves full screen and focus returns to the Full screen button. No character-key shortcuts and no keyboard trap (tested).
+
+**Screen readers.** Native buttons, range inputs, select and `details`; each control has a name; the group is labelled by the section heading; the video has an accessible name and description; Playing, Paused, Ended and error go to the live region. **Not tested with any screen reader** (A-14 and the list below).
+
+**Captions, transcript, audio description.** The captions are open captions in the picture. A separate WebVTT track was deliberately not made: it would show each line twice, and timings could not be verified. The transcript (14 timestamped entries) reproduces every caption line and describes the visuals, including that the speakers sign in BSL; it is a media alternative (SC 1.2.3). No spoken audio-description track exists (SC 1.2.5): the visual information that matters (who is on screen, the website menu, the BSL signing) is in the transcript, and a spoken track is an open decision (A-14). Speakers are described, not named, because the footage names nobody.
+
+**Reduced motion.** Nothing moves without a press of Play; the poster stays; no hover playback; no transitions. A flash check was not run on this video (SC 2.3.1 unverified).
+
+**Desktop, tablet, mobile.** One column with the controls wrapping below the picture; seek bar on its own row under 560 px; touch tap tested; full screen uses the frame with safe-area padding. See [RESPONSIVE.md](RESPONSIVE.md).
+
+**WCAG 2.2 AA assessment (this video).**
+
+| SC | Result | Basis |
+|---|---|---|
+| 1.1.1 | Meets (impl, axe) | Name, description, transcript, poster |
+| 1.2.1 | N/A | The video has audio |
+| 1.2.2 Captions | Meets, with A-14 | Open captions; transcript repeats them; audio not independently transcribed |
+| 1.2.3 | Meets | Descriptive transcript |
+| 1.2.5 | Partial | No spoken description; transcript only (A-14) |
+| 1.4.3, 1.4.11 | Auto | axe in default, dark, high contrast: no violations |
+| 1.4.4, 1.4.10 | Partial | 200 % text and 320 px: no horizontal scroll; 400 % zoom and phone at 200 % text not fully tested (A-15) |
+| 2.1.1, 2.1.2 | Auto | `video-keyboard.spec.ts` |
+| 2.2.2 | Auto | Pause button, no autoplay or loop |
+| 2.3.1 | Not tested | No flash analysis of this video |
+| 2.4.7, 2.4.11 | Auto | Visible 3 px focus; not obscured |
+| 2.5.7 | Auto | No dragging needed |
+| 2.5.8 | Auto | Controls at least 44 px (48 px with Larger targets) |
+| 4.1.2 | Auto | Native elements with names |
+
+**Testing evidence (2026-12-13, local; see the evidence log).** Automated: unit (`tests/video-preview.test.ts`), `tests/accessibility/video-*.spec.ts` (names and 44 px targets, axe x3 modes, high-contrast colours, network failure with retry, real Cloudinary playback and duration, keyboard, reduced motion, sound-off preference, direct link), `tests/e2e/video-preview.spec.ts` (five widths, 200 % text, touch, lazy loading). Network failure was tested by aborting the Cloudinary request. **Not done:** screen readers (VoiceOver, NVDA, TalkBack), voice control, physical touch devices and iPhone full screen, Lighthouse on this section, 400 % browser zoom, a flash test, listening to the audio. The task asked for these as mandatory manual checks; they are outstanding.
+
+**Known limitations:** A-14 and A-15 above.
+
+**Accessibility changelog:** see section 13, entry of 2026-12-13.

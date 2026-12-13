@@ -27,7 +27,7 @@ const GROUPS: { title: string; items: { key: BoolKey; label: string; hint?: stri
       { key: 'enhancedFocus', label: 'Enhanced focus indicators' },
       { key: 'largerTargets', label: 'Larger interactive targets', hint: 'Makes buttons and links at least 44 × 44 pixels.' },
       { key: 'virtualKeyboard', label: 'On-screen keyboard', hint: 'Types into the text field you last selected.' },
-      { key: 'soundOff', label: 'Turn sound effects off', hint: 'Mutes any audio or video sound the site plays, such as the hero voice.' },
+      { key: 'soundOff', label: 'Turn sound effects off', hint: 'Mutes decorative sound the site plays, such as the hero voice. Videos you choose to play keep their sound; use the Mute button in the player.' },
     ],
   },
   {

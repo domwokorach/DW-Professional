@@ -25,6 +25,6 @@ test('Disable animations preference: no transitions or animations on the player,
   const motion = await vp.locator('.vp-btn, .vp-bigplay, .vp-stage').evaluateAll((els) => els.map((el) => { const s = getComputedStyle(el); return { t: s.transitionDuration, a: s.animationName }; }));
   for (const m of motion) { expect(m.a).toBe('none'); expect(m.t.split(',').every((d) => parseFloat(d) === 0)).toBe(true); }
   expect((await videoState(vp)).paused).toBe(true);
-  await vp.getByRole('button', { name: 'Play video: A walk to work in London' }).click();
+  await vp.getByRole('button', { name: 'Play video: BSL translation software at Lloyds Bank' }).click();
   await expect.poll(async () => (await videoState(vp)).paused, { timeout: 20_000 }).toBe(false);
 });

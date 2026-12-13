@@ -9,8 +9,9 @@ import { openVideo, videoState } from './video-helpers';
 test('every control has an accessible name and a 44 px target', async ({ page }) => {
   const vp = await openVideo(page);
   const controls = vp.getByRole('group', { name: 'Video controls' });
-  for (const name of ['Play', 'Replay', 'Full screen']) await expect(controls.getByRole('button', { name, exact: true })).toBeVisible();
+  for (const name of ['Play', 'Replay', 'Mute', 'Full screen']) await expect(controls.getByRole('button', { name, exact: true })).toBeVisible();
   await expect(controls.getByRole('slider', { name: 'Seek' })).toBeVisible();
+  await expect(controls.getByRole('slider', { name: 'Volume' })).toBeVisible();
   await expect(controls.getByRole('combobox', { name: 'Speed' })).toBeVisible();
   const boxes = await controls.locator('button, select, input').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { tag: el.tagName, w: r.width, h: r.height }; }));
   for (const b of boxes) expect(b.h, `${b.tag} height`).toBeGreaterThanOrEqual(44);
@@ -20,20 +21,20 @@ test('every control has an accessible name and a 44 px target', async ({ page })
 test('the video is described by its text summary and has a descriptive transcript', async ({ page }) => {
   const vp = await openVideo(page);
   const video = vp.locator('video');
-  await expect(video).toHaveAttribute('aria-label', 'A walk to work in London');
+  await expect(video).toHaveAttribute('aria-label', 'BSL translation software at Lloyds Bank');
   const describedBy = await video.getAttribute('aria-describedby');
-  await expect(page.locator(`[id="${describedBy}"]`)).toContainText('52-second silent film');
+  await expect(page.locator(`[id="${describedBy}"]`)).toContainText('50-second film about accessibility at Lloyds Bank');
   const transcript = vp.locator('details.vp-transcript');
   await expect(transcript).not.toHaveAttribute('open', '');
   await transcript.locator('summary').click();
-  await expect(transcript.getByRole('listitem')).toHaveCount(18);
-  await expect(transcript).toContainText('Big Ben');
+  await expect(transcript.getByRole('listitem')).toHaveCount(14);
+  await expect(transcript).toContainText('Signly');
 });
 
 test('nothing autoplays or loops, and the poster stays until Play is pressed', async ({ page }) => {
   const vp = await openVideo(page);
   expect(await videoState(vp)).toMatchObject({ paused: true, autoplay: false, loop: false, preload: 'none' });
-  await expect(vp.locator('video')).toHaveAttribute('poster', '/media/london-walking-poster.jpg');
+  await expect(vp.locator('video')).toHaveAttribute('poster', '/media/lbg-dw-poster.jpg');
   await expect(vp.locator('video')).toHaveAttribute('playsinline', '');
 });
 
@@ -62,7 +63,7 @@ test('high contrast: black background, yellow text and borders on the player con
 });
 
 test('a network failure shows an accessible error with a way to retry, and the transcript stays available', async ({ page }) => {
-  await page.route('**/res.cloudinary.com/**/london-walking_jer4pf.mp4', (route) => route.abort());
+  await page.route('**/res.cloudinary.com/**/lbg-dw_1_zmh5gs.mp4', (route) => route.abort());
   const vp = await openVideo(page);
   await vp.getByRole('button', { name: 'Play', exact: true }).click();
   const alert = vp.getByRole('alert');
@@ -83,8 +84,8 @@ test('the real Cloudinary video loads and plays on request, with no console erro
   await expect(vp.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 20_000 });
   await expect.poll(async () => (await videoState(vp)).time, { timeout: 20_000 }).toBeGreaterThan(0.5);
   const duration = await vp.locator('video').evaluate((v: HTMLVideoElement) => v.duration);
-  expect(duration).toBeGreaterThan(52);
-  expect(duration).toBeLessThan(53);
+  expect(duration).toBeGreaterThan(49.5);
+  expect(duration).toBeLessThan(50.5);
   expect(errors).toEqual([]);
-  expect(failed.filter((u) => /cloudinary|london-walking|\/media\//.test(u))).toEqual([]);
+  expect(failed.filter((u) => /cloudinary|lbg-dw|\/media\//.test(u))).toEqual([]);
 });
