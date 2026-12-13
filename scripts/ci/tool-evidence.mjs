@@ -5,7 +5,7 @@
 //
 //   node scripts/ci/tool-evidence.mjs eslint                       ESLint JSON  (reports/eslint.json)
 //   node scripts/ci/tool-evidence.mjs playwright                   Playwright JSON (reports/json/e2e.json), accessibility projects excluded
-//   node scripts/ci/tool-evidence.mjs axe-ci                       axe summaries attached by tests/e2e/a11y.spec.ts
+//   node scripts/ci/tool-evidence.mjs axe-ci                       axe summaries attached by tests/accessibility/accessibility.spec.ts
 //   node scripts/ci/tool-evidence.mjs axe-production --target URL  the same, for the scheduled audit of the live site
 //   node scripts/ci/tool-evidence.mjs lighthouse --form mobile|desktop --target URL
 //   add --publish [--outcome success|failure] to post it as a commit status on GITHUB_SHA (needs GITHUB_TOKEN, statuses: write)

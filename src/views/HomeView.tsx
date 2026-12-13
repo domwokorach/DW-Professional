@@ -15,7 +15,7 @@ import { SkillsSection } from '@/components/skills';
 
 export default function HomeView({ heroAvatar }: { heroAvatar?: AvatarAssets }) {
   return (
-    <main>
+    <main id="main-content" tabIndex={-1}>
       <BackgroundOrbs />
       <SiteHeader />
       <HeroSection heroAvatar={heroAvatar} />

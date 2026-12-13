@@ -16,7 +16,7 @@ import type { AvatarAssets } from './avatar/config';
 export default function HeroSection({ heroAvatar }: { heroAvatar?: AvatarAssets }) {
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="hero-watermark">DOMINIC</div>
+      <div className="hero-watermark" aria-hidden="true">DOMINIC</div>
       <div className="hero-copy">
         <div className="kicker" {...revealOnLoad(0)}><EncryptedText text="DOMINIC" duration={1000} /></div>
         <h1 id="hero-title" {...revealOnLoad(1)}>

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — accessibility preferences (branch `feat/catalogue-services-project`, uncommitted, 2026-12-13)
+
+- A global **Accessibility preferences** panel (native modal `<dialog>`, button fixed to every page): black-and-yellow
+  high-contrast theme, light/dark choice, text size to 200 %, letter/word/line/paragraph spacing, uppercase paragraphs
+  (CSS only), dyslexia-friendly font stack, link highlighting, stronger focus indicators, larger targets, motion
+  system/reduced/off, simplified reading mode, reading guide, magnifier (follows pointer and focus), read-aloud
+  controls (browser speech synthesis) and an on-screen keyboard. Saved in `localStorage` (`portfolio-a11y`) and applied
+  before first paint by an inline script. Reset restores the defaults.
+- Skip link and `<main id="main-content">` on every page (including the admin pages); a polite live announcer.
+- `/accessibility` statement: status, assistive technologies, known limitations, planned improvements, review date.
+- Tests: `tests/accessibility-preferences.test.ts` (unit), `tests/components-accessibility.test.ts` (component),
+  `tests/accessibility/` (Playwright + axe, run by the `a11y` and `a11y-mobile` projects).
+
+### Fixed
+
+- Hero watermark text ("DOMINIC") is now `aria-hidden` (decorative; axe `color-contrast` and screen-reader noise).
+- Scroll-reveal no longer arms when the visitor turned animations off in the panel.
+
 Verified against Git, GitHub and Vercel on 2026-12-01. Entries below are merged
 into `master` after the `v1.1.0-rc.1` target commit (`cd054cb`) and are **not**
 part of that draft release. The deployed production build is `d850e53`
@@ -141,6 +159,13 @@ is listed separately under "Not yet on master".
 ### Not yet on master
 
 Nothing from `feature/projects-3d-marquee`: this merge brings it to `master`. Open pull requests #13, #26 and #30, and Dependabot updates #20–#25 and #28, were not re-verified here.
+
+### Accessibility preferences panel (working tree, 2026-12-13)
+
+- The panel now has a fixed header and footer around a single scrolling body, a "more below" cue, a page scroll
+  lock, safe-area padding and a Done button, so every setting is reachable on phone, tablet and desktop.
+- Added a "Turn sound effects off" setting that mutes all audio and video.
+- Tests and documentation updated (`docs/ACCESSIBILITY.md`, `docs/RESPONSIVE.md`). Playwright accessibility specs now live in `tests/accessibility/` and pass locally (Chromium, dev server).
 
 ### Known issues
 

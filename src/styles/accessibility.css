@@ -1,0 +1,138 @@
+/* Accessibility: skip link, preferences panel, optional tools, and the preference modes applied by
+   data-a11y-* attributes on <html> (see src/lib/accessibility.ts). Plain CSS over the tokens in base.css. */
+
+/* Skip link: off-screen until focused, then the first thing a keyboard user sees (SC 2.4.1). */
+.skip-link{position:fixed;left:12px;top:-100px;z-index:calc(var(--z-modal) + 100);padding:12px 18px;min-height:44px;background:var(--ink);color:var(--on-ink);border-radius:var(--radius-pill);text-decoration:none;font-weight:700}
+.skip-link:focus{top:12px;outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 6px var(--cream)}
+[id="main-content"]:focus{outline:none}
+
+/* ---- Panel button and dialog ---- */
+.a11y-open{position:fixed;left:16px;bottom:16px;z-index:var(--z-overlay);display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border:2px solid var(--ink);border-radius:var(--radius-pill);background:var(--cream2);color:var(--ink);font-weight:700;font-size:14px;box-shadow:0 6px 20px rgba(var(--shadow-rgb),.18)}
+.a11y-open:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+/* Three regions: sticky header, the one scrolling body (min-height:0 lets it shrink inside the flex column) and a sticky footer.
+   Heights use dvh so mobile browser chrome and the on-screen keyboard do not clip the last setting. */
+.a11y-dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(440px,100%);max-width:100%;height:100vh;height:100dvh;max-height:none;padding:0;border:0;border-left:2px solid var(--ink);background:var(--cream2);color:var(--ink);overflow:hidden;overflow-x:hidden}
+.a11y-dialog[open]{display:flex;flex-direction:column}
+.a11y-dialog::backdrop{background:rgba(var(--shadow-rgb),.55)}
+.a11y-dialog__inner{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.a11y-dialog__head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex:none;padding:calc(14px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 12px 20px;background:var(--cream2);border-bottom:1px solid var(--line)}
+.a11y-dialog__scroll{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.a11y-dialog__body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;scroll-padding-block:16px;padding:4px calc(20px + env(safe-area-inset-right)) 28px 20px}
+.a11y-dialog__more{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 6px;text-align:center;font-size:13px;font-weight:700;color:var(--ink);pointer-events:none;background:linear-gradient(to bottom,transparent,var(--cream2) 70%)}
+.a11y-dialog__more::before{content:"\2193\00a0"}
+.a11y-dialog h2{margin:0;font-size:22px}
+.a11y-dialog fieldset{margin:16px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-md);min-inline-size:0}
+.a11y-dialog legend{padding:0 6px;font-weight:700}
+.a11y-dialog__intro,.a11y-hint{color:var(--text-3);margin:6px 0 0;font-size:14px}
+.a11y-row{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:8px 0;cursor:pointer}
+.a11y-row input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ink)}
+.a11y-row small{display:block;color:var(--text-3);font-size:13px}
+.a11y-range{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;min-height:44px;padding:6px 0}
+.a11y-range input{grid-column:1 / -1;width:100%;min-height:24px;accent-color:var(--ink)}
+.a11y-range output{color:var(--text-3);font-size:14px}
+.a11y-dialog button,.a11y-speech button,.a11y-lens button,.a11y-vk button{font:inherit}
+.a11y-dialog__close,.a11y-dialog__foot button,.a11y-speech button,.a11y-lens__bar button,.a11y-vk__close{min-height:44px;min-width:44px;padding:8px 16px;border:2px solid var(--ink);border-radius:var(--radius-pill);background:var(--cream);color:var(--ink);font-weight:700}
+.a11y-dialog__foot button:disabled,.a11y-speech button:disabled,.a11y-lens__bar button:disabled{opacity:.6;cursor:not-allowed}
+.a11y-dialog__foot{display:flex;flex:none;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px calc(20px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 20px;background:var(--cream2);border-top:1px solid var(--line)}
+.a11y-dialog__done{margin-inline-start:auto}
+.a11y-dialog__done{background:var(--ink)!important;color:var(--on-ink)!important}
+.a11y-dialog__foot a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:10px 0}
+.a11y-dialog :focus-visible,.a11y-speech :focus-visible,.a11y-lens :focus-visible,.a11y-vk :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+
+/* Page behind the modal panel does not scroll (touch, wheel, keyboard). */
+html[data-a11y-panel]{overflow:hidden}
+html[data-a11y-panel] body{overflow:hidden}
+.a11y-open{left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom))}
+/* Phones: a full-screen sheet. Tablets and desktop: a side panel. Short landscape screens keep the footer compact. */
+@media (max-width:600px){.a11y-dialog{width:100%;border-left:0}}
+@media (max-height:480px){.a11y-dialog__head{padding-block:8px}.a11y-dialog h2{font-size:18px}.a11y-dialog__foot{padding-block:8px}}
+@media (prefers-reduced-motion:reduce){.a11y-dialog__body{scroll-behavior:auto}}
+
+/* ---- Optional tools ---- */
+.a11y-guide{position:fixed;left:0;top:0;width:100%;height:2.6em;margin-top:-1.3em;z-index:calc(var(--z-overlay) - 1);pointer-events:none;border-block:3px solid var(--ink);box-shadow:0 0 0 100vmax rgba(var(--shadow-rgb),.5);will-change:transform}
+.a11y-lens{position:fixed;right:16px;top:16px;z-index:var(--z-overlay);width:min(420px,calc(100% - 32px));background:var(--cream2);color:var(--ink);border:2px solid var(--ink);border-radius:var(--radius-md);box-shadow:0 10px 30px rgba(var(--shadow-rgb),.3)}
+.a11y-lens__bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.a11y-lens__level{flex:1 1 100%;font-weight:700}
+.a11y-lens__view{max-height:40vh;overflow:auto;padding:12px 14px;line-height:1.35;overflow-wrap:anywhere}
+.a11y-lens__hint{font-size:16px;color:var(--text-3)}
+.a11y-lens__image{display:block;background-size:contain;background-repeat:no-repeat;background-position:left top;max-width:100%}
+.a11y-speech{position:fixed;right:16px;bottom:16px;z-index:var(--z-overlay);display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100% - 32px);padding:10px;background:var(--cream2);color:var(--ink);border:2px solid var(--ink);border-radius:var(--radius-md);box-shadow:0 10px 30px rgba(var(--shadow-rgb),.3)}
+html[data-a11y-vk] .a11y-speech{bottom:auto;top:16px}
+.a11y-vk{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:var(--z-modal);width:min(720px,100%);padding:10px;background:var(--cream2);color:var(--ink);border:2px solid var(--ink);border-bottom:0;border-radius:var(--radius-md) var(--radius-md) 0 0;box-shadow:0 -10px 30px rgba(var(--shadow-rgb),.25)}
+.a11y-vk__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:14px}
+.a11y-vk__row{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.a11y-key{flex:1 1 0;min-width:30px;max-width:64px;min-height:44px;padding:4px;border:2px solid var(--ink);border-radius:var(--radius-sm);background:var(--cream);color:var(--ink);font-weight:700;font-size:18px}
+.a11y-key--wide{flex:1.6 1 0;max-width:96px;font-size:14px}
+.a11y-key--space{flex:5 1 0;max-width:none;font-size:14px}
+.a11y-key[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
+/* Keep the focused field clear of the on-screen keyboard (SC 2.4.11). */
+html[data-a11y-vk]{scroll-padding-bottom:340px}
+html[data-a11y-vk] body{padding-bottom:340px}
+@media (max-width:480px){.a11y-open span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.a11y-open{padding:10px}.a11y-key{min-width:26px;font-size:16px}}
+
+/* ---- Text size (page zoom: the site sets sizes in px, so rem scaling would not reach them).
+   The dialog sits inside the zoomed body, where viewport units no longer match the screen, so it is pinned with top and
+   bottom instead: exactly one screen high, header and footer visible, text still enlarged. ---- */
+html[data-a11y-text] body{zoom:var(--a11y-zoom)}
+html[data-a11y-text] .a11y-dialog{height:auto;top:0;bottom:0;width:min(440px,calc(100vw / var(--a11y-zoom)))}
+/* At 150 % and 200 % text size (and on very short screens) a fixed header and footer would leave almost no room for the
+   settings, so the whole panel scrolls instead and only the header stays pinned. Nothing is hidden or unreachable. */
+
+
+html[data-a11y-text="150"] .a11y-dialog{overflow-y:auto;scroll-padding-top:88px}
+html[data-a11y-text="150"] .a11y-dialog__inner{flex:none;min-height:auto}
+html[data-a11y-text="150"] .a11y-dialog__scroll{display:block;flex:none}
+html[data-a11y-text="150"] .a11y-dialog__body{overflow:visible}
+html[data-a11y-text="150"] .a11y-dialog__more{display:none}
+html[data-a11y-text="150"] .a11y-dialog__head{position:sticky;top:0;z-index:1}
+html[data-a11y-text="200"] .a11y-dialog{overflow-y:auto;scroll-padding-top:88px}
+html[data-a11y-text="200"] .a11y-dialog__inner{flex:none;min-height:auto}
+html[data-a11y-text="200"] .a11y-dialog__scroll{display:block;flex:none}
+html[data-a11y-text="200"] .a11y-dialog__body{overflow:visible}
+html[data-a11y-text="200"] .a11y-dialog__more{display:none}
+html[data-a11y-text="200"] .a11y-dialog__head{position:sticky;top:0;z-index:1}
+@media (max-height:420px){.a11y-dialog{overflow-y:auto;scroll-padding-top:88px}.a11y-dialog__inner{flex:none;min-height:auto}.a11y-dialog__scroll{display:block;flex:none}.a11y-dialog__body{overflow:visible}.a11y-dialog__more{display:none}.a11y-dialog__head{position:sticky;top:0;z-index:1}}
+
+/* ---- Text spacing, line height and paragraph spacing (the lowest step is the SC 1.4.12 minimum) ---- */
+html[data-a11y-spacing] body :where(p,li,dd,dt,blockquote,figcaption,label,td,th,h1,h2,h3,h4,h5,h6,a,span,small,legend,summary,button,input,textarea){letter-spacing:var(--a11y-letter)!important;word-spacing:var(--a11y-word)!important;line-height:var(--a11y-line)!important}
+html[data-a11y-spacing] body :where(p,li,blockquote){margin-bottom:var(--a11y-para)!important}
+
+/* ---- Uppercase paragraph mode: CSS only, the text itself is unchanged ---- */
+html[data-a11y-uppercase="on"] body :where(p,li,dd,dt,blockquote,figcaption,td,th,label){text-transform:uppercase}
+
+/* ---- Dyslexia-friendly typography: a wide, open sans-serif stack already on the device ---- */
+html[data-a11y-dyslexia="on"] body,html[data-a11y-dyslexia="on"] body :where(button,input,textarea,select){font-family:"Atkinson Hyperlegible",Lexend,"OpenDyslexic",Verdana,Tahoma,"Trebuchet MS",sans-serif!important}
+html[data-a11y-dyslexia="on"] body :where(p,li,dd,blockquote,figcaption){text-align:left!important;letter-spacing:.04em;word-spacing:.1em;line-height:1.7}
+
+/* ---- Links, focus, targets ---- */
+html[data-a11y-links="on"] a{text-decoration:underline!important;text-decoration-thickness:2px!important;text-underline-offset:3px;font-weight:700}
+html[data-a11y-focus="on"] :focus-visible{outline:4px solid var(--ink)!important;outline-offset:3px!important;box-shadow:0 0 0 8px var(--cream)!important}
+html[data-a11y-targets="on"] :where(button,select,summary,[role="button"],input:not([type="checkbox"],[type="radio"],[type="range"]),textarea){min-height:44px;min-width:44px}
+html[data-a11y-targets="on"] :where(nav a,footer a,li>a){display:inline-flex;align-items:center;min-height:44px}
+
+/* ---- Motion: "reduced" stops looping movement; "off" also removes transitions ---- */
+html[data-a11y-motion] *,html[data-a11y-motion] *::before,html[data-a11y-motion] *::after{animation-iteration-count:1!important;scroll-behavior:auto!important}
+html[data-a11y-motion="off"] *,html[data-a11y-motion="off"] *::before,html[data-a11y-motion="off"] *::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}
+html[data-a11y-motion] .xm-snow,html[data-a11y-motion] .orbs{display:none!important}
+
+/* ---- Simplified reading mode: no decoration, one narrow column ---- */
+html[data-a11y-reading="on"] :is(.orbs,.xm-snow,.contact-globe-background,.contact-globe){display:none!important}
+html[data-a11y-reading="on"] body :where(p,li,dd,blockquote){max-width:68ch}
+html[data-a11y-reading="on"] .section{padding-block:56px}
+html[data-a11y-reading="on"] *{backdrop-filter:none!important;text-shadow:none!important}
+
+/* ---- Black-and-yellow high contrast (#FFFF00 on #000000 = 19.6:1) ---- */
+html[data-a11y-contrast="high"]{--ink:#ff0;--ink2:#ff0;--cream:#000;--cream2:#000;--sand:#000;--muted:#ff0;--line:#ff0;--white:#000;--on-ink:#000;--ink-rgb:255,255,0;--shadow-rgb:0,0,0;--surface-rgb:0,0,0;--glass:#000;--glass-strong:#000;--band:#000;--band2:#000;--card-hover:#000;--badge:#000;--lanyard:#ff0;--text-2:#ff0;--text-3:#ff0;--text-4:#ff0;--legal-body:#ff0;--live:#ff0;--footer-bg:#000;--footer-fg:#ff0;--gold:#ff0;--gold-ink:#ff0;--on-gold:#000;--contact-bg:#000;--contact-surface:#000;--contact-dark:#ff0;--contact-muted:#ff0;--contact-border:#ff0;--contact-border-strong:#ff0;--contact-accent:#ff0;--contact-accent-soft:#000;--contact-success:#ff0;--contact-error:#ff0;--focus-ring:3px solid #ff0;color-scheme:dark}
+html[data-a11y-contrast="high"] body,html[data-a11y-contrast="high"] body :where(div,section,article,aside,header,footer,nav,main,ul,ol,li,p,span,h1,h2,h3,h4,h5,h6,a,button,input,textarea,select,label,table,th,td,figure,figcaption,dialog,details,summary,small,em,strong,blockquote,form,fieldset,legend,output,code,pre){background-color:#000!important;background-image:none!important;color:#ff0!important;border-color:#ff0!important;box-shadow:none!important;text-shadow:none!important;opacity:1!important;-webkit-text-fill-color:#ff0!important}
+html[data-a11y-contrast="high"] body :where(a){text-decoration:underline!important}
+html[data-a11y-contrast="high"] body :where(.primary,button[type="submit"],.skip-link,.a11y-key[aria-pressed="true"],[aria-current="true"],.active){background-color:#ff0!important;color:#000!important;-webkit-text-fill-color:#000!important}
+html[data-a11y-contrast="high"] body :where(.primary,button[type="submit"],[aria-current="true"],.active) *{background-color:transparent!important;color:#000!important;-webkit-text-fill-color:#000!important}
+html[data-a11y-contrast="high"] :is(.orbs,.xm-snow,.contact-globe-background,.contact-globe){display:none!important}
+html[data-a11y-contrast="high"] svg{color:#ff0}
+html[data-a11y-contrast="high"] :focus-visible{outline:4px solid #ff0!important;outline-offset:3px!important;box-shadow:0 0 0 8px #000!important}
+html[data-a11y-contrast="high"] :is(.primary,button[type="submit"]):focus-visible{box-shadow:0 0 0 3px #000,0 0 0 7px #ff0!important}
+html[data-a11y-contrast="high"] ::placeholder{color:#ff0!important;opacity:1}
+html[data-a11y-contrast="high"] ::selection{background:#ff0;color:#000}
+
+/* Forced colours (Windows High Contrast): the system palette wins; keep our borders visible. */
+@media (forced-colors:active){.a11y-open,.a11y-key,.a11y-dialog,.a11y-lens,.a11y-vk,.a11y-speech{border:2px solid CanvasText}}

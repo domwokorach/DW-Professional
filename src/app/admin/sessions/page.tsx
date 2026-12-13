@@ -25,7 +25,7 @@ export default async function AdminSessionsPage() {
   }
 
   return (
-    <main className="adm-dash adm-dash--wide adm-dash--access" id="main">
+    <main className="adm-dash adm-dash--wide adm-dash--access" id="main-content" tabIndex={-1}>
       <header className="adm-bar">
         <div>
           <p className="adm-kicker">PORTFOLIO ACCESS</p>

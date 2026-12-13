@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 // Automated axe-core checks against WCAG 2.0/2.1/2.2 A and AA rules, in both themes.
-// Automated checks find only a subset of issues; manual VoiceOver/TalkBack review is in docs/ACCESSIBILITY.md.
+// Automated checks find only a subset of issues; manual VoiceOver/TalkBack review is in ACCESSIBILITY.md.
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const PAGES = ['/en-gb', '/privacy', '/terms', '/cookies', '/accessibility'];
 const THEMES = ['light', 'dark'] as const;
@@ -51,7 +51,7 @@ test('external links open safely in a new tab', async ({ page }) => {
   expect(unsafe).toEqual([]);
 });
 
-// Known gap, documented in docs/ACCESSIBILITY.md: the GitHub contribution grid cells (.gh-cell) are 17px.
+// Known gap, documented in ACCESSIBILITY.md: the GitHub contribution grid cells (.gh-cell) are 17px.
 // Anything else under 24px fails this test, so new regressions are caught.
 const KNOWN_SMALL_TARGETS = '.gh-cell';
 

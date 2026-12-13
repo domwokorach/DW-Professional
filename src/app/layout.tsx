@@ -6,6 +6,8 @@ import PersonJsonLd from '@/components/layout/PersonJsonLd';
 import { site } from '@/config';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import { REVEAL_INIT_SCRIPT } from '@/lib/reveal-init';
+import { ACCESSIBILITY_INIT_SCRIPT } from '@/lib/accessibility';
+import { AccessibilityProvider, LiveAnnouncer, SkipToContent } from '@/components/accessibility';
 import MotionProvider from '@/components/animations/MotionProvider';
 // Section styles, in cascade order (split from the former single globals.css).
 import '@/styles/base.css';
@@ -30,6 +32,7 @@ import '@/styles/resume.css';
 import '@/styles/github.css';
 import '@/styles/engineering.css';
 import '@/styles/christmas.css';
+import '@/styles/accessibility.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -47,15 +50,19 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en-GB" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: ACCESSIBILITY_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: REVEAL_INIT_SCRIPT }} />
       </head>
       <body>
+        <SkipToContent />
         <PersonJsonLd />
         <MotionProvider />
         <SnowfallLayer />
         {children}
         <AppFooter />
         <CookieConsent />
+        <LiveAnnouncer />
+        <AccessibilityProvider />
       </body>
     </html>
   );
