@@ -44,7 +44,7 @@ export default async function AdminSessionPage({ params }: { params: Promise<{ i
   if (!failed && !s) notFound();
 
   return (
-    <main className="adm-dash adm-dash--wide adm-dash--access" id="main">
+    <main className="adm-dash adm-dash--wide adm-dash--access" id="main-content" tabIndex={-1}>
       <header className="adm-bar">
         <div>
           <p className="adm-kicker">PORTFOLIO ACCESS · SESSION</p>

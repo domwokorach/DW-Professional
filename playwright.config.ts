@@ -51,8 +51,8 @@ export default defineConfig({
     // Existing projects (names are referenced by the Jenkinsfile, package.json and GitHub Actions).
     { name: 'chromium', testIgnore: SPECIAL, use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', testIgnore: SPECIAL, use: { ...devices['Pixel 7'] } },
-    { name: 'a11y', testMatch: /a11y\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
-    { name: 'a11y-mobile', testMatch: /a11y\.spec\.ts/, use: { ...devices['Pixel 7'] } },
+    { name: 'a11y', testDir: 'tests/accessibility', testMatch: /\.spec\.ts$/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'a11y-mobile', testDir: 'tests/accessibility', testMatch: /\.spec\.ts$/, use: { ...devices['Pixel 7'] } },
     {
       name: 'smoke',
       testMatch: /deployment\.spec\.ts/,

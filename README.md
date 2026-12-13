@@ -549,7 +549,7 @@ To create an administrator, temporarily set `ADMIN_EMAIL` and `ADMIN_PASSWORD`, 
 | Accessibility | `npm run test:a11y` | axe-core (WCAG 2.0–2.2 A/AA rules) in light and dark themes, touch targets, keyboard checks. | `playwright-report/` |
 | Smoke | `PLAYWRIGHT_BASE_URL=<url> npx playwright test --project=smoke` | Read-only checks against a deployed URL. | `playwright-report/` |
 
-Automated accessibility checks find only a subset of issues and are not a WCAG conformance claim; manual screen-reader review is described in [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+Automated accessibility checks find only a subset of issues and are not a WCAG conformance claim; manual screen-reader review is described in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 **Database-backed tests need a throwaway database.** Set `TEST_DATABASE_URL` to a PostgreSQL database that exists only for testing (they delete rows) and apply both migration sets first (see [docs/TESTING.md](docs/TESTING.md)). Without it those tests are reported as **skipped**, never as passed, and the coverage thresholds will not be met. Never point it at a real database.
 
@@ -728,7 +728,7 @@ Security controls reduce risk but are not a certification. Review dependencies, 
 | [SECURITY.md](SECURITY.md), [PRIVACY.md](PRIVACY.md) | Security posture and data flows |
 | [LICENSE.md](LICENSE.md), [COPYRIGHT.md](COPYRIGHT.md) | Licence and ownership |
 | [DESIGN.md](DESIGN.md) | Design system |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md), [docs/BROWSER_TESTING.md](docs/BROWSER_TESTING.md), [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Engineering guides |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md), [docs/BROWSER_TESTING.md](docs/BROWSER_TESTING.md), [ACCESSIBILITY.md](ACCESSIBILITY.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Engineering guides |
 | [docs/COMMENTS.md](docs/COMMENTS.md), [docs/COMPANIES.md](docs/COMPANIES.md), [docs/RESUME.md](docs/RESUME.md), [docs/S3_SETUP.md](docs/S3_SETUP.md) | Feature guides |
 
 ## Additional documentation
@@ -741,7 +741,7 @@ Security controls reduce risk but are not a certification. Review dependencies, 
 - [docs/COMPANIES.md](docs/COMPANIES.md) — company dataset and search setup.
 - [docs/S3_SETUP.md](docs/S3_SETUP.md) — private attachment storage.
 - [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) — contribution workflow and vulnerability reporting.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md), [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — engineering documentation.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md), [ACCESSIBILITY.md](ACCESSIBILITY.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — engineering documentation.
 
 ## Packages and releases
 

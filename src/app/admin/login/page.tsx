@@ -13,7 +13,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: S
   // Shown when a protected page or request found an expired, idle or revoked session.
   const expired = params.expired === '1' || session.reason === 'expired';
   return (
-    <main className="adm-login" id="main">
+    <main className="adm-login" id="main-content" tabIndex={-1}>
       <AdminLoginForm next={next} expired={expired} />
       <p className="adm-help">Admin credentials are configured during project setup.</p>
     </main>

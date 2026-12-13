@@ -123,7 +123,7 @@ describe('legal pages', () => {
       assert.match(out.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '', heading);
       assert.match(out, /Last updated /);
       assert.match(out, /← Back to portfolio/);
-      assert.match(out, /<main class="legal-page"/);
+      assert.match(out, /<main id="main-content" tabindex="-1" class="legal-page"/);
       assert.ok(!/undefined|\[object Object\]/.test(out));
     });
   }
