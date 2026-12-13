@@ -14,7 +14,7 @@ export default function LegalPage({ eyebrow, title, children }: { eyebrow: strin
           <ThemeToggle />
         </div>
       </header>
-      <main className="legal-page">
+      <main id="main-content" tabIndex={-1} className="legal-page">
         <article className="legal-article">
           <p className="legal-eyebrow">{eyebrow}</p>
           <h1>{title}</h1>

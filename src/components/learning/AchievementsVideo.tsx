@@ -26,7 +26,8 @@ export default function AchievementsVideo() {
     const video = videoRef.current;
     const host = video?.parentElement?.parentElement;
     if (!video || !host) return;
-    reduced.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // The system setting, or the visitor's own choice in the accessibility panel (read once, when the video mounts).
+    reduced.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-a11y-motion');
     userPaused.current = reduced.current;
 
     const observer = new IntersectionObserver(

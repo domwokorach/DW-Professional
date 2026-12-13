@@ -124,6 +124,10 @@ Use the scripts in `package.json`:
 
 Semantic HTML, labelled controls, visible focus, keyboard operation, 44 px touch targets for controls, light and dark contrast, and reduced-motion fallbacks are part of the definition of every component. Do not claim WCAG conformance from automated checks alone; axe-core finds only a subset of issues.
 
+### Accessibility documentation is mandatory
+
+[ACCESSIBILITY.md](ACCESSIBILITY.md) is the single source of truth. Before creating, modifying, refactoring or removing any component, page, layout, interaction or feature: read it, follow its applicable requirements, preserve existing accessibility functionality (skip link, preferences panel, focus handling, live regions), add or update tests, update the document and its evidence log in the same change, and record unresolved issues with an ID. Do not let a confirmed accessibility regression reach production, and do not claim WCAG 2.2 AA conformance without the evidence the document requires.
+
 ## Error handling and performance
 
 Return generic errors to clients and log without personal data. Reserve space for media and skeletons to avoid layout shift, lazy-load heavy assets (3D, video), keep third-party calls server-side with timeouts, and cache deliberately.
