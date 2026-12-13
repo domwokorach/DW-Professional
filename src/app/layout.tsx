@@ -21,6 +21,7 @@ import '@/styles/projects.css';
 import '@/styles/learning.css';
 import '@/styles/experience.css';
 import '@/styles/experience-previews.css';
+import '@/styles/video-preview.css';
 import '@/styles/experience-featured.css';
 import '@/styles/achievements.css';
 import '@/styles/comments.css';

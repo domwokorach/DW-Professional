@@ -26,6 +26,7 @@ it mandatory before touching UI. Last reviewed against the code on **2026-12-13*
 12. [Regression prevention and mandatory rules](#12-regression-prevention-and-mandatory-development-rules)
 13. [Accessibility changelog](#13-accessibility-changelog)
 14. [References](#14-official-references)
+15. [Accessible Video Previews and Multimedia](#15-accessible-video-previews-and-multimedia)
 
 ## 1. Commitment and objectives
 
@@ -246,6 +247,9 @@ The Playwright suites need a build (`npm run build`); CI uses `next start`.
 
 Do this for every release that changes UI and record the result in the pull request.
 
+| `tests/video-preview.test.ts` | Cloudinary delivery URLs, role binding and transcript data, player behaviour (play, pause, replay, seek, speed, ended, error and retry, mute and volume, captions track, full screen and focus return) | `npm run test:unit` |
+| `tests/accessibility/video-*.spec.ts` | Names and 44 px targets, axe (default, high contrast, dark), keyboard operation, reduced motion and Disable animations, silence and no caption track, error state, real Cloudinary playback | `npm run test:accessibility` |
+| `tests/e2e/video-preview.spec.ts` | No horizontal scroll, no clipped or overlapping controls, aspect ratio, 200 % text, lazy loading, at 320 to 1440 px and on every device project | `npx playwright test tests/e2e/video-preview.spec.ts` |
 **VoiceOver (macOS Safari)**, `Cmd+F5`: landmarks (`VO+U`) show banner, navigation, main, footer; one `h1`, headings in
 order; Engineering cards read number, title, description, status and link; the theme toggle states the current theme;
 dialogs move focus in and restore it; the preferences panel reads each group and each hint.
@@ -276,9 +280,12 @@ Status key: **Auto** = covered by an automated test in this repository; **Impl**
 verified; **Open** = known gap; **N/A** = not applicable to this site. "Auto" is not a conformance claim.
 
 | SC | Level | Topic | Status | Evidence / note |
+| 2026-12-13 | Responsive audit (see [RESPONSIVE.md](RESPONSIVE.md)): `a11y` and `a11y-mobile` re-run after target-size fixes: 61 passed, 4 skipped, 1 intermittent axe `color-contrast` on `.cookie-accept` (passed 3 of 3 on re-run) | Dev server, Chromium only |
+| 2026-12-13 | Video preview (section 15), dev server on :3000, not a production build: `tsc --noEmit` clean; eslint clean on the new files; `tests/video-preview.test.ts` 9 passed; `a11y` project 20 passed (video-player 9, video-keyboard 7, video-reduced-motion 2, video-captions 2); `tests/e2e/video-preview.spec.ts` 7 tests on each of chromium, mobile (Pixel 7), tablet-ipad, mobile-safari, firefox, webkit, tablet-ipad-landscape and mobile-galaxy: 56 passed | Passed. The run found and fixed two defects (section 15) |
+| 2026-12-13 | `npm run build` with the video preview | Succeeded (exit 0) |
 |---|---|---|---|---|
 | 1.1.1 | A | Non-text content | Impl + axe | `image-alt` rule in axe; decorative `aria-hidden` |
-| 1.2.x | A/AA | Time-based media | N/A | No informational audio/video; re-check when added |
+| 1.2.x | A/AA | Time-based media | Impl (see section 15) | One informational video (silent): descriptive transcript supplied; achievements background video is decorative |
 | 1.3.1 | A | Info and relationships | Auto (axe) | Semantic structure; manual review pending |
 | 1.3.2 | A | Meaningful sequence | Impl | DOM order matches visual order |
 | 1.3.4 | AA | Orientation | Auto | Tablet landscape and portrait specs |
@@ -343,6 +350,10 @@ Priority order; update the status here when an item changes.
 
 1. **A-08**: run `npm run test:accessibility` against a production build and in Firefox and WebKit; add a real-device check; record the result in the evidence log.
 2. **A-06 / screen readers**: run the manual procedure with VoiceOver and NVDA; log findings as new issues.
+| A-10 | The video preview's content is a London commute film. It does not show the project's interfaces, design-system components or accessibility features, and the description says so | Content fit with the role bullet it sits under; owner to decide | Open |
+| A-11 | Cloudinary strict transformations block HLS (`sp_auto`), poster frames, resized variants and `.vtt` derivations, so delivery is one MP4 (6.5 MB optimised) with a local poster | Performance on slow connections; no adaptive bitrate | Open |
+| A-12 | The preview was not tested with a screen reader, voice control, physical touch devices or iPhone full screen (native player takes over there); Escape leaving full screen was not exercised by the automated run | Coverage | **Not tested** |
+| A-13 | Flash check for SC 2.3.1 was a crude luma-delta script (at most 3 large brightness changes in any second; 17 in 52 s, all scene cuts), not the Harding/PEAT test | Evidence | Open |
 3. **A-03 / 400 % reflow**: replace `zoom` with a token-driven font scale if testing confirms overflow.
 4. **A-02**: route canvas effects through the shared motion preference.
 5. **A-01**: enlarge the hit area of grid cells or offer a list alternative.
@@ -356,6 +367,8 @@ Before creating, modifying, refactoring or removing **any** component, page, lay
 1. Read this file.
 2. Follow every applicable requirement above.
 3. Preserve existing accessibility functionality: skip link, panel, preferences, focus handling, live regions, labels.
+8. **A-10 / A-12 / A-13**: owner to confirm the video fits the role (or supply a screen recording of the real interfaces, which then needs a new transcript); test the preview with VoiceOver, NVDA and TalkBack, and on a physical iPhone and Android phone; run PEAT on the final video.
+9. **A-11**: if adaptive streaming or a derived poster is wanted, relax Cloudinary strict transformations for this asset (owner's account setting), then reconsider `cloudinary-video-player`.
 4. Implement and test the relevant accessibility improvements with the change.
 5. Update this file and the evidence log in the same change.
 6. Record unresolved issues in section 10 with an ID.
@@ -384,6 +397,8 @@ Controls that enforce this:
 | 2026-12-13 | Global preferences panel, black-and-yellow high contrast, uppercase mode, text size and spacing, dyslexia typography, focus, targets, reading tools, on-screen keyboard, magnifier, read-aloud, skip link, live announcer |
 | 2026-11-28 | Hydration error #418 for reduced-motion visitors fixed (`useReducedMotionSafe`) |
 | 2026-11-28 | Contrast raised on the legal eyebrow, section tag "08" and Live badge |
+| 2026-12-13 | Accessible video preview (section 15): reusable player over a native `<video>` with Cloudinary delivery, descriptive transcript, 44 px controls, high-contrast styling and no autoplay. Fixed while testing: a `<source>` error bubbled to the video's `onError` and showed the error before the fallback source was tried; a server component imported a helper from a `'use client'` file (500 on the home page) |
+| 2026-12-13 | Added the panel's visual reference screenshot, alt text and acceptance checks (section 4); scroll padding at the end of the panel body so keyboard focus never lands under the "More settings below" cue; spec added for the cue and Escape (2 panel specs passed in Chromium against the dev server on 2026-12-13; other browsers, devices and screen readers not tested) |
 | 2026-11-28 | Label in Name (SC 2.5.3) fixed on brand button, project links, platform CTA, achievement panels, Developer ID card |
 | 2026-11-28 | Testimonial carousel group semantics moved to the inner article; pagination dots given a 24 px hit area; internal link opened in a new tab given `rel` |
 
@@ -398,3 +413,89 @@ Controls that enforce this:
 - [axe-core rules](https://dequeuniversity.com/rules/axe/)
 - [Aceternity UI](https://ui.aceternity.com/) (keyboard and lens inspiration), [Animate UI](https://animate-ui.com/) and [Motion](https://motion.dev/docs/react-accessibility)
 - [GOV.UK accessibility statement guidance](https://www.gov.uk/guidance/make-your-website-or-app-accessible-and-publish-an-accessibility-statement)
+
+## 15. Accessible Video Previews and Multimedia
+
+### Cloudinary video integration
+
+| Item | Value |
+|---|---|
+| Cloud name | `dkkuwmr42` (already used by the site's images and achievements video) |
+| Public ID / version | `london-walking_jer4pf`, version `1791742538` |
+| Console asset ID | `e031876856d14cba0e54839de3b9fd3d` (an internal console identifier, not a delivery path; not used for playback) |
+| Format, size | MP4, H.264, 1280 × 676, 52.24 s; original 17.7 MB, `q_auto,f_auto` delivery 6.5 MB |
+| Audio | An AAC track exists but is digital silence (mean and maximum −91 dB, silent for the full 52.24 s). The video is silent |
+| Delivery URLs | `…/video/upload/q_auto,f_auto/v1791742538/london-walking_jer4pf.mp4`, with the original upload as the fallback `<source>` (built in `src/lib/cloudinary.ts`) |
+| Poster | `public/media/london-walking-poster.jpg`, a frame taken at 2 s with ffmpeg. Cloudinary cannot derive one (below) |
+| Credentials | None. Only public delivery URLs are used; no API key, secret or console URL is in the code |
+| Where it appears | Under the Frontend Developer role (Lloyds Banking Group, 09/2018 to 01/2020) that carries the "Improved accessibility through WCAG 2.1 AA interfaces…" bullet, bound by `videoForRole` in `src/data/project-videos.ts` |
+
+**Strict transformations.** The account rejects (HTTP 401) every delivery form except the original and `q_auto,f_auto`: HLS (`sp_auto`), `so_N` poster frames, resized variants and `.vtt` derivations were all tried on 2026-12-13. That removes what the Cloudinary Video Player would add here (adaptive bitrate, derived posters, Cloudinary-hosted caption tracks).
+
+**Decision: native `<video>`, not `cloudinary-video-player`.** The package was not installed. It is 22 MB unpacked, would add a dependency (AGENTS.md requires owner approval), and its controls would still need to be rebuilt to meet the black-and-yellow, 44 px and label requirements. A native element needs no third-party DOM rewriting, so there is no cleanup or hydration risk. Revisit if A-11 is resolved.
+
+**What the footage shows.** The video is a cinematic London commute film (skyline, a man in a suit walking to work, a river boat, an office, hands on a laptop, a night montage ending on Big Ben at sunset). It does not show screens, interfaces or design-system components. The description and transcript describe only what is on screen, frame by frame (reviewed second by second on 2026-12-13) and say so. See A-10.
+
+### Player architecture
+
+| File | Role |
+|---|---|
+| `src/lib/cloudinary.ts` | Delivery URLs; documents the allowed forms |
+| `src/lib/video-time.ts` | `formatClock` (pure, usable from server components) |
+| `src/data/project-videos.ts` | Video definition, summary, transcript, role binding |
+| `src/hooks/use-video-player.ts` | State and actions for one `<video>`: status, time, rate, mute, volume, full screen with focus return |
+| `src/components/media/AccessibleVideoPlayer.tsx` | The player; mute, volume and caption controls appear only when the video has sound or tracks |
+| `src/components/media/VideoTranscript.tsx` | Descriptive transcript (native `<details>`) |
+| `src/components/media/ProjectVideoPreview.tsx` | Frame reused by any role with a video |
+| `src/styles/video-preview.css` | Styling, high contrast, targets, full screen, reduced motion |
+
+React owns the `<video>` element, so unmounting needs no manual teardown and there is only one instance per preview. `preload="none"` plus a local poster means the 6.5 MB file is not requested until Play (tested). Status changes (Playing, Paused, Video ended, load failure) go to the shared live region through `announce()`.
+
+### Keyboard controls
+
+Tab and Shift+Tab move through: Play, Replay, Seek, Speed, Full screen, then the transcript summary. Enter or Space activates buttons and the transcript summary. The Seek slider takes Arrow keys, Home and End (one-second steps), and its value text reads "0:12 of 0:52", so nothing depends on dragging (SC 2.5.7). Speed is a native select. Escape leaves full screen (browser behaviour) and focus returns to the Full screen button. There are **no character-key shortcuts** (SC 2.1.4). The controls sit below the picture, never over it, and are visible without hovering.
+
+### High-contrast player styling
+
+With the black-and-yellow preference on: background `#000000`, text, borders and slider `#FFFF00`; active (hover, pressed) controls `#FFFF00` with `#000000` text; focus ring 3 px `#FFFF00`. The footage is never recoloured (a test checks `filter` is `none`). Standard theme controls use 2 px or 3 px solid focus outlines and 44 px minimum size (48 px with Larger targets).
+
+### Captions, audio description and the transcript
+
+- **Captions (SC 1.2.2):** not applicable. The audio is digital silence, so there is no speech, music or sound effect to caption, and no WebVTT file was generated. The text beside the video says it has no sound. `video-captions.spec.ts` fails if a track or an audio control is ever added without captions being supplied; the player already renders a `<track kind="captions">` for any entry in `captions`.
+- **Descriptive transcript (SC 1.2.1, 1.2.3):** 18 timestamped entries written from the footage, in a disclosure under the player, plus a short summary that is also the video's `aria-describedby`. This is the media alternative for video-only content.
+- **Audio description (SC 1.2.5):** applies to synchronised media. With a silent track there is nothing to synchronise, so no spoken audio-description track was produced and a text transcript is the alternative. This is a judgement, not a tested result: if the owner or an auditor reads the silent track as synchronised media, a spoken description is needed (A-12).
+- Times in the transcript are accurate to about a second.
+
+### Reduced motion and autoplay
+
+Nothing autoplays, loops or plays on hover, with or without `prefers-reduced-motion` and the panel's Disable animations setting. The poster stays until the visitor presses Play, and reduced-motion visitors can still play it. Controls have no transitions under either setting. A crude flash check found at most 3 large brightness changes in any second (scene cuts, not flashing); see A-13.
+
+### Desktop, tablet and mobile
+
+The picture keeps its 1280 : 676 ratio with `object-fit: contain`, controls wrap (the seek bar takes its own row under 560 px), and full screen uses the frame (picture and controls) with safe-area padding. See [RESPONSIVE.md](RESPONSIVE.md). On iPhone, the Fullscreen API on elements is unavailable and the native video full screen is used instead (not tested on a device).
+
+### WCAG 2.2 success criteria
+
+| SC | Result | Evidence |
+|---|---|---|
+| 1.1.1 Non-text content | Impl, axe | Accessible name and description on the video; transcript is the text alternative |
+| 1.2.1 Video-only (prerecorded) | Impl | Descriptive transcript |
+| 1.2.2 Captions | N/A | Silent video, checked 2026-12-13; guarded by `video-captions.spec.ts` |
+| 1.2.3 / 1.2.5 Audio description or media alternative | Impl; 1.2.5 judged N/A | See above |
+| 1.4.2 Audio control | N/A | No audio; nothing autoplays |
+| 1.4.3 / 1.4.11 Contrast | Auto (axe in default, dark and high contrast), manual high-contrast values | `video-player.spec.ts` |
+| 1.4.4 Resize text / 1.4.10 Reflow | Auto | 200 % text and 320 px specs pass; 400 % not tested (A-03) |
+| 2.1.1 Keyboard / 2.1.2 No trap | Auto | `video-keyboard.spec.ts`; full screen exit by Escape is manual |
+| 2.1.4 Character key shortcuts | Impl | None exist |
+| 2.2.2 Pause, stop, hide | Auto | Pause button; no autoplay or loop |
+| 2.3.1 Three flashes | Partial | Crude script only (A-13) |
+| 2.4.3 / 2.4.7 / 2.4.11 Focus | Auto | Order, visible outline of at least 2 px, not covered (hit test) |
+| 2.5.3 Label in name | Impl | Visible text equals the accessible name on every button |
+| 2.5.7 Dragging | Auto | Seek by keys; volume as a stepped range |
+| 2.5.8 Target size | Auto | All controls at least 44 px high; width 44 px or more |
+| 4.1.2 Name, role, value | Auto (axe) | Native button, range, select and details elements |
+| 4.1.3 Status messages | Impl | `announce()` live region; not verified with a screen reader |
+
+### Test results and what is not covered
+
+See the evidence log in section 8 for dated counts. Manual checks **not done**: VoiceOver, NVDA, TalkBack, voice control, physical touch devices, iPhone full screen, Escape in full screen, Lighthouse for this component, and a PEAT flash test. Passing automated tests is not a conformance claim.

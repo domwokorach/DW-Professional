@@ -6,6 +6,8 @@ import TimelineAxis from './TimelineAxis';
 import { reveal, type RevealVariant } from '@/components/animations/Reveal';
 import { previewForRole, roleKey } from '@/data/experience-previews';
 import ExperiencePreview from './previews/ExperiencePreview';
+import ProjectVideoPreview from '@/components/media/ProjectVideoPreview';
+import { videoForRole } from '@/data/project-videos';
 import FeaturedProjects from './featured/FeaturedProjects';
 import { FEATURED_ROLE_KEY } from '@/data/featured-projects';
 
@@ -23,6 +25,7 @@ function Item({ children }: { index: number; children: ReactNode }) {
 
 function Role({ role, id, nested, variant, employer }: { role: CareerRole; id: string; nested?: boolean; variant: RevealVariant; employer?: string }) {
   const preview = previewForRole[roleKey(role, employer)];
+  const video = videoForRole[roleKey(role, employer)];
   const Heading = nested ? 'h4' : 'h3';
   return (
     <article className={nested ? 'exp-role exp-role--nested' : 'exp-role'} aria-labelledby={id} {...reveal({ variant })}>
@@ -34,6 +37,7 @@ function Role({ role, id, nested, variant, employer }: { role: CareerRole; id: s
         {role.achievements && <p className="exp-achievements"><strong>Achievements:</strong> {role.achievements}</p>}
         {role.achievements && `${role.organisation ?? employer}|${role.title}` === FEATURED_ROLE_KEY && <FeaturedProjects />}
         {preview && <ExperiencePreview kind={preview} />}
+        {video && <ProjectVideoPreview video={video} />}
       </div>
     </article>
   );

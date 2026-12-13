@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — accessible video preview (branch `feat/accessible-video-preview`, 2026-12-13)
+
+- A reusable accessible video player (`src/components/media/`) over a native `<video>`, with Cloudinary delivery (`london-walking_jer4pf`), a local poster, a descriptive transcript, 44 px controls, black-and-yellow high-contrast styling, no autoplay or loop, and a retryable error state. Shown under the Frontend Developer role that carries the WCAG 2.1 AA bullet.
+- The video is silent, so no captions or volume controls are provided; the player supports both for videos that have sound. The footage is a London commute film, not a demo of the project's interfaces, and the description says so.
+- Tests: `tests/video-preview.test.ts` (9), `tests/accessibility/video-*.spec.ts` (20) and `tests/e2e/video-preview.spec.ts` (7 per device project). Docs: ACCESSIBILITY.md section 15, RESPONSIVE.md, docs/TESTING.md.
+- `cloudinary-video-player` was not added: strict transformations on the account block adaptive streaming and derived posters (ACCESSIBILITY.md A-11).
+
+### Added — responsive audit (branch `feat/catalogue-services-project`, uncommitted, 2026-12-13)
+
+- `RESPONSIVE.md` in the project root (replaces `docs/RESPONSIVE.md`); `tests/e2e/responsive.spec.ts` now covers 15 portrait widths (320-3840 px), 3 landscape sizes, pinch-zoom, 24 px targets, ultrawide reading measure and 200 % text at 320 px. Result: 46 passed (Chromium, dev server). Not run: production build, other browsers, devices.
+
+### Fixed — responsive audit
+
+- "View work" link height 16 px to 44 px; comment-consent checkbox 20 px to 24 px; engineering intro paragraph limited to 75ch.
+
 ### Added — accessibility preferences (branch `feat/catalogue-services-project`, uncommitted, 2026-12-13)
 
 - A global **Accessibility preferences** panel (native modal `<dialog>`, button fixed to every page): black-and-yellow
