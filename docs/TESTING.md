@@ -126,3 +126,11 @@ Every report is a real runner output; nothing is generated or edited to pass.
   the `junit` step in `post { always }`, and `Deployment readiness` runs only when every earlier stage and the report gate passed.
 - **Not JUnit:** `npm audit` (`reports/npm-audit.txt`), the secret-leak scan and Lighthouse HTML/JSON stay in their own formats.
   Coverage is published as HTML (HTML Publisher) because the Jenkins Coverage plugin is not installed on this controller.
+
+## Video preview tests
+
+- `tests/video-preview.test.ts` (unit suite): Cloudinary URLs, role binding, transcript data and the player in jsdom. jsdom has no media engine, so `play`, `pause` and `load` are stubs and the tests fire the media events.
+- `tests/accessibility/video-*.spec.ts` (`npm run test:accessibility`): names and targets, axe in three modes, keyboard, reduced motion, silence, error state, and playback of the real Cloudinary asset (needs network).
+- `tests/e2e/video-preview.spec.ts`: layout at five widths, 200 % text and lazy loading. Runs under every device project.
+- Escape leaving full screen, screen readers, voice control and physical devices are manual (see ACCESSIBILITY.md section 15).
+- The page already requests `/hero-rig/manifest.json` and gets a 404 (hero avatar is off), so the console check filters generic "Failed to load resource" lines and judges requests by URL.

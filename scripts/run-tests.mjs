@@ -19,6 +19,7 @@ const SUITES = {
 
 SUITES.unit.push('pagespeed', 'helpers-url');
 SUITES.integration.push('pagespeed-route');
+SUITES.unit.push('video-preview');
 
 const [suite = 'all', ...flags] = process.argv.slice(2);
 const coverage = flags.includes('--coverage');
