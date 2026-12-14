@@ -12,4 +12,7 @@ updates:
     directory: /
     schedule: { interval: weekly, day: monday }
     open-pull-requests-limit: 5
+    groups:
+      codeql-action: # init and analyze must stay on the same version
+        patterns: ["github/codeql-action/*"]
     commit-message: { prefix: "chore(ci)" }
