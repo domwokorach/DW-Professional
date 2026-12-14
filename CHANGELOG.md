@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — Cookie banner no longer hides keyboard focus (2026-12-14)
+
+- The fixed cookie banner could cover a focused control, such as the video's "Full screen" button on a phone viewport (SC 2.4.11 Focus Not Obscured). While it is shown, focus scrolling now leaves clearance for it, and a control already focused when it appears is scrolled clear. Test: `tests/components-admin.test.ts`; ACCESSIBILITY.md A-16.
+
 ### Added — Special Accessibility Video Demonstration (branch `feat/accessible-video-preview`, 2026-12-13)
 
 - "Accessibility Demonstration" under the Lloyds Banking Group Frontend Developer role (below the "Improved accessibility through WCAG 2.1 AA interfaces…" bullet): the Cloudinary video `lbg-dw_1_zmh5gs` (cloud `dkkuwmr42`, version `1791742187`) in the reusable accessible player, with a heading, introduction, summary, descriptive transcript and a direct MP4 link. It replaces the earlier London commute film, which did not show the project's subject.
