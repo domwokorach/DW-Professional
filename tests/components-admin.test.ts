@@ -137,10 +137,14 @@ describe('admin and privacy components', () => {
       dom.render(e('div', null, e(CookieConsent), e(CookiePreferences)));
       assert.match(dom.screen.getByText(/Not chosen yet/).textContent ?? '', /Not chosen yet/);
       await dom.waitFor(() => dom.screen.getByRole('region', { name: /privacy/i }), { timeout: 2000 });
+      // While the banner is up, focused controls scroll clear of it (SC 2.4.11).
+      assert.equal(document.documentElement.getAttribute('data-cookie-banner'), 'on');
+      assert.match(document.documentElement.style.getPropertyValue('--cookie-banner-clearance'), /^\d+px$/);
       dom.fireEvent.click(dom.screen.getByRole('button', { name: 'Accept all' }));
       assert.equal(window.localStorage.getItem(consent.CONSENT_KEY), 'accepted');
       await dom.waitFor(() => assert.ok(dom.screen.queryByRole('region', { name: /privacy/i }) === null));
       assert.match(dom.screen.getByText('Accepted all').textContent ?? '', /Accepted all/);
+      assert.equal(document.documentElement.hasAttribute('data-cookie-banner'), false);
     });
     test('a returning visitor is not asked again, and "Cookie preferences" reopens the panel', async () => {
       consent.setConsent('rejected');

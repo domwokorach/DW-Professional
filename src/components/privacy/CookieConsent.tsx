@@ -17,6 +17,7 @@ export default function CookieConsent() {
   const [phase, setPhase] = useState<Phase>('hidden');
   const rejectRef = useRef<HTMLButtonElement>(null);
   const focusOnShow = useRef(false);
+  const bannerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -42,16 +43,37 @@ export default function CookieConsent() {
     }
   }, [phase]);
 
+  // While the banner is up, keep keyboard-focused controls scrolled clear of it (SC 2.4.11 Focus Not Obscured).
+  const hidden = phase === 'hidden';
+  useEffect(() => {
+    if (hidden) return;
+    const root = document.documentElement;
+    root.style.setProperty('--cookie-banner-clearance', `${(bannerRef.current?.offsetHeight ?? 280) + 40}px`);
+    root.setAttribute('data-cookie-banner', 'on');
+    // A control focused before the banner appeared may now sit under it; scroll it clear (honours the padding above).
+    const active = document.activeElement;
+    const banner = bannerRef.current;
+    if (active instanceof HTMLElement && banner && active !== document.body) {
+      const a = active.getBoundingClientRect();
+      const b = banner.getBoundingClientRect();
+      if (a.bottom > b.top - 20 && a.top < b.bottom && a.right > b.left && a.left < b.right) active.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+    return () => {
+      root.removeAttribute('data-cookie-banner');
+      root.style.removeProperty('--cookie-banner-clearance');
+    };
+  }, [hidden]);
+
   const choose = (value: Consent) => {
     setConsent(value);
     setPhase('leave');
     setTimeout(() => setPhase('hidden'), EXIT_MS);
   };
 
-  if (phase === 'hidden') return null;
+  if (hidden) return null;
 
   return (
-    <section className={`cookie-consent is-${phase}`} role="region" aria-labelledby="cookie-consent-title">
+    <section ref={bannerRef} className={`cookie-consent is-${phase}`} role="region" aria-labelledby="cookie-consent-title">
       <h2 id="cookie-consent-title" className="cookie-consent__title">Privacy &amp; cookies</h2>
       <p className="cookie-consent__text">
         This site only uses what it needs to work. Any optional cookies, such as analytics, stay off unless you accept.{' '}

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — Cookie banner no longer hides keyboard focus (2026-12-14)
+
+- The fixed cookie banner could cover a focused control, such as the video's "Full screen" button on a phone viewport (SC 2.4.11 Focus Not Obscured). While it is shown, focus scrolling now leaves clearance for it, and a control already focused when it appears is scrolled clear. Test: `tests/components-admin.test.ts`; ACCESSIBILITY.md A-16.
+
 ### Changed — CodeQL action (2026-12-14)
 
 - `github/codeql-action/init` and `analyze` bumped together to v4.39.6 (`8195958`). Dependabot's separate bumps (#61, #62) failed because the two steps must run the same version; a `codeql-action` Dependabot group now keeps them paired.
