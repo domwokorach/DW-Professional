@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — CodeQL action (2026-12-14)
+
+- `github/codeql-action/init` and `analyze` bumped together to v4.39.6 (`8195958`). Dependabot's separate bumps (#61, #62) failed because the two steps must run the same version; a `codeql-action` Dependabot group now keeps them paired.
+
 ### Added — Special Accessibility Video Demonstration (branch `feat/accessible-video-preview`, 2026-12-13)
 
 - "Accessibility Demonstration" under the Lloyds Banking Group Frontend Developer role (below the "Improved accessibility through WCAG 2.1 AA interfaces…" bullet): the Cloudinary video `lbg-dw_1_zmh5gs` (cloud `dkkuwmr42`, version `1791742187`) in the reusable accessible player, with a heading, introduction, summary, descriptive transcript and a direct MP4 link. It replaces the earlier London commute film, which did not show the project's subject.
