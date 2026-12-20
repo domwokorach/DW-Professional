@@ -11,9 +11,10 @@ const TITLES = [
   'Azure DevOps Dashboard',
   'British Streaming — Web App, iOS & Android',
   'Catalogue Services',
+  'Media Streaming Data Platform',
 ];
 /** Projects that have a screenshot: one image each in the reduced-motion gallery. */
-const SCREENSHOTS = 6;
+const SCREENSHOTS = 7;
 const carousel = (page: Page) => page.getByRole('region', { name: 'Projects', exact: true });
 const dot = (page: Page, n: number) => carousel(page).getByRole('button', { name: new RegExp(`^Show project ${n} of ${TITLES.length}`) });
 const status = (page: Page) => carousel(page).locator('[aria-live]');
@@ -37,7 +38,7 @@ test.describe('project carousel', () => {
     await carousel(page).scrollIntoViewIfNeeded();
   });
 
-  test('opens on a project with a screenshot and exposes all ten via pagination', async ({ page }) => {
+  test('opens on a project with a screenshot and exposes every project via pagination', async ({ page }) => {
     await expect(heading(page)).toHaveText(TITLES[4]);
     await expect(carousel(page).getByRole('button', { name: /^Show project/ })).toHaveCount(TITLES.length);
     for (let i = 0; i < TITLES.length; i++) {
@@ -123,6 +124,29 @@ test.describe('project carousel', () => {
     await link.evaluate((a) => a.addEventListener('click', (e) => e.preventDefault(), { once: true }));
     await link.click();
     await expect(page.getByRole('dialog')).toBeVisible();
+  });
+
+  test('Media Streaming Data Platform: case study, technology icons, and Live Demo and Source Code links', async ({ page }) => {
+    await select(page, TITLES.indexOf('Media Streaming Data Platform') + 1);
+    await openDetails(page);
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { level: 4, name: 'Case study' })).toBeVisible();
+    for (const name of ['Objectives', 'Architecture', 'Implementation', 'Technical challenges']) {
+      await expect(dialog.getByRole('heading', { level: 5, name })).toBeAttached();
+    }
+    await expect(dialog.locator('.pc-tag__icon')).toHaveCount(9);
+    const live = dialog.getByRole('link', { name: /^Live Demo/ });
+    await expect(live).toHaveAttribute('href', 'https://media-streaming-data-platform.vercel.app/');
+    const source = dialog.getByRole('link', { name: /^Source Code/ });
+    await expect(source).toHaveAttribute('href', 'https://github.com/domwokorach/media-streaming-data-platform');
+    for (const link of [live, source]) {
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', /noopener/);
+      const box = await link.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+    // No horizontal overflow inside the dialog at this viewport.
+    expect(await dialog.locator('.xp-scroll').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 
   test('every screenshot loads (including British Streaming) in the reduced-motion gallery', async ({ page }) => {

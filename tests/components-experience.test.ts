@@ -314,7 +314,7 @@ describe('experience previews and timeline', () => {
     } finally { compact = false; }
   });
 
-  test('FeaturedProjects: three cards with exact external links; Preview opens a dialog that Close dismisses', async () => {
+  test('FeaturedProjects: four cards with exact external links; Preview opens a dialog that Close dismisses', async () => {
     const Featured = (await import('../src/components/experience/featured/FeaturedProjects')).default;
     const r = dom.render(e(Featured));
     const links = [...document.querySelectorAll<HTMLAnchorElement>('a.fp-btn')];
@@ -322,6 +322,7 @@ describe('experience previews and timeline', () => {
       'https://pay-flow-acceptance-solution.vercel.app/',
       'https://hr-connect-delta.vercel.app/',
       'https://detection-monitor.vercel.app/',
+      'https://media-streaming-data-platform.vercel.app/',
     ]);
     assert.ok(links.every((a) => a.target === '_blank' && /noopener/.test(a.rel)));
     assert.equal(document.querySelectorAll('.fp-missing').length, 2, 'projects without a clean capture say so');

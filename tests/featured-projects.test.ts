@@ -10,9 +10,10 @@ describe('featured project previews', () => {
       'https://pay-flow-acceptance-solution.vercel.app/',
       'https://hr-connect-delta.vercel.app/',
       'https://detection-monitor.vercel.app/',
+      'https://media-streaming-data-platform.vercel.app/',
     ]);
     assert.equal(new Set(featuredProjects.map((p) => p.id)).size, featuredProjects.length);
-    assert.deepEqual(featuredProjects.map((p) => hostOf(p.url)).length, 3);
+    assert.deepEqual(featuredProjects.map((p) => hostOf(p.url)).length, 4);
   });
   test('every project has a title, category and description', () => {
     for (const p of featuredProjects) assert.ok(p.title && p.category && p.description, p.id);

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { describe, test } from 'node:test';
+import { stackIcons } from '../src/data/stack-icons';
 import { projects } from '../src/data/projects';
 import { buildMarqueeColumns, latestIntersecting, marqueeConfig } from '../src/components/projects/marquee-config';
 
 describe('projects data', () => {
-  test('ten projects in the approved order', () => {
+  test('eleven projects in the approved order', () => {
     assert.deepEqual(projects.map((p) => p.title), [
       'Telecom Customer Portal',
       'PayFlow Acceptance Solution Platform',
@@ -17,9 +18,10 @@ describe('projects data', () => {
       'Azure DevOps Dashboard',
       'British Streaming — Web App, iOS & Android',
       'Catalogue Services',
+      'Media Streaming Data Platform',
     ]);
     assert.equal(new Set(projects.map((p) => p.id)).size, projects.length);
-    assert.equal(projects.length, 10);
+    assert.equal(projects.length, 11);
   });
   test('Catalogue Services links the exact live demo, with a real screenshot and only verified technologies', () => {
     const p = projects.find((x) => x.id === 'catalogue-services');
@@ -29,6 +31,30 @@ describe('projects data', () => {
     assert.equal(p.linkLabel, 'Live Demo');
     assert.deepEqual(p.tech, ['Python', 'REST API', 'Playwright', 'GitHub Actions', 'Docker']);
     assert.ok(p.image && existsSync(`public${p.image.src}`));
+  });
+});
+
+describe('Media Streaming Data Platform entry', () => {
+  const p = projects.find((x) => x.id === 'media-streaming-data-platform');
+  test('links the exact live application and public source repository, with a real screenshot', () => {
+    assert.ok(p);
+    assert.equal(p.url, 'https://media-streaming-data-platform.vercel.app/');
+    assert.equal(p.sourceUrl, 'https://github.com/domwokorach/media-streaming-data-platform');
+    assert.equal(p.category, 'Full-Stack Engineering, Media & Data Analytics');
+    assert.equal(p.linkLabel, 'Live Demo');
+    assert.ok(p.image && existsSync(`public${p.image.src}`));
+  });
+  test('lists only technologies confirmed in the source repository, each icon key present in the offline icon set', () => {
+    assert.ok(p);
+    assert.deepEqual(p.tech, ['React', 'TypeScript', 'Python', 'FastAPI', 'Tailwind CSS', 'Recharts', 'AWS Lambda', 'Docker', 'GitHub Actions', 'Vercel']);
+    for (const [label, key] of Object.entries(p.techIcons ?? {})) {
+      assert.ok(p.tech.includes(label), `${label} is a listed technology`);
+      assert.ok(key in stackIcons, `${key} exists in the icon set`);
+    }
+  });
+  test('has a case study with objectives, architecture, implementation and challenges', () => {
+    assert.ok(p?.caseStudy);
+    for (const part of ['objectives', 'architecture', 'implementation', 'challenges'] as const) assert.ok(p.caseStudy[part].length >= 3, part);
   });
 });
 

@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { LinkIcon } from '@/components/animate-ui/icons/link';
 import IconLink from '@/components/ui/IconLink';
+import ProjectTechnologyList from './ProjectTechnologyList';
 import type { Project } from '@/types';
 import { LockKeyhole } from 'lucide-react';
 
@@ -41,9 +42,7 @@ export default function ProjectCard({ project: p, index }: { project: Project; i
           ))}
         </p>
         <h4 className="sr-only">Technologies and skills</h4>
-        <ul className="pc-tags">
-          {p.tech.map((t) => <li key={t}>{t}</li>)}
-        </ul>
+        <ProjectTechnologyList tech={p.tech} icons={p.techIcons} label="Technologies and skills" />
         {p.placeholder && <p className="project-status">Details coming soon</p>}
         {p.confidential && (
           <p className="project-status project-status--confidential">

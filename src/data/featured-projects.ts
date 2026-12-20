@@ -45,6 +45,14 @@ export const featuredProjects: FeaturedProject[] = [
     url: 'https://detection-monitor.vercel.app/',
     screenshots: { desktop: null, mobile: null },
   },
+  {
+    id: 'media-streaming-data-platform',
+    title: 'Media Streaming Data Platform',
+    category: 'Full-Stack Engineering, Media and Data Analytics',
+    description: 'A UK television and streaming analytics dashboard over a FastAPI data service, with scheduled airtime, Ofcom statistics and audience data kept separate and labelled by source.',
+    url: 'https://media-streaming-data-platform.vercel.app/',
+    screenshots: { desktop: '/experience-projects/media-streaming-desktop.webp', mobile: '/experience-projects/media-streaming-mobile.webp' },
+  },
 ];
 
 /** The role whose Achievements the gallery sits under, keyed like `previewForRole`. */
