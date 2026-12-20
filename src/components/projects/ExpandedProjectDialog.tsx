@@ -4,8 +4,10 @@ import { useEffect, useRef } from 'react';
 import { motion, type Variants } from 'motion/react';
 import { X } from 'lucide-react';
 import type { Project } from '@/types';
+import ProjectCaseStudy from './ProjectCaseStudy';
 import ProjectExternalLink from './ProjectExternalLink';
 import ProjectImage from './ProjectImage';
+import ProjectSourceLink from './ProjectSourceLink';
 import ProjectStatus from './ProjectStatus';
 import ProjectTechnologyList from './ProjectTechnologyList';
 import { cardIds } from './project-ids';
@@ -94,10 +96,16 @@ export default function ExpandedProjectDialog({ project: p, uid, onClose }: { pr
               </motion.section>
               <motion.section custom={4} variants={reveal} initial="hidden" animate="shown" className="xp-section" aria-labelledby={`${ids.card}-tech`}>
                 <h4 id={`${ids.card}-tech`}>Technologies and skills</h4>
-                <ProjectTechnologyList tech={p.tech} label={`${p.title} technologies and skills`} />
+                <ProjectTechnologyList tech={p.tech} icons={p.techIcons} label={`${p.title} technologies and skills`} />
               </motion.section>
-              <motion.div custom={5} variants={reveal} initial="hidden" animate="shown" className="xp-actions">
+              {p.caseStudy && (
+                <motion.div custom={5} variants={reveal} initial="hidden" animate="shown">
+                  <ProjectCaseStudy study={p.caseStudy} labelId={`${ids.card}-case`} />
+                </motion.div>
+              )}
+              <motion.div custom={6} variants={reveal} initial="hidden" animate="shown" className="xp-actions">
                 <ProjectExternalLink project={p} />
+                <ProjectSourceLink project={p} />
               </motion.div>
             </div>
           </div>

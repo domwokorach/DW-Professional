@@ -31,6 +31,25 @@ for (const theme of THEMES) {
   }
 }
 
+// The expanded project dialog with the case study, technology icons and the Live Demo and Source Code links.
+for (const theme of THEMES) {
+  test(`axe: Media Streaming Data Platform project dialog (${theme})`, async ({ page }) => {
+    await setTheme(page, theme);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/en-gb');
+    await page.getByRole('region', { name: 'Projects', exact: true }).scrollIntoViewIfNeeded();
+    await page.getByRole('button', { name: /^Show project \d+ of \d+: Media Streaming Data Platform/ }).click();
+    // A press before hydration does nothing, so retry until the dialog opens.
+    await expect(async () => {
+      await page.locator('[data-pcr-open]').click();
+      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 15_000 });
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+    const { violations } = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(TAGS).analyze();
+    expect(violations.map((v) => `${v.id} (${v.impact}): ${v.nodes[0]?.target.join(' ')}`), `axe violations in the project dialog (${theme})`).toEqual([]);
+  });
+}
+
 test('keyboard: first Tab stop is visible and focus is indicated', async ({ page, isMobile }) => {
   test.skip(isMobile, 'keyboard focus order is covered on desktop');
   await page.goto('/en-gb');

@@ -111,6 +111,25 @@ describe('projects', () => {
       assert.equal(document.activeElement?.className, 'xp-close', 'focus starts on the close button');
       assert.equal(dom.screen.getByRole('button', { name: new RegExp(`Close ${p.title.replace(/[()]/g, '.')} details`), hidden: true }).tagName, 'BUTTON');
     });
+    test('Media Streaming Data Platform shows its case study, technology icons and both links in the dialog', () => {
+      const index = projects.findIndex((x) => x.id === 'media-streaming-data-platform');
+      const p = open(index);
+      const d = dialog()!;
+      assert.deepEqual([...d.querySelectorAll('.xp-case h5')].map((h) => h.textContent), ['Objectives', 'Architecture', 'Implementation', 'Technical challenges']);
+      assert.equal(d.querySelector('.xp-case')!.getAttribute('aria-labelledby'), d.querySelector('.xp-case h4')!.id);
+      for (const part of Object.values(p.caseStudy!)) for (const point of part) assert.ok(d.textContent!.includes(point));
+      assert.equal(d.querySelectorAll('.pc-tags .pc-tag__icon').length, Object.keys(p.techIcons!).length);
+      assert.ok([...d.querySelectorAll('.pc-tag__icon')].every((i) => i.getAttribute('aria-hidden') === 'true'));
+      const links = [...d.querySelectorAll<HTMLAnchorElement>('.xp-actions a')];
+      assert.deepEqual(links.map((a) => a.getAttribute('href')), [p.url, p.sourceUrl]);
+      assert.deepEqual(links.map((a) => a.textContent), ['Live Demo', 'Source Code']);
+      assert.ok(links.every((a) => a.target === '_blank' && a.rel === 'noopener noreferrer' && /opens in a new tab/.test(a.getAttribute('aria-label')!)));
+    });
+    test('projects without a source repository or case study render neither', () => {
+      open(projects.findIndex((x) => x.id === 'azure-devops-dashboard'));
+      assert.equal(dialog()!.querySelector('.xp-case'), null);
+      assert.equal(dialog()!.querySelectorAll('.xp-actions a').length, 1);
+    });
     test('locks page scrolling while open and restores it on close', async () => {
       document.body.style.overflow = 'auto';
       open();

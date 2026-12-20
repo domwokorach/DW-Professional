@@ -26,7 +26,7 @@
 .pc-focus{margin:0;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.6;color:var(--pc-muted)}
 .pc-focus__sep{opacity:.6}
 .pc-tags{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.pc-tags li{padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:var(--cream2);font-family:var(--font-mono);font-size:11.5px;line-height:1.4;color:var(--ink)}
+.pc-tags li{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:var(--cream2);font-family:var(--font-mono);font-size:11.5px;line-height:1.4;color:var(--ink)}
 .project-status{box-sizing:border-box;display:flex;align-items:center;gap:7px;width:max-content;max-width:100%;margin:16px 0 0;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--cream2);font-family:var(--font-mono);font-size:11px;font-weight:600;line-height:1.4;letter-spacing:.04em;color:var(--text-2);cursor:default}
 .project-status span{min-width:0;overflow-wrap:anywhere}
 .project-status svg{flex:0 0 auto}
@@ -76,10 +76,21 @@
 .xp-features li{position:relative;padding-left:18px;font-size:14.5px;line-height:1.55;color:var(--xp-body)}
 .xp-features li:before{content:"";position:absolute;left:0;top:.62em;width:7px;height:2px;background:var(--gold)}
 .xp-focus{margin:0;font-size:14.5px;line-height:1.6;color:var(--ink)}
+.pc-tag__icon{flex:0 0 auto;width:14px;height:14px}
 .xp-section .pc-tags{margin-top:0}
-.xp-actions{margin-top:28px}
+.xp-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .xp-link{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border:1px solid var(--ink);border-radius:999px;background:var(--ink);font-size:14px;font-weight:600;color:var(--on-ink);text-decoration:none;transition:background-color var(--dur-control) ease,color var(--dur-control) ease,box-shadow var(--dur-control) ease}
 .xp-link:hover{background:transparent;color:var(--ink)}
+.xp-link__icon{flex:0 0 auto;width:16px;height:16px}
+.xp-link--secondary{background:transparent;color:var(--ink)}
+.xp-link--secondary:hover{background:var(--ink);color:var(--on-ink)}
+/* Case study: four labelled lists; single column so line length stays readable. */
+.xp-case__part{margin-top:18px}
+.xp-case__part:first-of-type{margin-top:4px}
+.xp-case__part h5{margin:0 0 8px;font-size:15px;line-height:1.4;font-weight:600;color:var(--ink)}
+.xp-case__part ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:68ch}
+.xp-case__part li{position:relative;padding-left:18px;font-size:14.5px;line-height:1.6;color:var(--xp-body)}
+.xp-case__part li:before{content:"";position:absolute;left:0;top:.7em;width:7px;height:2px;background:var(--gold)}
 @media(max-width:720px){
   .xp-stage{padding:0}
   .xp-panel{width:100%;height:100dvh;max-height:none;border:0;border-radius:0!important;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
