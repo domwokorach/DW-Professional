@@ -80,7 +80,7 @@ describe('video preview: component behaviour', () => {
     assert.equal(video.getAttribute('preload'), 'none');
     assert.ok(!video.hasAttribute('autoplay') && !video.hasAttribute('loop'));
     assert.ok(video.hasAttribute('playsinline'));
-    assert.equal(video.getAttribute('poster'), '/media/lbg-dw-poster.jpg');
+    assert.equal(video.hasAttribute('poster'), false, 'the poster is not fetched until the player nears the viewport');
     assert.equal(video.getAttribute('aria-label'), 'BSL translation software at Lloyds Bank');
     const summary = r.container.querySelector(`[id="${video.getAttribute('aria-describedby')}"]`)!;
     assert.match(summary.textContent ?? '', /50-second film about accessibility at Lloyds Bank/);
@@ -97,6 +97,21 @@ describe('video preview: component behaviour', () => {
     // Every control is a native element with a name.
     for (const b of r.container.querySelectorAll('button')) assert.ok((b.getAttribute('aria-label') ?? b.textContent ?? '').trim().length > 0);
     r.unmount();
+  });
+
+  test('the poster is set once the player is near the viewport', async () => {
+    const g = globalThis as unknown as Record<string, unknown>;
+    const previous = g.IntersectionObserver;
+    g.IntersectionObserver = class {
+      constructor(private cb: (entries: unknown[]) => void) {}
+      observe(target: Element) { queueMicrotask(() => this.cb([{ target, isIntersecting: true }])); }
+      unobserve() {} disconnect() {} takeRecords() { return []; }
+    };
+    try {
+      const r = dom.render(e(ProjectVideoPreview, { video: data.accessibilityDemo }));
+      await dom.act(async () => { await Promise.resolve(); });
+      assert.equal(r.container.querySelector('video')!.getAttribute('poster'), '/media/lbg-dw-poster.jpg');
+    } finally { g.IntersectionObserver = previous; }
   });
 
   test('Play, Pause, Replay, seek and speed drive the video element', () => {

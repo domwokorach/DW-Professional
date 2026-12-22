@@ -4,6 +4,7 @@ import { useId, useRef } from 'react';
 import { Maximize2, Minimize2, Pause, Play, RotateCw, Volume2, VolumeX } from 'lucide-react';
 import { announce } from '@/components/accessibility/live-announcer';
 import { useVideoPlayer, VIDEO_SPEEDS } from '@/hooks/use-video-player';
+import { useOnScreen } from '@/hooks/use-on-screen';
 import { formatClock } from '@/lib/video-time';
 import type { VideoSource } from '@/lib/cloudinary';
 import type { VideoCaptionTrack } from '@/data/project-videos';
@@ -36,6 +37,8 @@ export default function AccessibleVideoPlayer({ title, sources, poster, width, h
   const frameRef = useRef<HTMLDivElement>(null);
   const fullscreenButtonRef = useRef<HTMLButtonElement>(null);
   const p = useVideoPlayer({ videoRef, frameRef, fullscreenButtonRef }, durationSeconds);
+  // The poster is fetched when the player nears the viewport, not on first load; the stage already reserves its aspect ratio.
+  const near = useOnScreen(frameRef, { rootMargin: '1500px 0px', once: true });
   const playing = p.status === 'playing';
   const idle = p.status === 'idle' || p.status === 'ended';
   const end = Math.max(1, Math.floor(p.duration));
@@ -49,7 +52,7 @@ export default function AccessibleVideoPlayer({ title, sources, poster, width, h
         <video
           ref={videoRef}
           className="vp-video"
-          poster={poster}
+          poster={near ? poster : undefined}
           preload="none"
           playsInline
           data-meaningful-audio={audible ? '' : undefined}
