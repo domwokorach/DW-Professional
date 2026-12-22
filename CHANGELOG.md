@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — Freelance Software Developer experience and engineering projects (branch `feat/freelance-software-developer-experience`, 2026-12-22)
+
+- Experience: the Freelance Software Developer role (January 2024 – Present) now shows its employment type (Self-employed), location (United Kingdom), a professional summary and the seven responsibilities supplied by the owner. The role's location was previously "London". The earlier "project management and news applications" bullet is kept; the earlier "accessible, responsive frontend applications" bullet is covered by the new responsibilities. `CareerRole` gains optional `employmentType` and `summary` fields.
+- Projects: the five freelance projects (UI Digital Transformation, Enterprise React Design System, Catalogue Services, PayFlow Acceptance Solution, Media Streaming Data Platform) use the owner's categories, a "Live Demo" link and a public source link. Source links: UI-Digital-Transformation, design-system (the repository behind the Enterprise React Design System), catalogue-services, PayFlow-Acceptance-Solution. Technology lists were read from each repository's `package.json`, requirements files, workflows and README, not invented. PayFlow gains key features and a case study that states its limits (sandbox only, mocked Visa sandbox tests, no backend rate limiting or security headers, public demo without a payment API).
+- Removed the duplicate "PayFlow Acceptance Solution Platform" placeholder card; the real PayFlow project remains.
+- Skills: added Design Systems, Storybook, Java, Spring Boot and Vitest, each backed by one of the five repositories.
+- SEO: the site description and About summary now describe freelance work since January 2024.
+- Not changed: the live URLs are unchanged and returned HTTP 200 on 2026-12-22. The design-system README names a different portal address (`enterprise-design-system-iota.vercel.app`); the owner's `enterprise-react-design-system.vercel.app` is used.
+
 ### Added — Media Streaming Data Platform project (branch `feat/media-streaming-data-platform-project`, 2026-12-20)
 
 - Projects section: Media Streaming Data Platform (Full-Stack Engineering, Media & Data Analytics; Live) with the live application <https://media-streaming-data-platform.vercel.app/> and its public source <https://github.com/domwokorach/media-streaming-data-platform>. The description, technology list (React, TypeScript, Python, FastAPI, Tailwind CSS, Recharts, AWS Lambda, Docker, GitHub Actions, Vercel) and case study were written from the repository and the live application, not from the README alone: the README's test results were stale, so the case study cites the green master CI run of 2026-12-20 (Python 838 passed, 2 skipped, 92 % coverage; frontend 115 passed). The section now lists eleven projects; the count and carousel indicators follow the project data.

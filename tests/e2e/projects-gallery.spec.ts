@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 
 const TITLES = [
   'Telecom Customer Portal',
-  'PayFlow Acceptance Solution Platform',
   'Detection Monitor Platform',
   'Human Resource Platform',
   'UI Digital Transformation',
@@ -39,7 +38,7 @@ test.describe('project carousel', () => {
   });
 
   test('opens on a project with a screenshot and exposes every project via pagination', async ({ page }) => {
-    await expect(heading(page)).toHaveText(TITLES[4]);
+    await expect(heading(page)).toHaveText(TITLES[3]);
     await expect(carousel(page).getByRole('button', { name: /^Show project/ })).toHaveCount(TITLES.length);
     for (let i = 0; i < TITLES.length; i++) {
       await dot(page, i + 1).click();
@@ -82,7 +81,7 @@ test.describe('project carousel', () => {
     // The marquee also pauses by design while it is off screen (useRunning), so bring it into view before asserting it runs.
     await page.locator('.mq').scrollIntoViewIfNeeded();
     await expect(page.locator('.mq')).toHaveAttribute('data-paused', 'false');
-    await expect(heading(page)).toHaveText(TITLES[4]);
+    await expect(heading(page)).toHaveText(TITLES[3]);
   });
 
   test('View details opens the dialog without moving the carousel; Escape restores focus', async ({ page }) => {
@@ -160,7 +159,7 @@ test.describe('project carousel', () => {
   test('reduced motion still navigates and opens details', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await carousel(page).getByRole('button', { name: 'Next project' }).click();
-    await expect(heading(page)).toHaveText(TITLES[5]);
+    await expect(heading(page)).toHaveText(TITLES[4]);
     await openDetails(page);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);

@@ -32,7 +32,8 @@ function Role({ role, id, nested, variant, employer }: { role: CareerRole; id: s
       <p className="exp-dates"><Range start={role.start} end={role.end} /></p>
       <div className="exp-body">
         <Heading id={id}>{role.title}</Heading>
-        <p className="exp-meta">{[role.organisation, role.location].filter(Boolean).join(' · ')}</p>
+        <p className="exp-meta">{[role.organisation, role.employmentType, role.location].filter(Boolean).join(' · ')}</p>
+        {role.summary && <p className="exp-summary">{role.summary}</p>}
         <ul className="exp-bullets">{role.bullets.map((line) => <li key={line}>{line}</li>)}</ul>
         {role.achievements && <p className="exp-achievements"><strong>Achievements:</strong> {role.achievements}</p>}
         {role.achievements && `${role.organisation ?? employer}|${role.title}` === FEATURED_ROLE_KEY && <FeaturedProjects />}

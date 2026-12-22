@@ -23,9 +23,13 @@ export type CareerRole = {
   title: string;
   /** Omitted for entries without an employer, e.g. a career break. */
   organisation?: string;
+  /** E.g. "Self-employed", shown beside the organisation. */
+  employmentType?: string;
   location: string;
   start: Period;
   end?: Period;
+  /** A short professional summary shown above the bullets. */
+  summary?: string;
   bullets: string[];
   /** A single achievements statement, shown under its own label. */
   achievements?: string;

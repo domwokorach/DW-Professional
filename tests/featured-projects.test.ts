@@ -25,6 +25,38 @@ describe('featured project previews', () => {
   });
   test('the gallery belongs to the Freelance role that carries the Achievements text', () => {
     const role = experience.find((e) => !('roles' in e) && `${e.organisation}|${e.title}` === FEATURED_ROLE_KEY);
-    assert.ok(role && 'achievements' in role && role.achievements?.startsWith('Built Detection Monitor'));
+    assert.ok(role && 'achievements' in role && role.achievements?.includes('Detection Monitor'));
+  });
+});
+
+describe('freelance software developer experience', () => {
+  const role = experience.find((e) => !('roles' in e) && `${e.organisation}|${e.title}` === FEATURED_ROLE_KEY);
+
+  test('is self-employed in the United Kingdom from January 2024 to present', () => {
+    assert.ok(role && !('roles' in role));
+    assert.equal(role.employmentType, 'Self-employed');
+    assert.equal(role.location, 'United Kingdom');
+    assert.equal(role.start.iso, '2024-01');
+    assert.equal(role.end, undefined);
+    assert.ok(role.summary && role.bullets.length >= 7);
+  });
+
+  test('presents the five freelance projects once each, with a live link and a source link where public', async () => {
+    const { projects } = await import('../src/data/projects');
+    const live: Record<string, string> = {
+      'ui-digital-transformation': 'https://ui-digital-transformation.vercel.app/',
+      'enterprise-react-design-system': 'https://enterprise-react-design-system.vercel.app/',
+      'catalogue-services': 'https://catalogue-services.vercel.app/',
+      'payflow-acceptance-solution-app': 'https://pay-flow-acceptance-solution.vercel.app/',
+      'media-streaming-data-platform': 'https://media-streaming-data-platform.vercel.app/',
+    };
+    for (const [id, url] of Object.entries(live)) {
+      const matches = projects.filter((p) => p.id === id);
+      assert.equal(matches.length, 1, `${id} appears once`);
+      assert.equal(matches[0].url, url);
+      assert.match(matches[0].sourceUrl ?? '', /^https:\/\/github\.com\/domwokorach\//);
+      assert.ok(matches[0].image && existsSync(`public${matches[0].image.src}`), `${id} has a real screenshot`);
+    }
+    assert.equal(projects.filter((p) => /^PayFlow/.test(p.title)).length, 1);
   });
 });
