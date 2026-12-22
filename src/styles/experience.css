@@ -13,6 +13,7 @@
 .exp-bullets li{position:relative;padding-left:20px;margin-bottom:7px;color:var(--exp-body);font-size:14.5px;line-height:1.75}
 .exp-bullets li:last-child{margin-bottom:0}
 .exp-bullets li:before{content:"";position:absolute;left:0;top:.85em;width:9px;height:1px;background:var(--ink);opacity:.45}
+.exp-summary{max-width:68ch;margin:10px 0 0;color:var(--exp-body);font-size:14.5px;line-height:1.75}
 .exp-achievements{max-width:68ch;margin:14px 0 0;color:var(--exp-body);font-size:14.5px;line-height:1.75}
 .exp-achievements strong{color:var(--ink);font-weight:600}
 .exp-roles{margin-top:8px}
@@ -25,7 +26,7 @@
 @media(max-width:720px){
   .exp-role,.exp-employer,.exp-role--nested,.exp-cert-groups div{grid-template-columns:minmax(0,1fr);gap:4px}
   .exp-role--nested{padding-left:16px}
-  .exp-bullets li,.exp-achievements{font-size:13.5px}
+  .exp-bullets li,.exp-summary,.exp-achievements{font-size:13.5px}
 }
 
 /* Centred timeline: axis in the middle track, cards alternate sides, dots sit on the axis */

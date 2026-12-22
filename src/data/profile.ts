@@ -13,7 +13,7 @@ export const profile = {
   summary: [
     'Software Developer with experience in frontend engineering, digital transformation, accessible web applications and full-stack development.',
     'Experienced in building responsive, user-focused applications using React, TypeScript, JavaScript, Next.js and Python, with practical experience in REST APIs, AWS microservices, design systems, software testing and CI/CD workflows.',
-    'Professional experience includes software engineering and digital innovation at Sky and Lloyds Banking Group, alongside freelance development across transaction monitoring, project management, HR dashboards and digital media applications.',
+    'Professional experience includes software engineering and digital innovation at Sky and Lloyds Banking Group, alongside freelance software development since January 2024 across enterprise design systems, backend services, payment platforms, transaction monitoring, HR dashboards and media streaming applications.',
     'Focused on accessibility, application performance, maintainable architecture, user experience and continuous professional development.',
   ],
   /** GitHub profile bio. GitHub's limit is 160 characters; checked in tests/profile-data.test.ts. */
@@ -27,4 +27,4 @@ export const profile = {
 
 /** Short search/social description (a trimmed form of the summary, same facts). */
 export const profileDescription =
-  'Software Developer in London: accessible, responsive frontend and full-stack applications with React, TypeScript, Next.js and Python. Experience at Sky and Lloyds Banking Group.';
+  'Freelance Software Developer in the UK: accessible frontend and full-stack applications, design systems, Python backends, payment and media platforms. Previously Sky and Lloyds Banking Group.';

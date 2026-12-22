@@ -8,14 +8,15 @@ test.describe('Featured project previews', () => {
     await gallery(page).scrollIntoViewIfNeeded();
   });
 
-  test('lists the three projects with exact external links', async ({ page }) => {
+  test('lists the four projects with exact external links', async ({ page }) => {
     const links = gallery(page).locator('a.fp-btn');
-    await expect(links).toHaveCount(3);
+    await expect(links).toHaveCount(4);
     const hrefs = await links.evaluateAll((els) => els.map((e) => (e as HTMLAnchorElement).href));
     expect(hrefs).toEqual([
       'https://pay-flow-acceptance-solution.vercel.app/',
       'https://hr-connect-delta.vercel.app/',
       'https://detection-monitor.vercel.app/',
+      'https://media-streaming-data-platform.vercel.app/',
     ]);
     for (const a of await links.all()) {
       await expect(a).toHaveAttribute('target', '_blank');
@@ -38,6 +39,18 @@ test.describe('Featured project previews', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(opener).toBeFocused();
+  });
+
+  test('previews Media Streaming Data Platform with its real desktop and mobile captures', async ({ page }) => {
+    await gallery(page).getByRole('button', { name: /^Preview Media Streaming/ }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: 'Media Streaming Data Platform' })).toBeVisible();
+    await expect(dialog.locator('img').first()).toBeVisible();
+    await expect(dialog.locator('.fp-missing')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Mobile' }).click();
+    await expect(dialog.locator('img').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
   });
 
   test('traps focus, switches device and closes from the Close button', async ({ page }) => {

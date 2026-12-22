@@ -23,9 +23,13 @@ export type CareerRole = {
   title: string;
   /** Omitted for entries without an employer, e.g. a career break. */
   organisation?: string;
+  /** E.g. "Self-employed", shown beside the organisation. */
+  employmentType?: string;
   location: string;
   start: Period;
   end?: Period;
+  /** A short professional summary shown above the bullets. */
+  summary?: string;
   bullets: string[];
   /** A single achievements statement, shown under its own label. */
   achievements?: string;
@@ -71,6 +75,19 @@ export type Project = {
   linkLabel?: string;
   /** Optional preview screenshot shown at the top of the card (decorative; the title names the project). */
   image?: { src: string; width: number; height: number };
+  /** Public source repository, opened in a new tab beside the live link. */
+  sourceUrl?: string;
+  /** Technology label (as listed in `tech`) to its key in the offline icon set; labels without a key render as text only. */
+  techIcons?: Record<string, string>;
+  /** Written case study shown in the expanded project view. One string per point. */
+  caseStudy?: ProjectCaseStudy;
+};
+
+export type ProjectCaseStudy = {
+  objectives: string[];
+  architecture: string[];
+  implementation: string[];
+  challenges: string[];
 };
 
 export type Certification = {

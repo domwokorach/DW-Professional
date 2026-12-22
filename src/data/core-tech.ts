@@ -43,6 +43,8 @@ export const coreTechGroups: TechGroup[] = [
       { name: 'WordPress', icon: 'simple-icons:wordpress', color: '#21759B', colorDark: '#4DA6D6' },
       { name: 'Responsive Design', icon: 'tabler:devices', ...accent('blue') },
       { name: 'Accessibility', icon: 'tabler:accessible', ...accent('blue') },
+      { name: 'Design Systems', icon: 'tabler:components', ...accent('blue') },
+      { name: 'Storybook', icon: 'logos:storybook-icon' },
     ],
   },
   {
@@ -62,6 +64,8 @@ export const coreTechGroups: TechGroup[] = [
       { name: 'NestJS', icon: 'simple-icons:nestjs', color: '#E0234E' },
       { name: 'Express', icon: 'simple-icons:express', color: '#000000', colorDark: '#E8E8E8' },
       { name: 'Python', icon: 'logos:python' },
+      { name: 'Java', icon: 'logos:java' },
+      { name: 'Spring Boot', icon: 'logos:spring-icon' },
       { name: 'FastAPI', icon: 'simple-icons:fastapi', color: '#009688' },
       { name: 'Django', icon: 'simple-icons:django', color: '#092E20', colorDark: '#44B78B' },
       { name: 'GraphQL', icon: 'simple-icons:graphql', color: '#E10098' },
@@ -86,6 +90,7 @@ export const coreTechGroups: TechGroup[] = [
     title: 'Testing & Quality',
     items: [
       { name: 'Jest', icon: 'simple-icons:jest', color: '#C21325', colorDark: '#E8505F' },
+      { name: 'Vitest', icon: 'logos:vitest' },
       { name: 'React Testing Library', icon: 'simple-icons:testinglibrary', color: '#E33332' },
       { name: 'Playwright', icon: 'logos:playwright' },
       { name: 'TDD', icon: 'tabler:checklist', ...accent('green') },

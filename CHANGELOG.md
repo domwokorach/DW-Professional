@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — Freelance Software Developer experience and engineering projects (branch `feat/freelance-software-developer-experience`, 2026-12-22)
+
+- Experience: the Freelance Software Developer role (January 2024 – Present) now shows its employment type (Self-employed), location (United Kingdom), a professional summary and the seven responsibilities supplied by the owner. The role's location was previously "London". The earlier "project management and news applications" bullet is kept; the earlier "accessible, responsive frontend applications" bullet is covered by the new responsibilities. `CareerRole` gains optional `employmentType` and `summary` fields.
+- Projects: the five freelance projects (UI Digital Transformation, Enterprise React Design System, Catalogue Services, PayFlow Acceptance Solution, Media Streaming Data Platform) use the owner's categories, a "Live Demo" link and a public source link. Source links: UI-Digital-Transformation, design-system (the repository behind the Enterprise React Design System), catalogue-services, PayFlow-Acceptance-Solution. Technology lists were read from each repository's `package.json`, requirements files, workflows and README, not invented. PayFlow gains key features and a case study that states its limits (sandbox only, mocked Visa sandbox tests, no backend rate limiting or security headers, public demo without a payment API).
+- Removed the duplicate "PayFlow Acceptance Solution Platform" placeholder card; the real PayFlow project remains.
+- Skills: added Design Systems, Storybook, Java, Spring Boot and Vitest, each backed by one of the five repositories.
+- SEO: the site description and About summary now describe freelance work since January 2024.
+- Not changed: the live URLs are unchanged and returned HTTP 200 on 2026-12-22. The design-system README names a different portal address (`enterprise-design-system-iota.vercel.app`); the owner's `enterprise-react-design-system.vercel.app` is used.
+
+### Added — Media Streaming Data Platform project (branch `feat/media-streaming-data-platform-project`, 2026-12-20)
+
+- Projects section: Media Streaming Data Platform (Full-Stack Engineering, Media & Data Analytics; Live) with the live application <https://media-streaming-data-platform.vercel.app/> and its public source <https://github.com/domwokorach/media-streaming-data-platform>. The description, technology list (React, TypeScript, Python, FastAPI, Tailwind CSS, Recharts, AWS Lambda, Docker, GitHub Actions, Vercel) and case study were written from the repository and the live application, not from the README alone: the README's test results were stale, so the case study cites the green master CI run of 2026-12-20 (Python 838 passed, 2 skipped, 92 % coverage; frontend 115 passed). The section now lists eleven projects; the count and carousel indicators follow the project data.
+- Project dialog: a "Case study" section (objectives, architecture, implementation, technical challenges), technology logos from the offline icon set for the technologies that have one, and a "Source Code" link beside "Live Demo". New optional `Project` fields: `sourceUrl`, `techIcons`, `caseStudy`.
+- Experience: the Freelance Software Developer featured-project previews gain a fourth card with real desktop and mobile captures. `scripts/capture-featured.mjs` accepts project ids, waits for `load` plus a bounded idle wait (the dashboard polls its API and never reaches `networkidle`), and refuses to capture a page that shows an error state.
+- Card screenshot `public/projects/media-streaming-data-platform.webp` is a real capture of the live dashboard (dark theme, 1600 × 1000 resized to 1200 × 750). It shows the live "Rate limit exceeded" provider badge, because YouTube's quota was exhausted at the time; the badge was not hidden.
+- Tests: `tests/projects-marquee.test.ts`, `tests/featured-projects.test.ts`, `tests/components-projects.test.ts`, `tests/components-experience.test.ts`, `tests/e2e/projects-gallery.spec.ts`, `tests/e2e/featured-projects.spec.ts` and an axe check of the dialog in `tests/accessibility/accessibility.spec.ts`. ACCESSIBILITY.md updated (changelog, evidence log, A-17).
+
 ### Fixed — Cookie banner no longer hides keyboard focus (2026-12-14)
 
 - The fixed cookie banner could cover a focused control, such as the video's "Full screen" button on a phone viewport (SC 2.4.11 Focus Not Obscured). While it is shown, focus scrolling now leaves clearance for it, and a control already focused when it appears is scrolled clear. Test: `tests/components-admin.test.ts`; ACCESSIBILITY.md A-16.
