@@ -64,7 +64,7 @@ describe('COVID-19 UK dashboard', () => {
     assert.match(text(r.container.querySelector('.cv-counter')), /2,689,666/);
     assert.match(text(r.container.querySelector('.cv-notes')), /start on 11 January 2020/);
     const source = r.getByRole('link', { name: /UK Health Security Agency/ });
-    assert.match(source.getAttribute('href') ?? '', /ukhsa-dashboard\.data\.gov\.uk/);
+    assert.match(source.getAttribute('href') ?? '', /^https:\/\/ukhsa-dashboard\.data\.gov\.uk\//);
     assert.ok(r.getByRole('link', { name: /Open Government Licence/ }));
     assert.match(text(r.container.querySelector('.cv-source')), /Contains public sector information/);
     r.unmount();
