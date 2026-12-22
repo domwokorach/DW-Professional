@@ -1,0 +1,83 @@
+/* COVID-19 UK dashboard inside the experience timeline. Plain CSS over the base.css tokens.
+   Series colours are checked at 3:1 or better against the card (--white) in light and dark themes (SC 1.4.11);
+   series also differ by dash pattern, and the high-contrast theme uses one colour so shape carries the meaning. */
+:root{--cv-c1:#1b5fb4;--cv-c2:#b3261e;--cv-c3:#0b7a75;--cv-c4:#6b3fa0;--cv-c5:#8a5a00}
+:root[data-theme="dark"]{--cv-c1:#7db3ff;--cv-c2:#ff8f86;--cv-c3:#54d1c8;--cv-c4:#c3a5ff;--cv-c5:#f0b429}
+html[data-a11y-contrast="high"]{--cv-c1:#ffff00;--cv-c2:#ffff00;--cv-c3:#ffff00;--cv-c4:#ffff00;--cv-c5:#ffff00}
+
+.cv-mount{margin-top:20px;min-width:0}
+.cv{container-type:inline-size;min-width:0;padding:16px;border:1px solid var(--line);border-radius:12px;background:rgba(var(--ink-rgb),.035);font-size:13.5px;color:var(--ink)}
+.cv *{box-sizing:border-box}
+.cv-heading{margin:0;font-size:16px;line-height:1.3;letter-spacing:-.01em}
+.cv-intro{margin:6px 0 14px;max-width:62ch;font-size:13px;line-height:1.6;color:var(--text-2)}
+.cv--loading{min-height:560px}
+.cv-skeleton{height:520px;border-radius:8px;background:rgba(var(--ink-rgb),.05)}
+
+.cv-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.cv-tab{min-height:44px;padding:8px 12px;border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;background:none;color:var(--text-2);font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+.cv-tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--gold)}
+.cv-filters{display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:8px}
+.cv-seg{display:inline-flex;flex-wrap:wrap;gap:4px}
+.cv-btn{min-width:44px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);font:500 13px/1.2 inherit;font-family:inherit;cursor:pointer;transition:background .2s,border-color .2s}
+.cv-btn[aria-pressed="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 22%,var(--white));font-weight:600}
+.cv-tab:focus-visible,.cv-btn:focus-visible,.cv-table summary:focus-visible,.cv-chart :focus-visible,.cv-panel:focus-visible,.cv a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(hover:hover){.cv-tab:hover{color:var(--ink);background:rgba(var(--ink-rgb),.05)}.cv-btn:hover{border-color:var(--ink)}}
+.cv-hint{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--text-2)}
+
+.cv-counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:12px 0;padding:0;list-style:none}
+.cv-counter{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--white);transition:border-color .2s,box-shadow .2s}
+@media(hover:hover){.cv-counter:hover{border-color:var(--gold);box-shadow:0 6px 18px rgba(var(--shadow-rgb),.1)}}
+.cv-counter__label{font-size:12px;line-height:1.4;color:var(--text-2)}
+.cv-counter__value{font:700 clamp(20px,5cqi,26px)/1.1 var(--font-mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cv-counter__none{font:600 15px/1.3 inherit;font-family:inherit;color:var(--text-2)}
+.cv-counter__note{font-size:11.5px;line-height:1.45;color:var(--text-2)}
+
+.cv-figure{margin:12px 0 0}
+.cv-caption{margin-bottom:8px;font-size:13px;line-height:1.5}
+.cv-caption__def{display:block;font-size:12px;color:var(--text-2)}
+.cv-chart{min-height:240px;padding:8px 4px 0 0;border:1px solid var(--line);border-radius:10px;background:var(--white);overflow:hidden}
+.cv-chart .recharts-surface{overflow:visible}
+@media(min-width:601px){.cv-chart{min-height:320px}}
+.cv-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0;padding:0;list-style:none;font-size:12px}
+.cv-legend__item{display:flex;align-items:center;gap:8px}
+.cv-legend__item:before{content:"";width:26px;height:0;border-top:3px solid}
+.cv-legend__item:before{border-top-color:var(--cv-c4)}
+.cv-legend__item--second:before{border-top-style:dashed;border-top-color:var(--cv-c3)}
+.cv-legend__item--booster:before{border-top-style:dotted;border-top-color:var(--cv-c5)}
+
+.cv-tip{max-width:260px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);box-shadow:0 8px 24px rgba(var(--shadow-rgb),.18);font-size:12.5px;line-height:1.45}
+.cv-tip p{margin:0}
+.cv-tip__title{font-weight:700;margin-bottom:4px!important}
+.cv-tip__row{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.cv-tip__swatch{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
+.cv-tip__note{margin-top:4px!important;font-size:11.5px;color:var(--text-2)}
+
+.cv-state{padding:24px 16px;border:1px dashed var(--line);border-radius:10px;background:var(--white);text-align:center}
+.cv-state p{margin:0 0 6px}
+.cv-state .cv-btn{margin-top:8px}
+
+.cv-notes{margin-top:14px;padding:12px 14px;border-left:3px solid var(--gold);background:rgba(var(--ink-rgb),.03);border-radius:0 8px 8px 0}
+.cv-notes h5{margin:0 0 6px;font-size:12.5px;letter-spacing:.02em}
+.cv-notes ul{margin:0;padding-left:18px}
+.cv-notes li{margin:0 0 5px;font-size:12.5px;line-height:1.55;color:var(--text-3)}
+.cv-notes li:last-child{margin-bottom:0}
+
+.cv-table{margin-top:12px}
+.cv-table summary{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;cursor:pointer;font-weight:600;font-size:13px}
+.cv-table__scroll{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--white)}
+.cv-table table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.cv-table caption{padding:8px 10px;text-align:left;font-weight:600}
+.cv-table th,.cv-table td{padding:7px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.cv-table th[scope="col"]:first-child,.cv-table th[scope="row"]{text-align:left;font-weight:600}
+.cv-table th[scope="col"]{white-space:normal;vertical-align:bottom}
+.cv-table__part,.cv-table__none{font-weight:400;color:var(--text-2)}
+
+.cv-source{margin:14px 0 0;font-size:11.5px;line-height:1.6;color:var(--text-2)}
+.cv-source a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+
+@container (max-width:420px){
+  .cv-tab{padding:8px 9px;font-size:12.5px}
+  .cv-chart .recharts-yAxis .recharts-cartesian-axis-tick-value{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.cv *{transition:none!important}}
+html[data-a11y-motion] .cv *{transition:none!important}

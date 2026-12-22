@@ -7,15 +7,28 @@ const named = (name: string) => experience.find((e) => ('roles' in e ? e.employe
 const range = (r: { start: { iso: string }; end?: { iso: string } }) => `${r.start.iso}..${r.end?.iso ?? 'present'}`;
 
 describe('approved professional experience', () => {
-  test('order: Freelance, Professional Development, Sky, Career Break, Lloyds Banking Group', () => {
+  test('order: Freelance, Professional Development, Sky, COVID-19 UK, Lloyds Banking Group', () => {
     assert.deepEqual(
       experience.map((e) => ('roles' in e ? e.employer : e.title)),
-      ['Freelance Software Developer', 'Professional Development', 'Software Engineer (Placement)', 'Career Break — Travel and Personal Development', 'Lloyds Banking Group'],
+      ['Freelance Software Developer', 'Professional Development', 'Software Engineer (Placement)', 'COVID-19 UK', 'Lloyds Banking Group'],
     );
   });
 
   test('dates are exactly the approved dates, with overlaps left in place', () => {
-    assert.deepEqual(experience.map(range), ['2024-01..present', '2024-09..2026-01', '2024-06..2024-08', '2022-01..2024-06', '2014-10..2020-01']);
+    assert.deepEqual(experience.map(range), ['2024-01..present', '2024-09..2026-01', '2024-06..2024-08', '2020-01..2023-12', '2014-10..2020-01']);
+  });
+
+  test('COVID-19 UK is a historical context entry, not employment, and the career break is gone', () => {
+    const covid = named('COVID-19 UK') as CareerRole;
+    assert.equal(covid.kind, 'context');
+    assert.equal(covid.organisation, undefined);
+    assert.equal(covid.employmentType, undefined);
+    assert.equal(covid.location, 'United Kingdom');
+    assert.deepEqual([covid.start.label, covid.end?.label], ['Jan 2020', 'Dec 2023']);
+    assert.match(covid.summary ?? '', /Historical overview of the COVID-19 pandemic in the United Kingdom/);
+    assert.deepEqual(covid.bullets, []);
+    assert.equal(JSON.stringify(experience).includes('Career Break'), false);
+    assert.equal(experience.filter((e) => !('roles' in e) && e.kind === 'context').length, 1);
   });
 
   test('Sky is a Software Engineer placement, Jun 2024 to Aug 2024, Osterley', () => {
@@ -56,7 +69,7 @@ describe('approved professional experience', () => {
   });
 
   test('every role has bullets and no empty text', () => {
-    const roles = [...experience.flatMap((e) => ('roles' in e ? e.roles : [e])), ...earlierExperience];
+    const roles = [...experience.flatMap((e) => ('roles' in e ? e.roles : [e])), ...earlierExperience].filter((r) => r.kind !== 'context');
     for (const r of roles) {
       assert.ok(r.bullets.length >= 1, r.title);
       for (const b of r.bullets) assert.ok(b.trim().length > 20, `${r.title}: "${b}"`);

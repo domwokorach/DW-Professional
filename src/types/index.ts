@@ -21,8 +21,10 @@ export type Period = {
 /** One position. A role with no `end` is current. */
 export type CareerRole = {
   title: string;
-  /** Omitted for entries without an employer, e.g. a career break. */
+  /** Omitted for entries without an employer, e.g. a historical context entry. */
   organisation?: string;
+  /** `context` marks a historical entry shown on the timeline that is not employment or a position held. */
+  kind?: 'context';
   /** E.g. "Self-employed", shown beside the organisation. */
   employmentType?: string;
   location: string;

@@ -36,7 +36,7 @@ test('experience data: ongoing freelance first, Lloyds grouped once with four po
   const lloyds = experience.filter((e) => 'roles' in e);
   assert.equal(lloyds.length, 1);
   assert.equal(lloyds[0].roles.length, 4);
-  // Overlaps are real (Sky and the career break sit inside Freelance dates); the merged total counts them once.
+  // Overlaps are real (Sky sits inside Freelance dates); the merged total counts them once.
   const periods = experience.map((e) => ({ start: e.start.iso, end: e.end?.iso }));
   assert.ok(totalMonths(periods, NOW) < periods.reduce((sum, p) => sum + monthsBetween(p.start, p.end, NOW), 0));
   assert.equal(earlierExperience.length, 2);

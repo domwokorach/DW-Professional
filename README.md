@@ -35,6 +35,7 @@ Illustrative engineering demonstrations. All brands, data and results shown are 
 - Server-rendered legal, privacy, cookie and accessibility pages.
 - Hero character whose head follows the cursor (mouse) or a finger (touch), with a static forward pose under `prefers-reduced-motion`.
 - Projects shown as an Aceternity-style 3D marquee gallery with an accessible expandable details dialog.
+- COVID-19 UK historical-context entry in the experience timeline, with an interactive dashboard of official UKHSA COVID-19 Archive figures (cases, deaths, hospital admissions, vaccinations and testing, 2020–2023). Missing periods are left blank and explained; nothing is estimated. Rebuild the data with `npx tsx scripts/import-covid-uk.mts <archive directory>`.
 - Freelance Software Developer experience (January 2024 – Present, self-employed) with five engineering projects, each with a live demonstration and, where public, its source repository: UI Digital Transformation, Enterprise React Design System, Catalogue Services, PayFlow Acceptance Solution and Media Streaming Data Platform.
 - Employer History with expandable roles, responsibilities, challenges and achievements, plus clearly labelled **illustrative** interactive previews: a developer terminal, animated GIF/video previews, an organisational graph, four internal HTML email templates (Internal Communications, Events, News, Welcome) with desktop/mobile, source and copy views, and the Trainee departmental rotation cards.
 - GitHub contribution calendar with historical year filters.

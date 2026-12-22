@@ -10,7 +10,7 @@ const p = (mmYyyy: string): Period => {
 
 /**
  * Approved professional experience, in the approved reading order. Dates overlap where the real periods overlap
- * (Freelance, Professional Development, Sky and the career break); they are never adjusted to hide that.
+ * (Freelance, Professional Development, Sky and the COVID-19 UK context entry); they are never adjusted to hide that.
  * A role with no `end` is current. A `roles` entry is one employer holding several positions, newest first.
  */
 export const experience: (CareerRole | CareerEmployer)[] = [
@@ -57,11 +57,13 @@ export const experience: (CareerRole | CareerEmployer)[] = [
     ],
   },
   {
-    title: 'Career Break — Travel and Personal Development',
-    location: 'North America and South Asia',
-    start: p('01/2022'),
-    end: p('06/2024'),
-    bullets: ['Maintained technical knowledge through self-directed learning while travelling internationally.'],
+    title: 'COVID-19 UK',
+    kind: 'context',
+    location: 'United Kingdom',
+    start: p('01/2020'),
+    end: p('12/2023'),
+    summary: 'Historical overview of the COVID-19 pandemic in the United Kingdom, supported by interactive visualisations of official public health data.',
+    bullets: [],
   },
   {
     employer: 'Lloyds Banking Group',
