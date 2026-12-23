@@ -9,8 +9,12 @@ test.describe('Featured project previews', () => {
   });
 
   test('lists the four projects with exact external links', async ({ page }) => {
-    const links = gallery(page).locator('a.fp-btn');
+    const cards = gallery(page).locator('.fp-card');
+    const links = cards.getByRole('link', { name: /^Live demo/ });
     await expect(links).toHaveCount(4);
+    // Source code appears only where a public repository exists, and no card has a separate Preview button.
+    await expect(cards.getByRole('link', { name: /^Source code/ })).toHaveCount(2);
+    await expect(cards.locator('.fp-actions button')).toHaveCount(0);
     const hrefs = await links.evaluateAll((els) => els.map((e) => (e as HTMLAnchorElement).href));
     expect(hrefs).toEqual([
       'https://pay-flow-acceptance-solution.vercel.app/',

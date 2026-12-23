@@ -5,9 +5,8 @@ import { motion, type Variants } from 'motion/react';
 import { X } from 'lucide-react';
 import type { Project } from '@/types';
 import ProjectCaseStudy from './ProjectCaseStudy';
-import ProjectExternalLink from './ProjectExternalLink';
+import ProjectActions from './ProjectActions';
 import ProjectImage from './ProjectImage';
-import ProjectSourceLink from './ProjectSourceLink';
 import ProjectStatus from './ProjectStatus';
 import ProjectTechnologyList from './ProjectTechnologyList';
 import { cardIds } from './project-ids';
@@ -104,8 +103,7 @@ export default function ExpandedProjectDialog({ project: p, uid, onClose }: { pr
                 </motion.div>
               )}
               <motion.div custom={6} variants={reveal} initial="hidden" animate="shown" className="xp-actions">
-                <ProjectExternalLink project={p} />
-                <ProjectSourceLink project={p} />
+                <ProjectActions title={p.title} liveUrl={p.url} sourceUrl={p.sourceUrl} />
               </motion.div>
             </div>
           </div>

@@ -73,8 +73,6 @@ export type Project = {
   confidential?: boolean;
   /** Live project, opened in a new tab. */
   url?: string;
-  /** Optional visible text for the live link; defaults to "View project". */
-  linkLabel?: string;
   /** Optional preview screenshot shown at the top of the card (decorative; the title names the project). */
   image?: { src: string; width: number; height: number };
   /** Public source repository, opened in a new tab beside the live link. */

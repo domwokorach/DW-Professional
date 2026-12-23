@@ -103,11 +103,11 @@ describe('projects', () => {
       assert.ok(dialog()!.textContent!.includes(p.focus.join(' · ')));
       for (const t of p.tech) assert.ok(dialog()!.textContent!.includes(t), t);
       if (p.features?.length) for (const f of p.features) assert.ok(dialog()!.textContent!.includes(f));
-      const link = dialog()!.querySelector<HTMLAnchorElement>('a.xp-link')!;
+      const link = dialog()!.querySelector<HTMLAnchorElement>('.xp-actions a.pact__link')!;
       assert.equal(link.getAttribute('href'), p.url);
       assert.equal(link.getAttribute('target'), '_blank');
       assert.equal(link.getAttribute('rel'), 'noopener noreferrer');
-      assert.match(link.getAttribute('aria-label')!, /opens in a new tab/);
+      assert.match(link.textContent!, /^Live demo: .* \(opens in a new tab\)$/);
       assert.equal(document.activeElement?.className, 'xp-close', 'focus starts on the close button');
       assert.equal(dom.screen.getByRole('button', { name: new RegExp(`Close ${p.title.replace(/[()]/g, '.')} details`), hidden: true }).tagName, 'BUTTON');
     });
@@ -122,8 +122,9 @@ describe('projects', () => {
       assert.ok([...d.querySelectorAll('.pc-tag__icon')].every((i) => i.getAttribute('aria-hidden') === 'true'));
       const links = [...d.querySelectorAll<HTMLAnchorElement>('.xp-actions a')];
       assert.deepEqual(links.map((a) => a.getAttribute('href')), [p.url, p.sourceUrl]);
-      assert.deepEqual(links.map((a) => a.textContent), ['Live Demo', 'Source Code']);
-      assert.ok(links.every((a) => a.target === '_blank' && a.rel === 'noopener noreferrer' && /opens in a new tab/.test(a.getAttribute('aria-label')!)));
+      assert.deepEqual(links.map((a) => a.querySelector('span:not(.sr-only)')!.textContent), ['Live demo', 'Source code']);
+      assert.ok(links.every((a) => a.target === '_blank' && a.rel === 'noopener noreferrer' && /opens in a new tab/.test(a.textContent!)));
+      assert.ok(links.every((a) => a.querySelector('svg')?.getAttribute('aria-hidden') === 'true'), 'icons are decorative');
     });
     test('projects without a source repository or case study render neither', () => {
       open(projects.findIndex((x) => x.id === 'azure-devops-dashboard'));
@@ -174,7 +175,7 @@ describe('projects', () => {
       if (noUrl < 0) return;
       open(noUrl);
       await dom.waitFor(() => assert.ok(dialog()));
-      assert.ok(dialog()!.querySelector('a.xp-link') === null);
+      assert.ok(dialog()!.querySelector('.pact') === null);
       assert.ok(dialog()!.querySelector('.pc-live') === null);
     });
   });
@@ -198,10 +199,11 @@ describe('projects', () => {
       assert.match(document.querySelector('.pc-kicker')!.textContent!, /Category: Web/);
       assert.ok(document.querySelector('.pc-num') === null && document.querySelector('.pc-live'));
       dom.cleanup();
-      dom.render(e(Card, { project: { ...base, url: 'https://demo.example', linkLabel: 'Open demo', headline: 'Fast', image: { src: '/x.png', width: 100, height: 50 } } as never, index: 0 }));
+      dom.render(e(Card, { project: { ...base, url: 'https://demo.example', sourceUrl: 'https://github.com/example/demo', headline: 'Fast', image: { src: '/x.png', width: 100, height: 50 } } as never, index: 0 }));
       assert.ok(document.querySelector('.pc-live') && text().includes('Fast'));
-      const link = dom.screen.getByRole('link', { name: /Open demo: Demo Project live project/ });
+      const link = dom.screen.getByRole('link', { name: /^Live demo\s*:\s*Demo Project/ });
       assert.equal(link.getAttribute('href'), 'https://demo.example');
+      assert.equal(dom.screen.getByRole('link', { name: /^Source code\s*:\s*Demo Project on GitHub/ }).getAttribute('href'), 'https://github.com/example/demo');
       assert.ok(document.querySelector('.pc-shot img'));
     });
     test('a screenshot that fails to load is replaced by the title, and a project with no image renders nothing', () => {

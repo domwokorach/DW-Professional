@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — project actions redesign (branch `feat/project-actions`, 2026-12-23)
+
+- New reusable `ProjectActions` (`src/components/projects/ProjectActions.tsx`): "Live demo" and "Source code" as quiet, horizontally aligned text links with a Lucide external-link icon and the GitHub mark (lucide-react 1.51 has no brand icons, so the mark comes from the offline simple-icons set). Both open in a new tab; the visible text leads each accessible name; 44 px targets, visible focus ring, subtle hover transition, none under reduced motion.
+- Featured project previews (experience section): the separate "Preview" button is removed and the screenshot is the button that opens the preview; "View Live Project" becomes "Live demo". PayFlow Acceptance Solution and Media Streaming Data Platform gain a "Source code" link to their existing public repositories (the same URLs as in the Projects section); HR Connect and Detection Monitor Platform have no repository on record, so show none.
+- The same component replaces the pill links in the Projects details dialog, the preview dialog footer and `ProjectCard`. Removed: `ProjectExternalLink`, `ProjectSourceLink`, the unused `linkLabel` field and the `.xp-link` and `.pc-link` styles (including the card-wide stretched link).
+
 ### Added — COVID-19 UK timeline entry and data dashboard (branch `feat/covid-19-uk-timeline`, 2026-12-22)
 
 - Experience: the "Career Break — Travel and Personal Development" entry (Jan 2022 – Jun 2024, North America and South Asia) is removed. A "COVID-19 UK" entry (Jan 2020 – Dec 2023, United Kingdom) takes its place in the timeline, marked "Historical context" rather than employment. `CareerRole` gains an optional `kind: 'context'`.

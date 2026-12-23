@@ -317,16 +317,21 @@ describe('experience previews and timeline', () => {
   test('FeaturedProjects: four cards with exact external links; Preview opens a dialog that Close dismisses', async () => {
     const Featured = (await import('../src/components/experience/featured/FeaturedProjects')).default;
     const r = dom.render(e(Featured));
-    const links = [...document.querySelectorAll<HTMLAnchorElement>('a.fp-btn')];
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('.fp-card a.pact__link')];
     assert.deepEqual(links.map((a) => a.href), [
       'https://pay-flow-acceptance-solution.vercel.app/',
+      'https://github.com/domwokorach/PayFlow-Acceptance-Solution',
       'https://hr-connect-delta.vercel.app/',
       'https://detection-monitor.vercel.app/',
       'https://media-streaming-data-platform.vercel.app/',
-    ]);
+      'https://github.com/domwokorach/media-streaming-data-platform',
+    ], 'Live demo for all four, Source code only where a repository exists');
+    assert.deepEqual([...document.querySelectorAll('.fp-card .pact__link span:not(.sr-only)')].map((s) => s.textContent), ['Live demo', 'Source code', 'Live demo', 'Live demo', 'Live demo', 'Source code']);
+    assert.equal(document.querySelectorAll('.fp-card .fp-actions button').length, 0, 'no separate Preview button');
+    assert.ok(!/View Live Project/.test(document.body.textContent ?? ''));
     assert.ok(links.every((a) => a.target === '_blank' && /noopener/.test(a.rel)));
     assert.equal(document.querySelectorAll('.fp-missing').length, 2, 'projects without a clean capture say so');
-    dom.fireEvent.click(dom.screen.getByRole('button', { name: /^Preview PayFlow/ }));
+    dom.fireEvent.click(dom.screen.getByRole('button', { name: /^Preview PayFlow/ }), {}); // the screenshot is the trigger
     const dialog = dom.screen.getByRole('dialog');
     assert.equal(dialog.getAttribute('aria-modal'), 'true');
     dom.fireEvent.keyDown(dialog, { key: 'ArrowRight' });
