@@ -27,7 +27,7 @@ export default function ContactSection() {
               </ContactInfoRow>
             ))}
           </dl>
-          <IconLink className="contact-link" href="#work" icon={LinkIcon} {...reveal({ order: 4 })}>View work</IconLink>
+          <IconLink className="contact-link" href="#projects" icon={LinkIcon} {...reveal({ order: 4 })}>View work</IconLink>
           <p className="contact-meta" aria-hidden="true">CONTACT / PORTFOLIO / 2026</p>
         </div>
         <LazyContactForm directUploads={directUploads()} />

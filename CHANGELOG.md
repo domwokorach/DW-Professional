@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — navigation: Work renamed to Projects (branch `feat/rename-work-navigation`, 2026-12-23)
+
+- The menu item "Work" is now "Projects" on desktop and in the compact menu, with its active-section marker. The section id is `#projects` (heading `projects-heading`); a hidden `#work` anchor inside it keeps old `#work` links working. The hero "Explore work" button and the contact "View work" link now point at the Projects section; their wording is unchanged. There is no translation layer (the site is `en-gb` only), so no strings were added elsewhere. Project content and styling (`.work-section`) are untouched.
+
 ### Added — COVID-19 UK timeline entry and data dashboard (branch `feat/covid-19-uk-timeline`, 2026-12-22)
 
 - Experience: the "Career Break — Travel and Personal Development" entry (Jan 2022 – Jun 2024, North America and South Asia) is removed. A "COVID-19 UK" entry (Jan 2020 – Dec 2023, United Kingdom) takes its place in the timeline, marked "Historical context" rather than employment. `CareerRole` gains an optional `kind: 'context'`.
