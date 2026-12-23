@@ -10,6 +10,7 @@ import ProjectVideoPreview from '@/components/media/ProjectVideoPreview';
 import { videoForRole } from '@/data/project-videos';
 import FeaturedProjects from './featured/FeaturedProjects';
 import { FEATURED_ROLE_KEY } from '@/data/featured-projects';
+import CovidContext from './covid/CovidContext';
 
 /** Cards on the left travel left-to-right (`right`), cards on the right travel right-to-left (`left`). */
 const slideFor = (index: number): RevealVariant => (index % 2 === 0 ? 'right' : 'left');
@@ -27,14 +28,16 @@ function Role({ role, id, nested, variant, employer }: { role: CareerRole; id: s
   const preview = previewForRole[roleKey(role, employer)];
   const video = videoForRole[roleKey(role, employer)];
   const Heading = nested ? 'h4' : 'h3';
+  const context = role.kind === 'context';
   return (
-    <article className={nested ? 'exp-role exp-role--nested' : 'exp-role'} aria-labelledby={id} {...reveal({ variant })}>
+    <article className={nested ? 'exp-role exp-role--nested' : context ? 'exp-role exp-role--context' : 'exp-role'} aria-labelledby={id} {...reveal({ variant })}>
       <p className="exp-dates"><Range start={role.start} end={role.end} /></p>
       <div className="exp-body">
         <Heading id={id}>{role.title}</Heading>
-        <p className="exp-meta">{[role.organisation, role.employmentType, role.location].filter(Boolean).join(' · ')}</p>
+        <p className="exp-meta">{[context && 'Historical context', role.organisation, role.employmentType, role.location].filter(Boolean).join(' · ')}</p>
         {role.summary && <p className="exp-summary">{role.summary}</p>}
-        <ul className="exp-bullets">{role.bullets.map((line) => <li key={line}>{line}</li>)}</ul>
+        {role.bullets.length > 0 && <ul className="exp-bullets">{role.bullets.map((line) => <li key={line}>{line}</li>)}</ul>}
+        {context && <CovidContext />}
         {role.achievements && <p className="exp-achievements"><strong>Achievements:</strong> {role.achievements}</p>}
         {role.achievements && `${role.organisation ?? employer}|${role.title}` === FEATURED_ROLE_KEY && <FeaturedProjects />}
         {preview && <ExperiencePreview kind={preview} />}

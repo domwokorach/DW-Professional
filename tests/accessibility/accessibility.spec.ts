@@ -99,3 +99,63 @@ test('mobile touch targets meet WCAG 2.2 SC 2.5.8 (24x24, or 24px spacing except
   }, KNOWN_SMALL_TARGETS);
   expect(failing).toEqual([]);
 });
+
+// The COVID-19 UK dashboard in the experience timeline: every measure, the empty state and the open data table.
+async function openCovid(page: Page, theme: (typeof THEMES)[number]) {
+  await setTheme(page, theme);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/en-gb');
+  await page.locator('.cv-mount').scrollIntoViewIfNeeded();
+  await expect(page.getByRole('tablist', { name: 'COVID-19 measure' })).toBeVisible({ timeout: 20_000 });
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+}
+
+for (const theme of THEMES) {
+  test(`axe: COVID-19 UK dashboard, each measure, empty state and data table (${theme})`, async ({ page }) => {
+    await openCovid(page, theme);
+    const scan = async (label: string) => {
+      const { violations } = await new AxeBuilder({ page }).include('.cv').withTags(TAGS).analyze();
+      expect(violations.map((v) => `${v.id} (${v.impact}): ${v.nodes[0]?.target.join(' ')}`), `axe violations: ${label} (${theme})`).toEqual([]);
+    };
+    for (const measure of ['Cases', 'Deaths', 'Hospital admissions', 'Vaccinations', 'Testing']) {
+      await page.getByRole('tab', { name: measure }).click();
+      await page.getByRole('button', { name: '2021' }).click();
+      await scan(measure);
+    }
+    await page.getByRole('button', { name: 'Yearly' }).click();
+    await scan('yearly view');
+    await page.getByRole('button', { name: 'Monthly' }).click();
+    await page.getByRole('tab', { name: 'Cases' }).click();
+    await page.getByRole('button', { name: '2023' }).click();
+    await expect(page.getByText('No figures to chart for 2023')).toBeVisible();
+    await scan('empty state');
+    await page.getByRole('button', { name: '2021' }).click();
+    await page.getByText('View the data as a table').click();
+    await scan('data table');
+  });
+}
+
+test('COVID-19 UK dashboard: keyboard operation and visible focus', async ({ page }) => {
+  await openCovid(page, 'light');
+  const cases = page.getByRole('tab', { name: 'Cases' });
+  await cases.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Deaths' })).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Deaths' })).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('End');
+  await expect(page.getByRole('tab', { name: 'Testing' })).toBeFocused();
+  // Every control has a visible focus outline (SC 2.4.7).
+  for (const name of ['2022', 'Yearly']) {
+    const button = page.getByRole('button', { name, exact: true });
+    await button.focus();
+    expect(await button.evaluate((el) => getComputedStyle(el).outlineStyle), name).not.toBe('none');
+    await page.keyboard.press('Enter');
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+  }
+  // The chart is reachable by keyboard and moves through values with the arrow keys (the tooltip is a live region).
+  const chart = page.locator('.cv-chart svg.recharts-surface');
+  await chart.focus();
+  await expect(chart).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.cv-tip')).toBeVisible();
+});

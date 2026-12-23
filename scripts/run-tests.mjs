@@ -19,7 +19,8 @@ const SUITES = {
 
 SUITES.unit.push('pagespeed', 'helpers-url');
 SUITES.integration.push('pagespeed-route');
-SUITES.unit.push('video-preview');
+SUITES.unit.push('video-preview', 'covid-uk');
+SUITES.component.push('components-covid');
 
 const [suite = 'all', ...flags] = process.argv.slice(2);
 const coverage = flags.includes('--coverage');
