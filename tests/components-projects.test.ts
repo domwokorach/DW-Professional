@@ -34,10 +34,18 @@ describe('projects', () => {
 
   test('the section is a labelled landmark that opens on the first project with a screenshot', () => {
     dom.render(e(Section));
-    const section = document.getElementById('work')!;
-    assert.equal(section.getAttribute('aria-labelledby'), 'work-heading');
+    const section = document.getElementById('projects')!;
+    assert.equal(section.getAttribute('aria-labelledby'), 'projects-heading');
     const first = Math.max(0, projects.findIndex((p) => p.image));
     assert.ok(live().includes(`Project ${first + 1} of ${count}: ${projects[first].title}`));
+  });
+  test('the section is #projects and keeps a single #work anchor inside it for old links', () => {
+    dom.render(e(Section));
+    const section = document.getElementById('projects')!;
+    const legacy = document.getElementById('work')!;
+    assert.ok(section.contains(legacy));
+    assert.equal(legacy.getAttribute('aria-hidden'), 'true');
+    assert.equal(document.querySelectorAll('#work, #projects').length, 2);
   });
   test('arrows step through the projects and wrap round at both ends', () => {
     mount(0);

@@ -12,9 +12,11 @@ const projectCountWord = countWords[projects.length] ?? String(projects.length);
 
 export default function ProjectsSection() {
   return (
-    <section id="work" className="section work-section" aria-labelledby="work-heading">
+    <section id="projects" className="section work-section" aria-labelledby="projects-heading">
+      {/* Keeps old #work links (bookmarks, shared URLs) landing here; the section's own id is the only one the menu observes. */}
+      <span id="work" aria-hidden="true" />
       <div className="section-tag" {...reveal({ order: 0 })}><span>03</span><i/>PROJECTS</div>
-      <div className="section-heading"><TextType id="work-heading" prefix="My" emphasis="Projects." duration={0.8} /><p {...reveal({ order: 1 })}>{projectCountWord} projects across telecom, fintech, banking, digital transformation, enterprise design systems, monitoring, DevOps, backend engineering and media data analytics.</p></div>
+      <div className="section-heading"><TextType id="projects-heading" prefix="My" emphasis="Projects." duration={0.8} /><p {...reveal({ order: 1 })}>{projectCountWord} projects across telecom, fintech, banking, digital transformation, enterprise design systems, monitoring, DevOps, backend engineering and media data analytics.</p></div>
       <ProjectCarousel projects={projects} initialIndex={initialIndex} />
     </section>
   );

@@ -31,7 +31,7 @@ export default function HeroSection({ heroAvatar }: { heroAvatar?: AvatarAssets 
       </div>
       <HeroPortrait avatar={heroAvatar} />
       <div className="hero-actions" {...revealOnLoad(3)}>
-        <IconButton className="primary" icon={BriefcaseBusinessIcon} onClick={() => scrollToSection('Work')}>Explore work</IconButton>
+        <IconButton className="primary" icon={BriefcaseBusinessIcon} onClick={() => scrollToSection('Projects')}>Explore work</IconButton>
         <IconButton icon={SendIcon} onClick={() => scrollToSection('Contact')}>Let&apos;s talk</IconButton>
         <IconLink href={RESUME_VIEW_PATH} target="_blank" rel="noopener noreferrer" icon={LinkIcon}>View Resume</IconLink>
         <IconLink href={RESUME_CV_PATH} icon={DownloadIcon}>Download CV</IconLink>

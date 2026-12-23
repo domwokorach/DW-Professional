@@ -69,6 +69,17 @@ describe('site layout', () => {
       assert.ok(document.querySelector('nav.nav-pill'));
       assert.deepEqual(observed.sort(), navItems.map((n) => n.toLowerCase()).sort());
     });
+    test('the menu lists Projects (not Work) exactly once, in order, on desktop and in the compact panel', () => {
+      assert.deepEqual([...navItems], ['About', 'Skills', 'Projects', 'Experience', 'Education', 'Achievements', 'Contact']);
+      sections();
+      setCompact(true);
+      dom.render(e(Header));
+      const labels = (root: ParentNode) => [...root.querySelectorAll('button')].map((b) => b.textContent);
+      for (const root of [document.querySelector('nav.nav-pill')!, panel()]) {
+        assert.equal(labels(root).filter((l) => l === 'Projects').length, 1);
+        assert.ok(!labels(root).includes('Work'));
+      }
+    });
     test('the brand scrolls to the top, smoothly unless the visitor prefers reduced motion', () => {
       dom.render(e(Header));
       dom.fireEvent.click(dom.screen.getByRole('button', { name: /back to top/i }));
@@ -81,9 +92,9 @@ describe('site layout', () => {
       sections();
       setCompact(true);
       dom.render(e(Header));
-      const work = document.getElementById('work')!;
+      const work = document.getElementById('projects')!;
       observer!([{ target: work, isIntersecting: true, intersectionRect: { height: 200 } }]);
-      await dom.waitFor(() => assert.equal(panel().querySelector('[aria-current=true]')?.textContent, 'Work'));
+      await dom.waitFor(() => assert.equal(panel().querySelector('[aria-current=true]')?.textContent, 'Projects'));
       observer!([{ target: work, isIntersecting: false, intersectionRect: { height: 0 } }, { target: document.getElementById('skills')!, isIntersecting: true, intersectionRect: { height: 90 } }]);
       await dom.waitFor(() => assert.equal(panel().querySelector('[aria-current=true]')?.textContent, 'Skills'));
     });

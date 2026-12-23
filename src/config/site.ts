@@ -11,5 +11,5 @@ export const site = {
 export const HOME = '/en-gb';
 
 /** Primary navigation; each label maps to a section id (lower-cased). */
-export const navItems = ['About', 'Skills', 'Work', 'Experience', 'Education', 'Achievements', 'Contact'] as const;
+export const navItems = ['About', 'Skills', 'Projects', 'Experience', 'Education', 'Achievements', 'Contact'] as const;
 export type NavItem = (typeof navItems)[number];
