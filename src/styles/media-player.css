@@ -125,7 +125,7 @@ html[data-a11y-targets="on"] .mp-btn,html[data-a11y-targets="on"] .mp-speed,html
 
 /* High contrast (black and yellow). The footage itself is never recoloured; only the interface around it. */
 html[data-a11y-contrast="high"] .vp,html[data-a11y-contrast="high"] .mp{background:#000!important;border-color:#ff0!important;box-shadow:none}
-html[data-a11y-contrast="high"] .mp .mp-btn,html[data-a11y-contrast="high"] .mp .mp-bigplay{background:#000!important;color:#ff0!important;border:2px solid #ff0!important}
+html[data-a11y-contrast="high"] .mp .mp-btn,html[data-a11y-contrast="high"] .mp .mp-bigplay{background:#000!important;color:#ff0!important;border:2px solid #ff0!important;transition:none!important}
 html[data-a11y-contrast="high"] .mp .mp-btn:hover,html[data-a11y-contrast="high"] .mp .mp-btn[aria-pressed="true"],html[data-a11y-contrast="high"] .mp .mp-bigplay:hover{background:#ff0!important;color:#000!important}
 html[data-a11y-contrast="high"] .mp .mp-btn:hover *,html[data-a11y-contrast="high"] .mp .mp-btn[aria-pressed="true"] *{color:#000!important;-webkit-text-fill-color:#000!important}
 html[data-a11y-contrast="high"] .mp .mp-tip,html[data-a11y-contrast="high"] .mp .mp-popover{background:#000!important;color:#ff0!important;border:2px solid #ff0!important}

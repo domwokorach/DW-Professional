@@ -60,8 +60,7 @@ test('high contrast: black background, yellow text and borders on the player con
   const css = await play.evaluate((el) => { const s = getComputedStyle(el); return { bg: s.backgroundColor, fg: s.color, border: s.borderTopColor }; });
   expect(css).toEqual({ bg: 'rgb(0, 0, 0)', fg: 'rgb(255, 255, 0)', border: 'rgb(255, 255, 0)' });
   await play.hover();
-  const active = await play.evaluate((el) => { const s = getComputedStyle(el); return { bg: s.backgroundColor, fg: s.color }; });
-  expect(active).toEqual({ bg: 'rgb(255, 255, 0)', fg: 'rgb(0, 0, 0)' });
+  await expect.poll(() => play.evaluate((el) => { const s = getComputedStyle(el); return { bg: s.backgroundColor, fg: s.color }; })).toEqual({ bg: 'rgb(255, 255, 0)', fg: 'rgb(0, 0, 0)' });
   // The footage is never recoloured.
   expect(await vp.locator('video').evaluate((v) => getComputedStyle(v).filter)).toBe('none');
 });
