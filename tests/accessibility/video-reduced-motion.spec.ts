@@ -9,7 +9,7 @@ test('prefers-reduced-motion: the poster stays, nothing autoplays or loops, and 
   const vp = await openVideo(page);
   expect(await videoState(vp)).toMatchObject({ paused: true, autoplay: false, loop: false });
   // Hovering the picture does not start playback (no hover-to-play).
-  await vp.locator('.vp-stage').hover();
+  await vp.locator('.mp-stage').hover();
   await page.waitForTimeout(800);
   expect((await videoState(vp)).paused).toBe(true);
   await vp.getByRole('button', { name: 'Play', exact: true }).click();
@@ -22,7 +22,7 @@ test('Disable animations preference: no transitions or animations on the player,
   await seed(page, { motion: 'off' });
   const vp = await openVideo(page);
   await expect(page.locator('html')).toHaveAttribute('data-a11y-motion', 'off');
-  const motion = await vp.locator('.vp-btn, .vp-bigplay, .vp-stage').evaluateAll((els) => els.map((el) => { const s = getComputedStyle(el); return { t: s.transitionDuration, a: s.animationName }; }));
+  const motion = await vp.locator('.mp-btn, .mp-bigplay, .mp-stage, .mp-transcript__panel').evaluateAll((els) => els.map((el) => { const s = getComputedStyle(el); return { t: s.transitionDuration, a: s.animationName }; }));
   for (const m of motion) { expect(m.a).toBe('none'); expect(m.t.split(',').every((d) => parseFloat(d) === 0)).toBe(true); }
   expect((await videoState(vp)).paused).toBe(true);
   await vp.getByRole('button', { name: 'Play video: BSL translation software at Lloyds Bank' }).click();

@@ -11,15 +11,15 @@ test('audio controls exist, there is no duplicate caption track, and the burned-
   expect((await videoState(vp)).tracks).toBe(0);
   await expect(vp.locator('track')).toHaveCount(0);
   await expect(vp.getByRole('button', { name: 'Mute', exact: true })).toBeVisible();
-  await expect(vp.getByRole('slider', { name: 'Volume' })).toBeVisible();
+  await expect(vp.getByRole('button', { name: 'Closed captions' })).toHaveCount(0);
   await expect(vp.locator('.vp-summary')).toContainText('English captions are part of the picture');
-  await expect(vp.locator('summary')).not.toContainText('no sound');
+  await expect(vp.locator('.mp-transcript__toggle')).not.toContainText('no sound');
 });
 
 test('the transcript reproduces the burned-in captions and describes the visuals', async ({ page }) => {
   const vp = await openVideo(page);
-  await vp.locator('details.vp-transcript summary').click();
-  const text = await vp.locator('.vp-transcript__list').innerText();
+  await vp.getByRole('button', { name: /Descriptive transcript/ }).click();
+  const text = await vp.locator('.mp-transcript__list').innerText();
   for (const line of ['All businesses are obliged to follow the Equality Act', 'Can you download the software onto tablets and phones?', 'Not at the moment.']) expect(text).toContain(line);
   expect(text).toContain('British Sign Language');
   expect(text).toContain('Lloyds Bank website');
