@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — media player redesign (branch `feat/media-player-redesign`, 2026-12-23)
+
+- New reusable player in `src/components/media/`: `MediaPlayer`, `MediaControls`, `MediaProgress`, `MediaVolume`, `MediaSettings`, `MediaCaptions`, `MediaTranscript` and a shared `MediaButton`. A dark, minimal card with Lucide icon buttons, tooltips that repeat each accessible name (Escape dismisses), a seek bar, an expanding volume pill, a playback-speed popover, a WebVTT captions toggle (shown only when a video has tracks), a collapsible descriptive transcript and an unobtrusive direct-video link. Motion is used for the play and pause icon, the big play button and the popover; transcript expansion is a CSS transition. All of it respects reduced motion and the "Disable animations" preference.
+- Removed: `AccessibleVideoPlayer`, `VideoTranscript` and `video-preview.css`. Video sources, transcript and poster data are unchanged. The player has no background animation; the site-wide Christmas snowfall layer is separate and unchanged.
+- Plain CSS rather than Tailwind and shadcn/ui, as the repository rules require. Tests: new `tests/media-player.test.ts` (component suite); Playwright specs updated for the new structure.
+
 ### Added — COVID-19 UK timeline entry and data dashboard (branch `feat/covid-19-uk-timeline`, 2026-12-22)
 
 - Experience: the "Career Break — Travel and Personal Development" entry (Jan 2022 – Jun 2024, North America and South Asia) is removed. A "COVID-19 UK" entry (Jan 2020 – Dec 2023, United Kingdom) takes its place in the timeline, marked "Historical context" rather than employment. `CareerRole` gains an optional `kind: 'context'`.

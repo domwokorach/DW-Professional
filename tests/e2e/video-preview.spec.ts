@@ -20,10 +20,10 @@ for (const size of SIZES) {
     await expect(vp).toBeVisible();
     const m = await page.evaluate(() => {
       const vpEl = document.querySelector('.vp') as HTMLElement;
-      const stage = vpEl.querySelector('.vp-stage') as HTMLElement;
+      const stage = vpEl.querySelector('.mp-stage') as HTMLElement;
       const video = vpEl.querySelector('video') as HTMLVideoElement;
       const rect = vpEl.getBoundingClientRect();
-      const controls = [...vpEl.querySelectorAll('.vp-controls > *')].map((c) => { const r = c.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; });
+      const controls = [...vpEl.querySelectorAll('.mp-progress, .mp-bar__group > *')].map((c) => { const r = c.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; });
       const overlaps = controls.some((a, i) => controls.some((b, j) => j > i && a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1));
       return {
         scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth,

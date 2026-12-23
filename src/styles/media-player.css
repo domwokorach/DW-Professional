@@ -1,0 +1,142 @@
+/* Media player. A dark card in both themes (video is judged against black), tokens scoped to .mp so nothing leaks.
+   Controls sit below the picture and are always visible: nothing is hover-only and nothing covers the footage. */
+.vp{margin-top:20px;border:1px solid var(--line);border-radius:14px;background:rgba(var(--ink-rgb),.035);padding:14px;min-width:0}
+.vp *{box-sizing:border-box}
+.vp-heading{margin:0 0 4px;font-size:1.05rem;line-height:1.3;color:var(--ink)}
+.vp-intro{margin:0 0 10px;font-size:.88rem;line-height:1.55;color:var(--text-2)}
+.vp-title{margin:0 0 6px;font-weight:600;font-size:.9rem;line-height:1.3;color:var(--ink)}
+.vp-summary{margin:0 0 12px;font-size:.85rem;line-height:1.55;color:var(--text-2)}
+
+.mp{--mp-bg:#0e0f14;--mp-raise:#171923;--mp-line:rgba(255,255,255,.14);--mp-text:#f4f3ef;--mp-muted:#b8bac4;--mp-accent:#d8ba80;--mp-hover:rgba(255,255,255,.1);--mp-ease:cubic-bezier(.22,1,.36,1);
+  container:mp/inline-size;min-width:0;border:1px solid var(--mp-line);border-radius:14px;background:var(--mp-bg);color:var(--mp-text);box-shadow:0 10px 30px -14px rgba(0,0,0,.5)}
+.mp-surface{display:flex;flex-direction:column;min-width:0}
+.mp-stage{position:relative;width:100%;max-width:100%;background:#000;border-radius:13px 13px 0 0;overflow:hidden}
+.mp-video{display:block;width:100%;height:100%;object-fit:contain;background:#000;cursor:pointer}
+
+/* Big play button on the poster: one calm circle, no pulse or ring animation. */
+.mp-bigplay{position:absolute;inset:0;margin:auto;width:64px;height:64px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.55);border-radius:50%;background:rgba(14,15,20,.72);backdrop-filter:blur(6px);color:#fff;cursor:pointer;transition:background .18s var(--mp-ease)}
+.mp-bigplay svg{margin-left:3px}
+@media(hover:hover){.mp-bigplay:hover{background:rgba(14,15,20,.9)}}
+.mp-bigplay:active{transform:scale(.96)}
+.mp-error{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;background:rgba(14,15,20,.92);color:#fff;text-align:center;font-size:.9rem;line-height:1.5}
+.mp-error p{margin:0;max-width:44ch}
+
+/* Controls */
+.mp-controls{position:relative;display:flex;flex-direction:column;gap:2px;padding:2px 10px 8px;min-width:0}
+.mp-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 8px}
+.mp-bar__group{display:flex;flex-wrap:wrap;align-items:center;gap:2px;min-width:0}
+.mp-bar__group--end{margin-left:auto}
+
+/* One button style for every control. */
+.mp-btnwrap{position:relative;display:inline-flex}
+.mp-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--mp-text);font:500 .8rem/1 var(--font-mono);cursor:pointer;transition:background .15s var(--mp-ease),transform .12s var(--mp-ease),color .15s var(--mp-ease)}
+.mp-btn svg{flex:none}
+.mp-icon{display:grid;place-items:center}
+@media(hover:hover){.mp-btn:hover{background:var(--mp-hover)}}
+.mp-btn:active{transform:scale(.94)}
+.mp-btn[aria-pressed="true"]{color:var(--mp-accent);background:rgba(216,186,128,.14)}
+.mp-btn--primary{background:var(--mp-text);color:var(--mp-bg);border-radius:50%;padding:0;margin-right:4px}
+@media(hover:hover){.mp-btn--primary:hover{background:#fff}}
+.mp-btn--text{border-color:var(--mp-line);padding:0 14px}
+.mp-btn--speed[aria-expanded="true"]{background:var(--mp-hover)}
+.mp-time{padding:0 8px;font:500 .78rem/1 var(--font-mono);color:var(--mp-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* Focus: a white ring with a dark halo reads on the card, the popover and the poster. */
+.mp-btn:focus-visible,.mp-bigplay:focus-visible,.mp-transcript__toggle:focus-visible,.mp-direct:focus-visible,.mp-speed:has(input:focus-visible),.mp-progress:has(input:focus-visible) .mp-progress__rail,.mp-volume__pill input:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px rgba(0,0,0,.55)}
+
+/* Tooltips repeat the accessible name. Hover or focus shows them; Escape dismisses (data-tip-dismissed). */
+.mp-tip{position:absolute;left:0;bottom:calc(100% + 8px);z-index:3;padding:5px 9px;border:1px solid var(--mp-line);border-radius:8px;background:var(--mp-raise);color:var(--mp-text);font:500 .74rem/1.2 var(--font-mono);white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(3px);transition:opacity .14s var(--mp-ease),transform .14s var(--mp-ease),visibility 0s .14s}
+.mp-bar__group--end .mp-tip{left:auto;right:0}
+.mp-btn:focus-visible + .mp-tip{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+@media(hover:hover){.mp-btn:hover + .mp-tip{opacity:1;visibility:visible;transform:none;transition-delay:.35s}}
+.mp-btn[data-tip-dismissed] + .mp-tip{opacity:0!important;visibility:hidden!important}
+.mp-btn--text + .mp-tip{display:none}
+
+/* Progress: native range on top (keyboard, screen reader, drag), exact-time visuals behind it. */
+.mp-progress{position:relative;z-index:1;height:44px;display:flex;align-items:center;margin:-10px -2px 0} /* 44 px target; the first 10 px sit over the foot of the picture so the rail does not float */
+.mp-progress__rail{position:absolute;left:8px;right:8px;top:50%;height:4px;margin-top:-2px;border-radius:99px;background:rgba(255,255,255,.22);transition:height .15s var(--mp-ease),margin-top .15s var(--mp-ease)}
+.mp-progress__fill{display:block;width:var(--mp-fill);height:100%;border-radius:inherit;background:var(--mp-accent)}
+.mp-progress__thumb{position:absolute;top:50%;left:calc(8px + (100% - 16px) * var(--mp-ratio,0));width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5);transform:scale(.85);transition:transform .15s var(--mp-ease);pointer-events:none}
+@media(hover:hover){.mp-progress:hover .mp-progress__rail{height:6px;margin-top:-3px}.mp-progress:hover .mp-progress__thumb{transform:scale(1)}}
+.mp-progress:has(input:focus-visible) .mp-progress__thumb{transform:scale(1.1)}
+.mp-progress input,.mp-volume__pill input{-webkit-appearance:none;appearance:none;position:relative;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;touch-action:pan-y}
+.mp-progress input{outline:none}
+.mp-progress input::-webkit-slider-runnable-track{height:44px;background:transparent}
+.mp-progress input::-moz-range-track{height:44px;background:transparent}
+.mp-progress input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:44px;background:transparent;border:0}
+.mp-progress input::-moz-range-thumb{width:16px;height:44px;background:transparent;border:0}
+
+/* Volume: a pill above the mute button. Closed it is transparent and ignores the pointer but stays focusable, so it is always in the tab order; focus anywhere in the group opens it. */
+.mp-volume{position:relative;display:flex;align-items:center}
+.mp-volume .mp-tip{display:none} /* the pill takes the tooltip's place; the button keeps its accessible name */
+.mp-volume__slider{position:absolute;left:0;bottom:100%;z-index:4;padding-bottom:8px;opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .16s var(--mp-ease),transform .16s var(--mp-ease)}
+.mp-volume:hover .mp-volume__slider,.mp-volume:focus-within .mp-volume__slider{opacity:1;pointer-events:auto;transform:none}
+.mp-volume__pill{display:flex;align-items:center;width:150px;height:44px;padding:0 14px;border:1px solid var(--mp-line);border-radius:12px;background:var(--mp-raise);box-shadow:0 14px 34px -10px rgba(0,0,0,.65)}
+.mp-volume__pill input{height:44px;min-width:0;border-radius:99px}
+.mp-volume__pill input::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(to right,var(--mp-accent) var(--mp-fill),rgba(255,255,255,.22) var(--mp-fill))}
+.mp-volume__pill input::-moz-range-track{height:4px;border-radius:99px;background:rgba(255,255,255,.22)}
+.mp-volume__pill input::-moz-range-progress{height:4px;border-radius:99px;background:var(--mp-accent)}
+.mp-volume__pill input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.mp-volume__pill input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:0}
+
+/* Speed popover: anchored to the control panel (not its button) so it opens over the picture and never covers another control. */
+.mp-popover{position:absolute;right:8px;bottom:calc(100% + 12px);z-index:4;display:grid;grid-template-columns:repeat(3,minmax(56px,1fr));gap:4px;padding:6px;border:1px solid var(--mp-line);border-radius:12px;background:var(--mp-raise);box-shadow:0 14px 34px -10px rgba(0,0,0,.65);transform-origin:bottom right}
+.mp-speed{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 8px;border-radius:8px;color:var(--mp-text);font:500 .82rem/1 var(--font-mono);cursor:pointer;transition:background .12s var(--mp-ease)}
+.mp-speed input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+@media(hover:hover){.mp-speed:hover{background:var(--mp-hover)}}
+.mp-speed[data-active]{background:rgba(216,186,128,.16);color:var(--mp-accent)}
+
+/* Transcript row: disclosure at the start, direct link at the end. */
+.mp-transcript{border-top:1px solid var(--mp-line);padding:0 10px}
+.mp-transcript__bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px}
+.mp-transcript__toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;margin-left:-6px;border:0;border-radius:8px;background:transparent;color:var(--mp-text);font:600 .85rem/1.3 inherit;font-family:inherit;text-align:left;cursor:pointer}
+@media(hover:hover){.mp-transcript__toggle:hover{background:var(--mp-hover)}}
+.mp-transcript__toggle svg{flex:none;color:var(--mp-muted);transition:transform .2s var(--mp-ease)}
+.mp-transcript[data-open] .mp-transcript__toggle svg{transform:rotate(180deg)}
+.mp-direct{display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:10px 0;color:var(--mp-muted);font-size:.78rem;line-height:1.3;text-decoration:underline;text-underline-offset:3px;border-radius:4px}
+@media(hover:hover){.mp-direct:hover{color:var(--mp-text)}}
+.mp-transcript__panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .26s var(--mp-ease)}
+.mp-transcript[data-open] .mp-transcript__panel{grid-template-rows:1fr}
+.mp-transcript__clip{min-height:0;overflow:hidden}
+.mp-transcript__list{margin:0;padding:2px 0 14px;list-style:none;display:grid;gap:10px;font-size:.85rem;line-height:1.6;color:var(--mp-muted)}
+.mp-transcript__list li{display:grid;grid-template-columns:3.2rem minmax(0,1fr);gap:8px}
+.mp-transcript__time{font:500 .8rem/1.6 var(--font-mono);color:var(--mp-accent)}
+
+/* Narrow players: tighter padding; the two control groups wrap onto separate rows instead of overlapping. */
+@container mp (max-width:420px){
+  .mp-controls{padding:2px 6px 6px}
+  .mp-time{padding:0 4px}
+}
+
+/* Full screen: the surface (picture and controls) goes full screen so the controls stay reachable; safe areas keep them off notches. */
+.mp-surface.is-fullscreen{background:#000;justify-content:center;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.mp-surface.is-fullscreen .mp-stage{flex:1 1 auto;min-height:0;aspect-ratio:auto!important;border-radius:0}
+.mp-surface.is-fullscreen .mp-controls{padding-inline:0}
+
+/* Reduced motion and "Disable animations": no transitions or animations at all (Motion's own animations are disabled in script). */
+@media(prefers-reduced-motion:reduce){.mp *,.mp{transition:none!important;animation:none!important}}
+html[data-a11y-motion] .mp *,html[data-a11y-motion] .mp{transition:none!important;animation:none!important}
+
+/* Larger targets preference. */
+html[data-a11y-targets="on"] .mp-btn,html[data-a11y-targets="on"] .mp-speed,html[data-a11y-targets="on"] .mp-transcript__toggle{min-height:48px;min-width:48px}
+
+/* Dyslexia-friendly and uppercase preferences must not break the numeric displays. */
+.mp-time,.mp-transcript__time,.mp-btn__text,.mp-tip{text-transform:none!important}
+
+/* High contrast (black and yellow). The footage itself is never recoloured; only the interface around it. */
+html[data-a11y-contrast="high"] .vp,html[data-a11y-contrast="high"] .mp{background:#000!important;border-color:#ff0!important;box-shadow:none}
+html[data-a11y-contrast="high"] .mp .mp-btn,html[data-a11y-contrast="high"] .mp .mp-bigplay{background:#000!important;color:#ff0!important;border:2px solid #ff0!important;transition:none!important}
+html[data-a11y-contrast="high"] .mp .mp-btn:hover,html[data-a11y-contrast="high"] .mp .mp-btn[aria-pressed="true"],html[data-a11y-contrast="high"] .mp .mp-bigplay:hover{background:#ff0!important;color:#000!important}
+html[data-a11y-contrast="high"] .mp .mp-btn:hover *,html[data-a11y-contrast="high"] .mp .mp-btn[aria-pressed="true"] *{color:#000!important;-webkit-text-fill-color:#000!important}
+html[data-a11y-contrast="high"] .mp .mp-tip,html[data-a11y-contrast="high"] .mp .mp-popover{background:#000!important;color:#ff0!important;border:2px solid #ff0!important}
+html[data-a11y-contrast="high"] .mp .mp-speed{color:#ff0!important}
+html[data-a11y-contrast="high"] .mp .mp-speed[data-active]{background:#ff0!important;color:#000!important}
+html[data-a11y-contrast="high"] .mp .mp-progress__rail,html[data-a11y-contrast="high"] .mp .mp-volume__pill{background:#000!important;border:2px solid #ff0!important}
+html[data-a11y-contrast="high"] .mp .mp-progress__fill{background:#ff0!important}
+html[data-a11y-contrast="high"] .mp .mp-progress__thumb{background:#ff0!important}
+html[data-a11y-contrast="high"] .mp :focus-visible,html[data-a11y-contrast="high"] .mp .mp-progress:has(input:focus-visible) .mp-progress__rail{outline:3px solid #ff0!important;outline-offset:3px!important;box-shadow:none!important}
+html[data-a11y-contrast="high"] .vp .vp-heading,html[data-a11y-contrast="high"] .vp .vp-intro,html[data-a11y-contrast="high"] .vp .vp-title,html[data-a11y-contrast="high"] .vp .vp-summary,html[data-a11y-contrast="high"] .mp .mp-transcript__toggle,html[data-a11y-contrast="high"] .mp .mp-transcript__list,html[data-a11y-contrast="high"] .mp .mp-transcript__time,html[data-a11y-contrast="high"] .mp .mp-time,html[data-a11y-contrast="high"] .mp .mp-direct,html[data-a11y-contrast="high"] .mp .mp-transcript__toggle svg{color:#ff0!important}
+html[data-a11y-contrast="high"] .mp .mp-transcript{border-top:2px solid #ff0}
+html[data-a11y-contrast="high"] .mp .mp-error{background:#000!important;color:#ff0!important;border:2px solid #ff0}
+html[data-a11y-contrast="high"] .mp .mp-error p{color:#ff0!important;-webkit-text-fill-color:#ff0!important}
+html[data-a11y-contrast="high"] .mp .mp-stage{border-bottom:2px solid #ff0}

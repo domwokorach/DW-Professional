@@ -10,7 +10,8 @@ test('Tab reaches every control in a logical order and Shift+Tab goes back', asy
   const name = () => page.evaluate(() => { const el = document.activeElement as HTMLInputElement; return el.getAttribute('aria-label') ?? el.labels?.[0]?.textContent?.trim() ?? el.textContent?.trim() ?? ''; });
   const seen: string[] = [];
   for (let i = 0; i < 8; i++) { await page.keyboard.press('Tab'); seen.push(await name()); }
-  expect(seen.slice(0, 7)).toEqual(['Play', 'Replay', 'Seek', 'Mute', 'Volume', 'Speed', 'Full screen']);
+  expect(seen.slice(0, 7)).toEqual(['Seek', 'Play', 'Replay', 'Mute', 'Volume', 'Playback speed: 1×', 'Full screen']);
+  expect(seen[7]).toBe('Descriptive transcript');
   await page.keyboard.press('Shift+Tab');
   expect(await name()).toBe('Full screen');
 });
@@ -44,21 +45,46 @@ test('the seek slider works with the arrow keys alone (no dragging needed)', asy
   await expect(seek).toHaveValue('0');
 });
 
-test('the speed list is a native select operated from the keyboard', async ({ page }) => {
+test('the speed popover opens with Enter, moves with the arrow keys, and closes with Escape returning focus to its button', async ({ page }) => {
   const vp = await openVideo(page);
-  const speed = vp.getByRole('combobox', { name: 'Speed' });
-  await speed.selectOption('1.5');
-  expect((await videoState(vp)).rate).toBe(1.5);
+  const trigger = vp.getByRole('button', { name: /^Playback speed/ });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  const group = vp.getByRole('group', { name: 'Playback speed' });
+  await expect(group).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(group.getByRole('radio', { name: '1×' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await videoState(vp)).rate).toBe(1.5);
+  await page.keyboard.press('Escape');
+  await expect(group).toBeHidden();
+  await expect(vp.getByRole('button', { name: 'Playback speed: 1.5×' })).toBeFocused();
+});
+
+test('a tooltip shows on keyboard focus and Escape dismisses it without moving focus', async ({ page }) => {
+  const vp = await openVideo(page);
+  const replay = vp.getByRole('button', { name: 'Replay', exact: true });
+  await page.keyboard.press('Tab'); // make the next focus keyboard-initiated
+  await replay.focus();
+  const tip = replay.locator('xpath=following-sibling::*[contains(@class, "mp-tip")]');
+  await expect(tip).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(tip).toBeHidden();
+  await expect(replay).toBeFocused();
 });
 
 test('the transcript disclosure opens with Enter and closes with Enter', async ({ page }) => {
   const vp = await openVideo(page);
-  const summary = vp.locator('details.vp-transcript summary');
-  await summary.focus();
+  const toggle = vp.getByRole('button', { name: /Descriptive transcript/ });
+  await toggle.focus();
   await page.keyboard.press('Enter');
-  await expect(vp.locator('details.vp-transcript')).toHaveAttribute('open', '');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(vp.getByRole('region', { name: 'Descriptive transcript' })).toBeVisible();
   await page.keyboard.press('Enter');
-  await expect(vp.locator('details.vp-transcript')).not.toHaveAttribute('open', '');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(vp.getByRole('region', { name: 'Descriptive transcript' })).toBeHidden();
 });
 
 test('full screen opens from the button, leaving it returns focus to the button (Escape itself is a manual check)', async ({ page, browserName }) => {
