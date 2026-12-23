@@ -31,8 +31,9 @@ export default function FeaturedProjects() {
                 <article className="fp-card">
                   <motion.div layoutId={`fp-frame-${p.id}`} className="fp-frame">
                     {/* The screenshot is the preview trigger; there is no separate Preview button. */}
+                    <BrowserMockup project={p} device="desktop" />
+                    {/* An empty overlay, not a wrapper: the mockup's visible text (address bar, "Preview unavailable") then never has to match the button's name (SC 2.5.3). */}
                     <button type="button" className="fp-open" aria-haspopup="dialog" aria-label={`Preview ${p.title}`} onClick={(e) => { opener.current = e.currentTarget; setOpenId(p.id); }}>
-                      <BrowserMockup project={p} device="desktop" />
                       <span className="fp-open__hint" aria-hidden="true"><Maximize2 size={14} strokeWidth={1.8} /></span>
                     </button>
                   </motion.div>

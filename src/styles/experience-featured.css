@@ -4,7 +4,7 @@
 .fp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:0;padding:0;list-style:none}
 .fp-grid>li{min-width:0}
 .fp-card{display:flex;flex-direction:column;gap:14px;height:100%;padding:14px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--white);box-shadow:0 1px 2px rgba(var(--shadow-rgb),.06)}
-.fp-frame{border-radius:var(--radius-md);overflow:hidden}
+.fp-frame{position:relative;border-radius:var(--radius-md);overflow:hidden}
 .fp-browser{border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;background:var(--cream2);box-shadow:0 8px 24px -12px rgba(var(--shadow-rgb),.35)}
 .fp-bar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:rgba(var(--ink-rgb),.04)}
 .fp-dots{display:inline-flex;gap:5px}
@@ -22,8 +22,8 @@
 .fp-desc{margin:0;font-size:13.5px;line-height:1.6;color:var(--text-2)}
 .fp-actions{margin-top:auto;padding-top:4px}
 /* The screenshot is the preview trigger: a plain button around the frame, with a hover and focus hint. */
-.fp-open{position:relative;display:block;width:100%;padding:0;border:0;border-radius:var(--radius-md);background:none;font:inherit;text-align:left;color:inherit;cursor:zoom-in}
-.fp-open:focus-visible{outline:var(--focus-ring);outline-offset:3px}
+.fp-open{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;border-radius:var(--radius-md);background:none;font:inherit;text-align:left;color:inherit;cursor:zoom-in}
+.fp-open:focus-visible{outline:var(--focus-ring);outline-offset:-3px}
 .fp-open__hint{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:rgba(var(--shadow-rgb),.72);color:#fff;opacity:0;transform:translateY(2px);transition:opacity .18s ease,transform .18s ease;pointer-events:none}
 .fp-open:focus-visible .fp-open__hint{opacity:1;transform:none}
 @media(hover:hover){.fp-open:hover .fp-open__hint{opacity:1;transform:none}}
