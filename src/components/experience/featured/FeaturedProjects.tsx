@@ -2,7 +2,9 @@
 
 import { AnimatePresence, LayoutGroup, MotionConfig, motion, type PanInfo } from 'motion/react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Maximize2 } from 'lucide-react';
 import { featuredProjects } from '@/data/featured-projects';
+import ProjectActions from '@/components/projects/ProjectActions';
 import { reveal } from '@/components/animations/Reveal';
 import BrowserMockup, { type Device } from './BrowserMockup';
 
@@ -10,14 +12,6 @@ const SPRING = { type: 'spring', stiffness: 320, damping: 34, mass: 0.9 } as con
 const SWIPE_PX = 60;
 const FOCUSABLE = 'a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])';
 const wrap = (i: number) => (i + featuredProjects.length) % featuredProjects.length;
-
-function LiveLink({ url, title, className }: { url: string; title: string; className?: string }) {
-  return (
-    <a className={className} href={url} target="_blank" rel="noopener noreferrer">
-      View Live Project<span className="sr-only"> — {title} (opens in a new tab)</span>
-    </a>
-  );
-}
 
 /** Project previews under the Achievements paragraph: staggered cards that expand, with a shared layout, into a swipeable viewer. */
 export default function FeaturedProjects() {
@@ -36,18 +30,17 @@ export default function FeaturedProjects() {
               <li key={p.id} {...reveal({ order: i, variant: i % 2 ? 'left' : 'right' })}>
                 <article className="fp-card">
                   <motion.div layoutId={`fp-frame-${p.id}`} className="fp-frame">
-                    <BrowserMockup project={p} device="desktop" />
+                    {/* The screenshot is the preview trigger; there is no separate Preview button. */}
+                    <button type="button" className="fp-open" aria-haspopup="dialog" aria-label={`Preview ${p.title}`} onClick={(e) => { opener.current = e.currentTarget; setOpenId(p.id); }}>
+                      <BrowserMockup project={p} device="desktop" />
+                      <span className="fp-open__hint" aria-hidden="true"><Maximize2 size={14} strokeWidth={1.8} /></span>
+                    </button>
                   </motion.div>
                   <div className="fp-text">
                     <p className="fp-cat">{p.category}</p>
                     <h6 className="fp-title">{p.title}</h6>
                     <p className="fp-desc">{p.description}</p>
-                    <div className="fp-actions">
-                      <button type="button" className="fp-btn fp-btn--primary" aria-haspopup="dialog" onClick={(e) => { opener.current = e.currentTarget; setOpenId(p.id); }}>
-                        Preview<span className="sr-only"> {p.title}</span>
-                      </button>
-                      <LiveLink className="fp-btn" url={p.url} title={p.title} />
-                    </div>
+                    <ProjectActions className="fp-actions" title={p.title} liveUrl={p.url} sourceUrl={p.sourceUrl} />
                   </div>
                 </article>
               </li>
@@ -149,7 +142,7 @@ function Viewer({ startId, onClose }: { startId: string; onClose: () => void }) 
             <span className="fp-count" aria-live="polite">{index + 1} / {featuredProjects.length}</span>
             <button type="button" className="fp-btn" onClick={() => go(1)} aria-label="Next project">→</button>
           </div>
-          <LiveLink className="fp-btn fp-btn--primary" url={project.url} title={project.title} />
+          <ProjectActions title={project.title} liveUrl={project.url} sourceUrl={project.sourceUrl} />
         </footer>
       </div>
     </motion.div>

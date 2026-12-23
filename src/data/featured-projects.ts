@@ -11,6 +11,8 @@ export interface FeaturedProject {
   description: string;
   /** Exact URL supplied by the owner. */
   url: string;
+  /** Public repository, only where the owner has one for this project. */
+  sourceUrl?: string;
   /** Public paths of real screenshots; null until a clean capture exists. */
   screenshots: { desktop: string | null; mobile: string | null };
 }
@@ -27,6 +29,7 @@ export const featuredProjects: FeaturedProject[] = [
     category: 'Fintech and Payment Solutions',
     description: 'A payment operations dashboard covering payments, merchants, connectors, analytics and reconciliation in a sandbox environment.',
     url: 'https://pay-flow-acceptance-solution.vercel.app/',
+    sourceUrl: 'https://github.com/domwokorach/PayFlow-Acceptance-Solution',
     screenshots: { desktop: '/experience-projects/payflow-desktop.webp', mobile: '/experience-projects/payflow-mobile.webp' },
   },
   {
@@ -51,6 +54,7 @@ export const featuredProjects: FeaturedProject[] = [
     category: 'Full-Stack Engineering, Media and Data Analytics',
     description: 'A UK television and streaming analytics dashboard over a FastAPI data service, with scheduled airtime, Ofcom statistics and audience data kept separate and labelled by source.',
     url: 'https://media-streaming-data-platform.vercel.app/',
+    sourceUrl: 'https://github.com/domwokorach/media-streaming-data-platform',
     screenshots: { desktop: '/experience-projects/media-streaming-desktop.webp', mobile: '/experience-projects/media-streaming-mobile.webp' },
   },
 ];

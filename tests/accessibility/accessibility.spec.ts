@@ -31,7 +31,7 @@ for (const theme of THEMES) {
   }
 }
 
-// The expanded project dialog with the case study, technology icons and the Live Demo and Source Code links.
+// The expanded project dialog with the case study, technology icons and the Live demo and Source code links.
 for (const theme of THEMES) {
   test(`axe: Media Streaming Data Platform project dialog (${theme})`, async ({ page }) => {
     await setTheme(page, theme);

@@ -27,7 +27,6 @@ describe('projects data', () => {
     assert.ok(p);
     assert.equal(p.url, 'https://catalogue-services.vercel.app/');
     assert.equal(p.category, 'Python & Backend Engineering');
-    assert.equal(p.linkLabel, 'Live Demo');
     assert.deepEqual(p.tech, ['Python', 'REST API', 'Playwright', 'GitHub Actions', 'Docker']);
     assert.ok(p.image && existsSync(`public${p.image.src}`));
   });
@@ -40,7 +39,6 @@ describe('Media Streaming Data Platform entry', () => {
     assert.equal(p.url, 'https://media-streaming-data-platform.vercel.app/');
     assert.equal(p.sourceUrl, 'https://github.com/domwokorach/media-streaming-data-platform');
     assert.equal(p.category, 'Media Streaming & Data Engineering');
-    assert.equal(p.linkLabel, 'Live Demo');
     assert.ok(p.image && existsSync(`public${p.image.src}`));
   });
   test('lists only technologies confirmed in the source repository, each icon key present in the offline icon set', () => {

@@ -1,6 +1,5 @@
 import Image from 'next/image';
-import { LinkIcon } from '@/components/animate-ui/icons/link';
-import IconLink from '@/components/ui/IconLink';
+import ProjectActions from './ProjectActions';
 import ProjectTechnologyList from './ProjectTechnologyList';
 import type { Project } from '@/types';
 import { LockKeyhole } from 'lucide-react';
@@ -50,19 +49,7 @@ export default function ProjectCard({ project: p, index }: { project: Project; i
             <span>Internal Project · Confidential</span>
           </p>
         )}
-        {p.url && (
-          <IconLink
-            className="pc-link"
-            href={p.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${p.linkLabel ?? 'View project'}: ${p.title} live project (opens in a new tab)`}
-            icon={LinkIcon}
-            iconSize={14}
-          >
-            {p.linkLabel ?? 'View project'}
-          </IconLink>
-        )}
+        <ProjectActions title={p.title} liveUrl={p.url} sourceUrl={p.sourceUrl} />
       </div>
     </article>
   );

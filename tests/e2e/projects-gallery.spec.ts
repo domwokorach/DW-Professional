@@ -125,7 +125,7 @@ test.describe('project carousel', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 
-  test('Media Streaming Data Platform: case study, technology icons, and Live Demo and Source Code links', async ({ page }) => {
+  test('Media Streaming Data Platform: case study, technology icons, and Live demo and Source code links', async ({ page }) => {
     await select(page, TITLES.indexOf('Media Streaming Data Platform') + 1);
     await openDetails(page);
     const dialog = page.getByRole('dialog');
@@ -134,15 +134,15 @@ test.describe('project carousel', () => {
       await expect(dialog.getByRole('heading', { level: 5, name })).toBeAttached();
     }
     await expect(dialog.locator('.pc-tag__icon')).toHaveCount(9);
-    const live = dialog.getByRole('link', { name: /^Live Demo/ });
+    const live = dialog.getByRole('link', { name: /^Live demo/ });
     await expect(live).toHaveAttribute('href', 'https://media-streaming-data-platform.vercel.app/');
-    const source = dialog.getByRole('link', { name: /^Source Code/ });
+    const source = dialog.getByRole('link', { name: /^Source code/ });
     await expect(source).toHaveAttribute('href', 'https://github.com/domwokorach/media-streaming-data-platform');
     for (const link of [live, source]) {
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', /noopener/);
-      const box = await link.boundingBox();
-      expect(box!.height).toBeGreaterThanOrEqual(44);
+      // The dialog opens with a scale animation, so wait for it to settle before measuring.
+      await expect.poll(async () => (await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     // No horizontal overflow inside the dialog at this viewport.
     expect(await dialog.locator('.xp-scroll').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

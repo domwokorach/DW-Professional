@@ -30,19 +30,12 @@
 .project-status{box-sizing:border-box;display:flex;align-items:center;gap:7px;width:max-content;max-width:100%;margin:16px 0 0;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--cream2);font-family:var(--font-mono);font-size:11px;font-weight:600;line-height:1.4;letter-spacing:.04em;color:var(--text-2);cursor:default}
 .project-status span{min-width:0;overflow-wrap:anywhere}
 .project-status svg{flex:0 0 auto}
-/* The link is the card's single interactive element; its ::after stretches over the card so the
-   whole card is clickable while keyboard and screen-reader users get one well-named link. */
-.pc-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:16px;padding:0 16px;border:1px solid var(--ink);border-radius:999px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;transition:background-color .2s ease,color .2s ease}
-.pc-link:after{content:"";position:absolute;inset:0;border-radius:var(--pc-radius)}
-.pc-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-/* Where :has() is supported the whole card shows the focus ring instead of just the link. */
-@supports selector(:has(*)){.pc-link:focus-visible{outline:none}.pc--live:has(.pc-link:focus-visible){outline:3px solid var(--ink);outline-offset:4px}.pc--live:has(.pc-link:focus-visible) .pc-link{background:var(--ink);color:var(--on-ink)}}
 /* Entrance: only applied once JS is running and motion is allowed. */
 .pg-reveal .pg-item{opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .45s cubic-bezier(.22,1,.36,1)}
 .pg-reveal .pg-item.is-visible{opacity:1;transform:none}
 @media(max-width:1100px){.pg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.pg-grid{grid-template-columns:minmax(0,1fr);gap:14px}.pc{padding:22px 20px 20px}.pc-kicker{margin-bottom:16px}}
-@media(prefers-reduced-motion:reduce){.pc,.pc-link{transition:none}.pc--live:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.pc{transition:none}.pc--live:hover{transform:none}}
 
 /* Framed screenshot: fixed ratio prevents layout shift; a gold hairline underlines the frame. */
 /* Index of projects without a public demo yet. */
@@ -60,7 +53,7 @@
 .xp-panel__shot{width:100%}
 .xp-close{position:absolute;z-index:2;top:14px;right:14px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:999px;background:var(--white);color:var(--ink);cursor:pointer;transition:background-color var(--dur-control) ease,color var(--dur-control) ease}
 .xp-close:hover{background:var(--ink);color:var(--on-ink)}
-.xp-close:focus-visible,.xp-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.xp-close:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .xp-panel__body{padding:clamp(22px,4vw,40px)}
 .xp-panel__meta{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-family:var(--font-mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--xp-muted)}
 .xp-panel__meta .pc-live{margin:0}
@@ -78,12 +71,7 @@
 .xp-focus{margin:0;font-size:14.5px;line-height:1.6;color:var(--ink)}
 .pc-tag__icon{flex:0 0 auto;width:14px;height:14px}
 .xp-section .pc-tags{margin-top:0}
-.xp-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-.xp-link{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border:1px solid var(--ink);border-radius:999px;background:var(--ink);font-size:14px;font-weight:600;color:var(--on-ink);text-decoration:none;transition:background-color var(--dur-control) ease,color var(--dur-control) ease,box-shadow var(--dur-control) ease}
-.xp-link:hover{background:transparent;color:var(--ink)}
-.xp-link__icon{flex:0 0 auto;width:16px;height:16px}
-.xp-link--secondary{background:transparent;color:var(--ink)}
-.xp-link--secondary:hover{background:var(--ink);color:var(--on-ink)}
+.xp-actions{margin-top:24px}
 /* Case study: four labelled lists; single column so line length stays readable. */
 .xp-case__part{margin-top:18px}
 .xp-case__part:first-of-type{margin-top:4px}
@@ -97,8 +85,7 @@
   .xp-close{top:calc(14px + env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
   .xp-features{grid-template-columns:minmax(0,1fr)}
 }
-@media(prefers-reduced-motion:reduce){.xp-close,.xp-link{transition:none}}
-
+@media(prefers-reduced-motion:reduce){.xp-close{transition:none}}
 /* Project carousel: centre-focused stack of cards. Slide x/scale/opacity are animated by motion (see carousel-config.ts). */
 .pcr{max-width:1200px;margin-inline:auto}
 .pcr__carousel{border-radius:var(--pc-radius);outline-offset:6px}
@@ -162,3 +149,17 @@
   .pcr__info{min-height:230px}
 }
 @media(prefers-reduced-motion:reduce){.pcr__dot:before,.pcr__arrow{transition:none}}
+
+/* ProjectActions (.pact): Live demo and Source code as quiet text links on one row; wraps only when the width runs out. */
+.pact{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;margin:0;padding:0;list-style:none}
+.pact__link{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:13.5px;font-weight:500;line-height:1.2;color:var(--ink);text-decoration:none;border-bottom:1px solid transparent;transition:border-color .18s ease,color .18s ease}
+.pact__link span:not(.sr-only){padding-block:2px;border-bottom:1px solid var(--line);transition:border-color .18s ease}
+.pact__icon{flex:0 0 auto;width:15px;height:15px;color:var(--text-2);transition:color .18s ease,transform .18s ease}
+@media(hover:hover){.pact__link:hover span:not(.sr-only){border-bottom-color:var(--ink)}.pact__link:hover .pact__icon{color:var(--ink)}.pact__link:hover .lucide{transform:translate(1px,-1px)}}
+.pact__link:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
+@media(prefers-reduced-motion:reduce){.pact__link,.pact__link span,.pact__icon{transition:none!important;transform:none!important}}
+html[data-a11y-motion] .pact__link,html[data-a11y-motion] .pact__link span,html[data-a11y-motion] .pact__icon{transition:none!important;transform:none!important}
+html[data-a11y-targets="on"] .pact__link{min-height:48px}
+html[data-a11y-contrast="high"] .pact__link,html[data-a11y-contrast="high"] .pact__icon{color:#ff0!important}
+html[data-a11y-contrast="high"] .pact__link span:not(.sr-only){border-bottom-color:#ff0!important}
+html[data-a11y-contrast="high"] .pact__link:focus-visible{outline-color:#ff0!important}

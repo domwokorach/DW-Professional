@@ -55,7 +55,6 @@ export const projects: Project[] = [
       'GitHub Actions': 'simple-icons:githubactions',
     },
     url: 'https://ui-digital-transformation.vercel.app/',
-    linkLabel: 'Live Demo',
     sourceUrl: 'https://github.com/domwokorach/UI-Digital-Transformation',
     image: { src: '/projects/ui-digital-transformation.webp', width: 1200, height: 750 },
   },
@@ -87,7 +86,6 @@ export const projects: Project[] = [
       'GitHub Actions': 'simple-icons:githubactions',
     },
     url: 'https://enterprise-react-design-system.vercel.app/',
-    linkLabel: 'Live Demo',
     sourceUrl: 'https://github.com/domwokorach/design-system',
     image: { src: '/projects/enterprise-react-design-system.webp', width: 1200, height: 750 },
   },
@@ -121,7 +119,6 @@ export const projects: Project[] = [
       'GitHub Actions': 'simple-icons:githubactions',
     },
     url: 'https://pay-flow-acceptance-solution.vercel.app/',
-    linkLabel: 'Live Demo',
     sourceUrl: 'https://github.com/domwokorach/PayFlow-Acceptance-Solution',
     image: { src: '/projects/payflow-acceptance-solution.webp', width: 1200, height: 750 },
     caseStudy: {
@@ -157,7 +154,6 @@ export const projects: Project[] = [
     focus: ['Web Application', 'DevOps', 'Dashboard'],
     tech: ['Azure DevOps', 'Dashboard UI', 'Responsive Design'],
     url: 'https://azure-devops-dashboard-chi.vercel.app/',
-    linkLabel: 'View Project',
     image: { src: '/projects/azure-devops-dashboard.webp', width: 1200, height: 750 },
   },
   {
@@ -180,7 +176,6 @@ export const projects: Project[] = [
     focus: ['Web Application', 'Entertainment', 'Responsive Design'],
     tech: ['Responsive UI', 'Content Discovery', 'Streaming-style Interface'],
     url: 'https://british-streaming.vercel.app/',
-    linkLabel: 'View Project',
     image: { src: '/projects/british-streaming.webp', width: 1200, height: 750 },
   },
   {
@@ -207,7 +202,6 @@ export const projects: Project[] = [
       Docker: 'simple-icons:docker',
     },
     url: 'https://catalogue-services.vercel.app/',
-    linkLabel: 'Live Demo',
     sourceUrl: 'https://github.com/domwokorach/catalogue-services',
     image: { src: '/projects/catalogue-services.webp', width: 1200, height: 750 },
   },
@@ -242,7 +236,6 @@ export const projects: Project[] = [
       Vercel: 'simple-icons:vercel',
     },
     url: 'https://media-streaming-data-platform.vercel.app/',
-    linkLabel: 'Live Demo',
     sourceUrl: 'https://github.com/domwokorach/media-streaming-data-platform',
     image: { src: '/projects/media-streaming-data-platform.webp', width: 1200, height: 750 },
     caseStudy: {
